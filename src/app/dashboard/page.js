@@ -62,7 +62,7 @@ export default function Dashboard() {
               <span className="icon">
                 <User size={20} />
               </span>
-              <span className="text">Admin Staff Joros</span>
+              <span className="text">Admin Staff</span>
             </button>
 
             <button className="nav-button">
