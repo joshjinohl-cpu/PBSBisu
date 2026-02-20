@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Search, Pencil, Trash2 } from "lucide-react";
-import "./users.styles.css";
+import styles from "./users.styles.css";
+
 
 export default function Users() {
   const router = useRouter();

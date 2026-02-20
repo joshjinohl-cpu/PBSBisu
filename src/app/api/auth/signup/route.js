@@ -6,51 +6,58 @@ export async function POST(req) {
   try {
     const { name, email, password, userType } = await req.json();
 
-    if (!name || !email || !password) {
-      return Response.json(
-        { message: 'Please provide all required fields' },
-        { status: 400 }
-      );
+    // 1. Validation: Siguraduhing may laman lahat
+    if (!name || !email || !password || !userType) {
+      return Response.json({ message: 'Missing required fields' }, { status: 400 });
     }
 
-    const { data: existingUser } = await supabase
-      .from('users')
-      .select('id')
-      .eq('email', email)
-      .single();
-
-    if (existingUser) {
-      return Response.json(
-        { message: 'Email already registered' },
-        { status: 409 }
-      );
-    }
-
+    // 2. I-hash ang password para secure
     const hashedPassword = await hash(password, 10);
 
-    const { data: user, error } = await supabase
+    // 3. Insert sa Database. Hayaan ang Postgres na gumawa ng integer user_id.
+    const { data: newUser, error: insertError } = await supabase
       .from('users')
-      .insert([{ name, email, password: hashedPassword, role: userType }])
+      .insert([{ 
+        fullname: name,    // Column name base sa schema mo
+        email: email, 
+        password: hashedPassword, 
+        role: userType.toLowerCase(), // Fix para sa ENUM error
+        status: 'active'
+      }])
       .select()
       .single();
 
-    if (error) throw error;
+    // I-handle ang database errors (gaya ng duplicate email)
+    if (insertError) {
+      console.error("Supabase Error:", insertError);
+      if (insertError.code === '23505') {
+        return Response.json({ message: 'Email already exists' }, { status: 409 });
+      }
+      return Response.json({ message: insertError.message }, { status: 400 });
+    }
 
+    // 4. Token Generation: Isama ang role sa payload
     const token = jwt.sign(
-      { userId: user.id },
-      process.env.JWT_SECRET,
+      { userId: newUser.user_id, role: newUser.role },
+      process.env.JWT_SECRET || 'your-secret-key',
       { expiresIn: '7d' }
     );
 
+    // 5. FINAL RESPONSE: Isama ang role para sa frontend redirect
     return Response.json(
-      { token, user: { id: user.id, name: user.name, email: user.email, user_type: userType } },
+      { 
+        token, 
+        user: { 
+          id: newUser.user_id, 
+          name: newUser.fullname,
+          role: newUser.role // Napaka-importante nito para sa 'toLowerCase' fix
+        } 
+      },
       { status: 201 }
     );
+
   } catch (error) {
     console.error('Signup error:', error);
-    return Response.json(
-      { message: error.message || 'Internal server error' },
-      { status: 500 }
-    );
+    return Response.json({ message: 'Internal server error' }, { status: 500 });
   }
 }

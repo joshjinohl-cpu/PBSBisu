@@ -1,250 +1,188 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { supabase } from '@/lib/supabase';
+import { useRouter } from 'next/navigation';
+import { Search, Plus, Minus, X, ShoppingCart } from 'lucide-react';
 import './catalog.styles.css';
 import Navbar from '@/components/navbar';
 
-// your full component code here...
-
-// Sample icons (replace with real svg or icon lib)
-const CartIcon = () => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    viewBox="0 0 24 24"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    width="16"
-    height="16"
-  >
-    <circle cx="9" cy="21" r="1" />
-    <circle cx="20" cy="21" r="1" />
-    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
-  </svg>
-);
-
-const productsData = [
-  {
-    id: 1,
-    category: 'Fish',
-    name: 'Fresh Bangus (Milkfish)',
-    description: 'Freshly harvested Bangus from BISU fishponds.',
-    price: 180,
-    unit: 'kg',
-    stock: 50,
-    image: '/image/bangus.jpg', // replace with your real image path
-  },
-  {
-    id: 2,
-    category: 'Fish',
-    name: 'Fresh Shrimp (Vannamei)',
-    description: 'High-quality Vannamei shrimp.',
-    price: 350,
-    unit: 'kg',
-    stock: 20,
-    image: '/image/shrimp.png',
-  },
-  {
-    id: 3,
-    category: 'Fish',
-    name: 'Fresh Tilapia',
-    description: 'Farm-fresh Tilapia.',
-    price: 140,
-    unit: 'kg',
-    stock: 30,
-    image: '/image/tilapia.jpeg',
-  },
-  {
-    id: 4,
-    category: 'Fish',
-    name: 'Bangus Fingerlings',
-    description: 'Healthy Bangus fingerlings for farming.',
-    price: 5,
-    unit: 'pc',
-    stock: 1000,
-    image: '/image/bangus fingerlings.jpg',
-  },
-  {
-    id: 5,
-    category: 'Auxiliary',
-    name: 'School ID Printing',
-    description: 'Official BISU School ID printing service.',
-    price: 150,
-    unit: 'pc',
-    stock: 30,
-    image: '/image/schoolid.jpg',
-  },
-  {
-    id: 6,
-    category: 'Auxiliary',
-    name: 'Bluebook',
-    description: 'Standard examination bluebook.',
-    price: 25,
-    unit: 'pc',
-    stock: 500,
-    image: '/image/bluebook.avif',
-  },
-  {
-    id: 7,
-    category: 'Auxiliary',
-    name: 'Bookbinding Service',
-    description: 'Hardbound bookbinding for thesis and reports.',
-    price: 300,
-    unit: 'book',
-    stock: 100,
-    image: '/image/bookbinding.png',
-  },
-  {
-    id: 8,
-    category: 'Auxiliary',
-    name: 'School Uniform',
-    description: 'Complete set of school uniform.',
-    price: 450,
-    unit: 'set',
-    stock: 10,
-    image: '/image/school uniform.png',
-  },
-];
-
 export default function Catalog() {
+  const router = useRouter();
+  const [products, setProducts] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [filter, setFilter] = useState('All');
   const [quantities, setQuantities] = useState({});
+  const [cart, setCart] = useState([]);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
 
-  // Filter products by search and category
-  const filteredProducts = productsData.filter((product) => {
+  // Fetch Data from Supabase
+  useEffect(() => {
+    async function fetchCatalog() {
+      setLoading(true);
+      const { data, error } = await supabase.from('products').select('*'); 
+      if (!error) {
+        setProducts(data);
+      } else {
+        console.error("Error fetching catalog:", error.message);
+      }
+      setLoading(false);
+    }
+    fetchCatalog();
+  }, []);
+
+  // Filtering Logic
+  const filteredProducts = products.filter((product) => {
     const matchesCategory = filter === 'All' || product.category === filter;
-    const matchesSearch = product.name.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch = product.product_name.toLowerCase().includes(searchTerm.toLowerCase());
     return matchesCategory && matchesSearch;
   });
 
-  // Increase/decrease quantity for a product
   function updateQuantity(id, delta) {
     setQuantities((prev) => {
       const current = prev[id] || 1;
       let next = current + delta;
       if (next < 1) next = 1;
-      if (next > filteredProducts.find((p) => p.id === id)?.stock) next = filteredProducts.find((p) => p.id === id)?.stock || next;
+      const product = products.find((p) => p.product_id === id);
+      if (next > product?.stock_quantity) next = product.stock_quantity;
       return { ...prev, [id]: next };
     });
   }
 
-  function handleAddToCart(id) {
-    alert(`Added ${quantities[id] || 1} of product ID ${id} to cart!`);
-    // Here you’d call your add-to-cart logic or Supabase mutation
+  function handleAddToCart(product) {
+    const qty = quantities[product.product_id] || 1;
+    setCart((prevCart) => {
+      const existingItem = prevCart.find(item => item.product_id === product.product_id);
+      if (existingItem) {
+        return prevCart.map(item => 
+          item.product_id === product.product_id ? { ...item, qty: item.qty + qty } : item
+        );
+      }
+      return [...prevCart, { ...product, qty }];
+    });
+    setQuantities(prev => ({...prev, [product.product_id]: 1}));
   }
 
-  return (
-    <>
-      <Navbar />
+  const handleProceedToCheckout = () => {
+    if (cart.length === 0) return;
+    localStorage.setItem('pendingOrder', JSON.stringify(cart));
+    router.push('/checkout');
+  };
 
-      <main className="catalog-page">
-        <div className="catalog-container">
-          <header className="catalog-header">
+  const calculateTotal = () => cart.reduce((total, item) => total + (item.price * item.qty), 0);
+  const totalItemsCount = cart.reduce((total, item) => total + item.qty, 0);
+
+  if (loading) return <div className="loading-state">Loading Catalog...</div>;
+
+  return (
+    <div className="catalog-wrapper">
+      <Navbar cartCount={totalItemsCount} onCartClick={() => setIsCartOpen(true)} />
+
+      <main className="catalog-container">
+        {/* Header Section: Title left, Controls right */}
+        <header className="catalog-header">
+          <div className="header-left">
             <h1 className="catalog-title">Product & Services Catalog</h1>
             <p className="catalog-subtitle">Browse our fresh produce and auxiliary services.</p>
-          </header>
+          </div>
 
-          <section className="catalog-controls">
+          <div className="header-right">
             <div className="search-box">
-              <input
-                type="search"
-                placeholder="Search products..."
-                className="search-input"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+              <Search className="search-icon" size={18} />
+              <input 
+                type="text" 
+                placeholder="Search products..." 
+                className="search-input" 
+                value={searchTerm} 
+                onChange={(e) => setSearchTerm(e.target.value)} 
               />
-              <span className="search-icon">🔍</span>
             </div>
-
-            <div className="filter-buttons" role="group" aria-label="Filter products">
+            <div className="filter-group">
               {['All', 'Fish', 'Auxiliary'].map((cat) => (
-                <button
-                  key={cat}
-                  className={`filter-btn ${filter === cat ? 'active' : ''}`}
+                <button 
+                  key={cat} 
+                  className={`filter-tab ${filter === cat ? 'active' : ''}`} 
                   onClick={() => setFilter(cat)}
                 >
                   {cat}
                 </button>
               ))}
             </div>
-          </section>
+          </div>
+        </header>
 
-          <section className="products-grid" aria-live="polite">
-            {filteredProducts.length === 0 && (
-              <p>No products match your search.</p>
-            )}
+        {/* Product Grid */}
+        <section className="products-grid">
+          {filteredProducts.map((product) => (
+            <article key={product.product_id} className="product-card">
+              <div className="product-image-wrapper">
+                <img src={product.image_url || "/image/placeholder.png"} alt={product.product_name} className="product-image" />
+                <span className={`product-badge ${product.category?.toLowerCase()}`}>{product.category}</span>
+                {product.harvest_date && <div className="harvest-tag">Harvest: {product.harvest_date}</div>}
+              </div>
 
-            {filteredProducts.map((product) => (
-              <article key={product.id} className="product-card" aria-label={product.name}>
-                <div className="product-image-wrapper">
-                  <img
-                    src={product.image}
-                    alt={product.name}
-                    className="product-image"
-                    loading="lazy"
-                  />
-                  <span className={`product-badge ${product.category.toLowerCase()}`}>
-                    {product.category}
-                  </span>
+              <div className="product-info">
+                <div className="info-top">
+                   <h2 className="product-name">{product.product_name}</h2>
+                   <div className="price-tag">
+                      <span className="price-amount">₱{product.price}</span>
+                      <span className="price-unit">per {product.category === 'Fish' ? 'kg' : 'pc'}</span>
+                   </div>
                 </div>
+                
+                <p className="product-description">{product.description || "Fresh produce from BISU."}</p>
+                <p className="stock-info">Stock: <span>{product.stock_quantity}</span></p>
 
-                <div className="product-info">
-                  <h2 className="product-name">{product.name}</h2>
-                  <p className="product-description">{product.description}</p>
-                  <p className="product-price">
-                    ₱{product.price}/{product.unit}
-                  </p>
-                  <p className="product-stock">
-                    Stock: {product.stock} {product.unit}
-                  </p>
-
-                  <div className="product-actions">
-                    <div className="quantity-control" role="group" aria-label={`Quantity selector for ${product.name}`}>
-                      <button
-                        type="button"
-                        className="qty-btn"
-                        aria-label={`Decrease quantity for ${product.name}`}
-                        onClick={() => updateQuantity(product.id, -1)}
-                      >
-                        −
-                      </button>
-                      <input
-                        type="text"
-                        aria-live="polite"
-                        className="qty-input"
-                        readOnly
-                        value={quantities[product.id] || 1}
-                      />
-                      <button
-                        type="button"
-                        className="qty-btn"
-                        aria-label={`Increase quantity for ${product.name}`}
-                        onClick={() => updateQuantity(product.id, 1)}
-                      >
-                        +
-                      </button>
-                    </div>
-
-                    <button
-                      type="button"
-                      className="add-to-cart-btn"
-                      onClick={() => handleAddToCart(product.id)}
-                      disabled={product.stock === 0}
-                      aria-disabled={product.stock === 0}
-                      title={product.stock === 0 ? 'Out of stock' : ''}
-                    >
-                      <CartIcon /> Add
-                    </button>
+                <div className="product-actions">
+                  <div className="quantity-control">
+                    <button onClick={() => updateQuantity(product.product_id, -1)}><Minus size={14}/></button>
+                    <span>{quantities[product.product_id] || 1}</span>
+                    <button onClick={() => updateQuantity(product.product_id, 1)}><Plus size={14}/></button>
                   </div>
+                  <button 
+                    className="add-to-cart-btn" 
+                    onClick={() => handleAddToCart(product)}
+                    disabled={product.stock_quantity <= 0}
+                  >
+                    <Plus size={16} /> Add to Cart
+                  </button>
                 </div>
-              </article>
-            ))}
-          </section>
-        </div>
+              </div>
+            </article>
+          ))}
+        </section>
       </main>
-    </>
+
+      {/* Cart Sidebar */}
+      <div className={`cart-sidebar ${isCartOpen ? 'open' : ''}`}>
+        <div className="cart-sidebar-header">
+          <h2>Shopping Cart</h2>
+          <button className="close-sidebar" onClick={() => setIsCartOpen(false)}><X /></button>
+        </div>
+        <div className="cart-sidebar-content">
+          {cart.length === 0 ? (
+            <p className="empty-msg">Your cart is empty.</p>
+          ) : (
+            cart.map((item) => (
+              <div key={item.product_id} className="cart-sidebar-item">
+                <img src={item.image_url || "/image/placeholder.png"} alt={item.product_name} className="cart-item-img" />
+                <div className="cart-item-details">
+                  <h4>{item.product_name}</h4>
+                  <p>{item.qty} x ₱{item.price}</p>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+        {cart.length > 0 && (
+          <div className="cart-sidebar-footer">
+            <div className="total-row"><span>Total:</span><span>₱{calculateTotal()}</span></div>
+            <button className="checkout-btn" onClick={handleProceedToCheckout}>Proceed to Checkout</button>
+          </div>
+        )}
+      </div>
+      {isCartOpen && <div className="cart-overlay" onClick={() => setIsCartOpen(false)}></div>}
+    </div>
   );
 }

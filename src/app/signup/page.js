@@ -1,31 +1,31 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import Link from 'next/link';
-import { Eye, EyeOff } from 'lucide-react';
-import '../globals.css';
-import Navbar from '@/components/navbar';
-import Footer from '@/components/footer';
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { Eye, EyeOff } from "lucide-react";
+import "../globals.css";
+import Navbar from "@/components/navbar";
+import Footer from "@/components/footer";
 
 export default function SignUp() {
   const router = useRouter();
-  const [formData, setFormData] = useState({ 
-    name: '', 
-    email: '', 
-    password: '', 
-    confirmPassword: '',
-    userType: 'External Customer'
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    password: "",
+    confirmPassword: "",
+    userType: "external/outsiders",
   });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
-    if (error) setError('');
+    if (error) setError("");
     if (success) setSuccess(false);
   };
 
@@ -36,14 +36,6 @@ export default function SignUp() {
 
     if (formData.password !== formData.confirmPassword) {
       setError('Passwords do not match');
-      console.log("Password: ", formData.password);
-      console.log("Confirm Password: ", formData.confirmPassword);
-      
-      return;
-    }
-
-    if (formData.password.length < 6) {
-      setError('Password must be at least 6 characters');
       return;
     }
 
@@ -57,7 +49,7 @@ export default function SignUp() {
           name: formData.name,
           email: formData.email,
           password: formData.password,
-          userType: formData.userType
+          userType: formData.userType.toLowerCase() 
         }),
       });
 
@@ -69,11 +61,28 @@ export default function SignUp() {
       }
 
       setSuccess(true);
+      
+      // I-save ang session data
       localStorage.setItem('token', data.token);
       
+      // FIX: Siguraduhing may fallback value para hindi mag-error ang dashboard
+      const userRole = data?.user?.role || 'student';
+      localStorage.setItem('userRole', userRole); 
+
+      // Conditional Redirect Logic base sa Role
       setTimeout(() => {
-        router.push('/dashboard');
+        // FIX: Gamit ang optional chaining para maiwasan ang 'toLowerCase' error
+        const role = (data?.user?.role || 'student').toLowerCase();
+        
+        if (role === 'admin') {
+          // I-redirect sa Admin Inventory Dashboard
+          router.push('/dashboard/inventory'); 
+        } else {
+          // I-redirect sa Customer Catalog
+          router.push('/catalog'); 
+        }
       }, 1500);
+
     } catch (err) {
       setError('An error occurred. Please try again.');
     } finally {
@@ -83,13 +92,12 @@ export default function SignUp() {
 
   return (
     <>
-    <Navbar />
-      {/* Auth Page */}
+      <Navbar />
       <div className="auth-page">
         <div className="auth-container">
           <div className="auth-card">
             <div className="auth-card-accent"></div>
-            
+
             <div className="auth-header">
               <h1>Create Account</h1>
               <p>Join the PBS system today</p>
@@ -99,7 +107,10 @@ export default function SignUp() {
               {error && (
                 <div className="error-message">
                   <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                    <path d="M10 0C4.48 0 0 4.48 0 10C0 15.52 4.48 20 10 20C15.52 20 20 15.52 20 10C20 4.48 15.52 0 10 0ZM11 15H9V13H11V15ZM11 11H9V5H11V11Z" fill="#EF4444"/>
+                    <path
+                      d="M10 0C4.48 0 0 4.48 0 10C0 15.52 4.48 20 10 20C15.52 20 20 15.52 20 10C20 4.48 15.52 0 10 0ZM11 15H9V13H11V15ZM11 11H9V5H11V11Z"
+                      fill="#EF4444"
+                    />
                   </svg>
                   {error}
                 </div>
@@ -108,7 +119,10 @@ export default function SignUp() {
               {success && (
                 <div className="success-message">
                   <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                    <path d="M10 0C4.48 0 0 4.48 0 10C0 15.52 4.48 20 10 20C15.52 20 20 15.52 20 10C20 4.48 15.52 0 10 0ZM8 15L3 10L4.41 8.59L8 12.17L15.59 4.58L17 6L8 15Z" fill="#10B981"/>
+                    <path
+                      d="M10 0C4.48 0 0 4.48 0 10C0 15.52 4.48 20 10 20C15.52 20 20 15.52 20 10C20 4.48 15.52 0 10 0ZM8 15L3 10L4.41 8.59L8 12.17L15.59 4.58L17 6L8 15Z"
+                      fill="#10B981"
+                    />
                   </svg>
                   Account created successfully! Redirecting...
                 </div>
@@ -144,7 +158,7 @@ export default function SignUp() {
 
               <div className="form-group">
                 <label htmlFor="password">Password</label>
-                <div style={{ position: 'relative' }}>
+                <div style={{ position: "relative" }}>
                   <input
                     type={showPassword ? "text" : "password"}
                     id="password"
@@ -155,22 +169,22 @@ export default function SignUp() {
                     required
                     minLength="6"
                     disabled={loading}
-                    style={{ width: '100%', paddingRight: '45px' }}
+                    style={{ width: "100%", paddingRight: "45px" }}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     style={{
-                      position: 'absolute',
-                      right: '12px',
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      background: 'none',
-                      border: 'none',
-                      color: '#64748b',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center'
+                      position: "absolute",
+                      right: "12px",
+                      top: "50%",
+                      transform: "translateY(-50%)",
+                      background: "none",
+                      border: "none",
+                      color: "#64748b",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
                     }}
                   >
                     {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
@@ -180,7 +194,7 @@ export default function SignUp() {
 
               <div className="form-group">
                 <label htmlFor="confirmPassword">Confirm Password</label>
-                <div style={{ position: 'relative' }}>
+                <div style={{ position: "relative" }}>
                   <input
                     type={showConfirmPassword ? "text" : "password"}
                     id="confirmPassword"
@@ -191,22 +205,22 @@ export default function SignUp() {
                     required
                     minLength="6"
                     disabled={loading}
-                    style={{ width: '100%', paddingRight: '45px' }}
+                    style={{ width: "100%", paddingRight: "45px" }}
                   />
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                     style={{
-                      position: 'absolute',
-                      right: '12px',
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      background: 'none',
-                      border: 'none',
-                      color: '#64748b',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center'
+                      position: "absolute",
+                      right: "12px",
+                      top: "50%",
+                      transform: "translateY(-50%)",
+                      background: "none",
+                      border: "none",
+                      color: "#64748b",
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
                     }}
                   >
                     {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
@@ -224,24 +238,25 @@ export default function SignUp() {
                   required
                   disabled={loading}
                 >
-                  <option value="External Customer">External Customer</option>
-                  <option value="Faculty">Faculty</option>
-                  <option value="Student">Student</option>
-                  <option value="Admin">Admin</option>
+                  <option value="external/outsiders">External Customer</option>
+                  <option value="faculty/employee">Faculty</option>
+                  <option value="student">Student</option>
+                  <option value="admin">Admin</option>
+                  <option value="COS">COS</option>
                 </select>
               </div>
 
-              <button 
-                type="submit" 
-                className={`auth-button ${loading ? 'loading' : ''}`}
+              <button
+                type="submit"
+                className={`auth-button ${loading ? "loading" : ""}`}
                 disabled={loading}
               >
-                {loading ? '' : 'Register'}
+                {loading ? "Processing..." : "Register"}
               </button>
 
               <div className="auth-footer">
                 <p>
-                  Already have an account?{' '}
+                  Already have an account?{" "}
                   <Link href="/signin" className="toggle-link">
                     Sign In
                   </Link>
@@ -251,8 +266,6 @@ export default function SignUp() {
           </div>
         </div>
       </div>
-
-      {/* Footer */}
       <Footer />
     </>
   );

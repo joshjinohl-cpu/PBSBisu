@@ -563,3 +563,44 @@
   ::-webkit-scrollbar-thumb:hover {
     background: #94a3b8;
   }
+
+  .nav-right {
+  display: flex;
+  align-items: center;
+  gap: 15px; /* Spacing sa pagitan ng mga buttons */
+}
+
+.nav-button {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  color: #4b5563; /* Kulay ng icon */
+  transition: color 0.2s ease;
+  padding: 8px;
+  border-radius: 50%; /* Para bilog yung hover effect */
+}
+
+.nav-button:hover {
+  background-color: #f3f4f6;
+  color: #1f2937;
+}
+
+.logout-btn {
+  color: #ef4444; /* Pwedeng gawing pula para halatang logout */
+}
+
+.logout-btn:hover {
+  background-color: #fef2f2;
+  color: #dc2626;
+}
+
+.user-profile {
+  background-color: #eff6ff;
+  border-radius: 20px;
+  padding: 6px 15px;
+  color: #2563eb;
+  font-weight: 500;
+  gap: 8px;
+}

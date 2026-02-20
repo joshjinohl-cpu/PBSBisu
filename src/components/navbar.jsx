@@ -1,38 +1,78 @@
-import React from 'react'
+"use client";
+
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import '../app/globals.css';
+import { usePathname } from 'next/navigation';
+import { ShoppingCart, LogOut, User } from 'lucide-react';
+import './navbar.styles.css';
 
-function Navbar() {
+const Navbar = ({ cartCount = 0, onCartClick }) => {
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [displayName, setDisplayName] = useState("");
+  const pathname = usePathname();
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    const userString = localStorage.getItem("user");
+    
+    // I-update ang login status
+    setIsLoggedIn(!!token);
+
+    if (userString) {
+      try {
+        const userData = JSON.parse(userString);
+        // Sinigurado nating 'name' ang property na kukunin
+        setDisplayName(userData.name || "User"); 
+      } catch (e) {
+        console.error("Error parsing user data", e);
+      }
+    }
+  }, []);
+
+  const handleLogout = () => {
+    localStorage.clear();
+    window.location.href = "/signin";
+  };
+
   return (
-    <div>
-        {/* Navbar */}
-      <nav className="navbar">
-        <div className="navbar-container">
-          <div className="navbar-brand">
-            <Link href="/">
-              <span className="brand-pbs">PBS</span>
-              <span className="brand-text">BISU Candijay</span>
-            </Link>
-          </div>
-          
-          <div className="navbar-menu">
-            <Link href="/" className="nav-link">Home</Link>
-            <Link href="/catalog" className="nav-link">Catalog</Link>
-            <Link href="/track-order" className="nav-link">Track Order</Link>
-          </div>
-          
-          <div className="navbar-actions">
-            <Link href="/signin" className="btn-login">Login</Link>
-            <button className="btn-cart">
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                <path d="M6 16C4.9 16 4.01 16.9 4.01 18C4.01 19.1 4.9 20 6 20C7.1 20 8 19.1 8 18C8 16.9 7.1 16 6 16ZM0 0V2H2L5.6 9.59L4.25 12.04C4.09 12.32 4 12.65 4 13C4 14.1 4.9 15 6 15H18V13H6.42C6.28 13 6.17 12.89 6.17 12.75L6.2 12.63L7.1 11H14.55C15.3 11 15.96 10.59 16.3 9.97L19.88 3.48C19.96 3.34 20 3.17 20 3C20 2.45 19.55 2 19 2H4.21L3.27 0H0ZM16 16C14.9 16 14.01 16.9 14.01 18C14.01 19.1 14.9 20 16 20C17.1 20 18 19.1 18 18C18 16.9 17.1 16 16 16Z" fill="currentColor"/>
-              </svg>
-            </button>
-          </div>
+    <nav className="navbar">
+      <div className="navbar-container">
+        <div className="navbar-brand">
+          <Link href="/">
+            <span className="brand-pbs">PBS</span>
+            <span className="brand-text">BISU Candijay</span>
+          </Link>
         </div>
-      </nav>
-    </div>
-  )
-}
+        
+        <div className="navbar-menu">
+          <Link href="/" className={`nav-link ${pathname === '/' ? 'active' : ''}`}>Home</Link>
+          <Link href="/catalog" className={`nav-link ${pathname === '/catalog' ? 'active' : ''}`}>Catalog</Link>
+          <Link href="/track-order" className={`nav-link ${pathname === '/track-order' ? 'active' : ''}`}>Track Order</Link>
+        </div>
+        
+        <div className="navbar-actions">
+          {isLoggedIn ? (
+            <div className="profile-pill">
+              <div className="profile-avatar">
+                <User size={16} fill="currentColor" />
+              </div>
+              <span className="profile-name">{displayName}</span>
+              <button onClick={handleLogout} className="logout-icon-only" title="Logout">
+                <LogOut size={18} />
+              </button>
+            </div>
+          ) : (
+            <Link href="/signin" className="btn-login">Login</Link>
+          )}
+          
+          <button className="btn-cart" onClick={onCartClick}>
+            <ShoppingCart size={22} />
+            {cartCount > 0 && <span className="cart-badge">{cartCount}</span>}
+          </button>
+        </div>
+      </div>
+    </nav>
+  );
+};
 
-export default Navbar
+export default Navbar;

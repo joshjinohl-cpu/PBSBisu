@@ -522,3 +522,100 @@ body {
     font-size: 13px;
   }
 }
+
+/* User Badge Styles para mag-match sa DM Sans design mo */
+.user-badge-container {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #f1f5f9; /* Light gray-blue */
+  padding: 6px 14px;
+  border-radius: 50px;
+  border: 1px solid #e2e8f0;
+}
+
+.user-avatar-circle {
+  background: #667eea;
+  color: white;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.user-role-text {
+  font-size: 14px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.btn-icon-only {
+  background: transparent;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 8px;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+}
+
+.btn-icon-only:hover {
+  background: #fee2e2;
+  color: #ef4444;
+}
+
+/* Cart Badge Styles */
+.cart-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  background-color: #ef4444; /* Pula */
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 50%;
+  min-width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border: 2px solid white; /* Para hindi dumikit sa kulay ng icon */
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  animation: badgePop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+/* Pop Animation */
+@keyframes badgePop {
+  0% { transform: scale(0); }
+  100% { transform: scale(1); }
+}
+
+.btn-cart {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-logout {
+  padding: 8px 20px;
+  border: 1.5px solid #ef4444; /* Kulay pula para sa logout */
+  border-radius: 8px;
+  color: #ef4444;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-logout:hover {
+  background: #fef2f2;
+  border-color: #dc2626;
+  color: #dc2626;
+}
