@@ -169,3 +169,36 @@
   color: #111;
   cursor: pointer;
 }
+.method-label {
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.method-label.gcash {
+  background-color: #e0f2fe;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+}
+
+.method-label.cod {
+  background-color: #f1f5f9;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+}
+
+.ref-text {
+  font-family: 'Courier New', Courier, monospace;
+  font-weight: 700;
+  color: #2563eb;
+  background: #f0f7ff;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.order-date-sub {
+  font-size: 11px;
+  color: #94a3b8;
+}

@@ -1,135 +1,228 @@
 .inventory-section {
-    padding: 24px;
-  }
-  
-  .table-card {
-    background: white;
-    border-radius: 12px;
-    border: 1px solid #e2e8f0;
-    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-  }
-  
-  .table-header-container {
-    padding: 24px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 1px solid #f1f5f9;
-  }
-  
-  .table-header-container h2 {
-    font-size: 1.5rem;
-    font-weight: 600;
-    color: #1a202c;
-  }
-  
-  .header-controls {
-    display: flex;
-    gap: 12px;
-  }
-  
-  /* Search Bar Styles */
-  .search-wrapper {
-    position: relative;
-    display: flex;
-    align-items: center;
-  }
-  
-  .search-icon {
-    position: absolute;
-    left: 12px;
-    color: #94a3b8;
-  }
-  
-  .search-wrapper input {
-    padding: 8px 12px 8px 40px;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    width: 250px;
-    font-size: 0.9rem;
-  }
-  
-  /* Filter Button */
-  .filter-btn {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 16px;
-    border: 1px solid #e2e8f0;
-    background: white;
-    border-radius: 8px;
-    color: #475569;
-    cursor: pointer;
-    transition: all 0.2s;
-  }
-  
-  .filter-btn:hover {
-    background: #f8fafc;
-  }
-  
-  /* Table Styles */
-  .custom-table {
-    width: 100%;
-    border-collapse: collapse;
-  }
-  
-  .custom-table th {
-    padding: 16px 24px;
-    text-align: left;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: #64748b;
-    background: #f8fafc;
-    text-transform: uppercase;
-    letter-spacing: 0.025em;
-  }
-  
-  .custom-table td {
-    padding: 20px 24px;
-    border-bottom: 1px solid #f1f5f9;
-    font-size: 0.95rem;
-    color: #334155;
-  }
-  
-  .id-cell {
-    font-weight: 500;
-    color: #1e293b;
-  }
-  
-  .font-bold {
-    font-weight: 700;
-    color: #0f172a;
-  }
-  
-  /* Status Badges */
-  .status-badge {
-    padding: 4px 12px;
-    border-radius: 9999px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    text-transform: lowercase;
-  }
-  
-  .status-active {
-    background-color: #dcfce7;
-    color: #166534;
-  }
-  
-  .status-out {
-    background-color: #fee2e2;
-    color: #991b1b;
-  }
-  
-  /* Action Button */
-  .action-btn {
-    background: none;
-    border: none;
-    color: #64748b;
-    font-weight: 600;
-    cursor: pointer;
-    text-decoration: none;
-  }
-  
-  .action-btn:hover {
-    color: #2563eb;
-  }
+  padding: 24px;
+}
+
+.table-card {
+  background: white;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+
+.table-header-container {
+  padding: 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.header-controls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+/* Search Bar Styles */
+.search-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-icon {
+  position: absolute;
+  left: 12px;
+  color: #94a3b8;
+}
+
+.search-wrapper input {
+  padding: 10px 12px 10px 40px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  width: 250px;
+  font-size: 0.9rem;
+}
+
+/* Add Product Button (Binigyan ng kulay asul) */
+.add-product-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  background-color: #2563eb; /* Royal Blue */
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.add-product-btn:hover {
+  background-color: #1d4ed8;
+  transform: translateY(-1px);
+}
+
+/* Table Styles */
+.custom-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.custom-table th {
+  padding: 16px 24px;
+  text-align: left;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #64748b;
+  background: #f8fafc;
+  text-transform: uppercase;
+}
+
+.custom-table td {
+  padding: 20px 24px;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 0.95rem;
+  color: #334155;
+}
+
+/* Status Badges */
+.status-badge {
+  padding: 4px 12px;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.status-active { background-color: #dcfce7; color: #166534; }
+.status-low { background-color: #fef3c7; color: #92400e; }
+.status-out { background-color: #fee2e2; color: #991b1b; }
+
+/* MODAL / POPUP STYLES */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(15, 23, 42, 0.6); /* Dark semi-transparent */
+  backdrop-filter: blur(4px); /* Blur effect sa background */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+}
+
+.modal-content {
+  background: white;
+  padding: 32px;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 450px;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.modal-header h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.close-btn {
+  background: #f1f5f9;
+  border: none;
+  padding: 5px;
+  border-radius: 50%;
+  cursor: pointer;
+  color: #64748b;
+}
+
+/* Form Styles sa loob ng Modal */
+.form-group {
+  margin-bottom: 16px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #475569;
+  margin-bottom: 6px;
+}
+
+.form-group input {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 1rem;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.btn-save {
+  width: 100%;
+  background: #2563eb;
+  color: white;
+  padding: 12px;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 10px;
+}
+
+.btn-save:hover {
+  background-color: #1d4ed8;
+}
+.action-cell {
+  display: flex;
+  gap: 10px;
+}
+
+.edit-icon-btn {
+  background: #f1f5f9;
+  color: #2563eb;
+  border: none;
+  padding: 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.edit-icon-btn:hover {
+  background: #2563eb;
+  color: white;
+}
+
+.delete-icon-btn {
+  background: #fef2f2;
+  color: #ef4444;
+  border: none;
+  padding: 6px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.delete-icon-btn:hover {
+  background: #ef4444;
+  color: white;
+}
+
+.update-btn {
+  background-color: #059669 !important; /* Green color for update */
+}

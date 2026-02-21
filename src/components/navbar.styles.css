@@ -17,11 +17,46 @@
     padding: 0 20px;
   }
   
+  .navbar-menu {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+  }
+  
+  .nav-link {
+    text-decoration: none;
+    color: #64748b;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 5px 10px;
+    transition: all 0.2s ease;
+  }
+  
+  .nav-link.active:not(.admin-link) {
+    color: #2563eb;
+    border-bottom: 2px solid #2563eb;
+  }
+  
+  /* ADMIN DASHBOARD LINK STYLING */
+  .admin-link {
+    color: #2563eb !important;
+    font-weight: 600;
+    border: 1.5px solid #2563eb;
+    padding: 6px 15px !important;
+    border-radius: 8px;
+    margin-left: 10px;
+  }
+  
+  .admin-link:hover {
+    background-color: #2563eb;
+    color: white !important;
+  }
+  
   /* Profile Pill Design */
   .profile-pill {
     display: flex;
     align-items: center;
-    background-color: #f1f5f9; /* Light Gray */
+    background-color: #f1f5f9;
     padding: 4px 12px 4px 4px;
     border-radius: 50px;
     gap: 10px;
@@ -29,7 +64,7 @@
   
   .profile-avatar {
     background-color: #e2e8f0;
-    color: #2563eb; /* Blue Icon */
+    color: #2563eb;
     width: 32px;
     height: 32px;
     border-radius: 50%;
@@ -53,13 +88,13 @@
     display: flex;
     align-items: center;
     margin-left: 5px;
-    border-left: 1px solid #cbd5e1; /* Vertical line separator */
+    border-left: 1px solid #cbd5e1;
     padding-left: 8px;
     transition: color 0.2s;
   }
   
   .logout-icon-only:hover {
-    color: #ef4444; /* Red on hover */
+    color: #ef4444;
   }
   
   /* Cart Button */
@@ -69,16 +104,27 @@
     border: none;
     cursor: pointer;
     color: #000;
+    margin-left: 15px;
   }
   
   .cart-badge {
     position: absolute;
     top: -8px;
     right: -8px;
-    background: black;
+    background: #ef4444;
     color: white;
     font-size: 10px;
     font-weight: bold;
     padding: 2px 6px;
     border-radius: 50%;
+  }
+  
+  .btn-login {
+    text-decoration: none;
+    background-color: #2563eb;
+    color: white;
+    padding: 8px 20px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
   }

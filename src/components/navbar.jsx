@@ -9,20 +9,22 @@ import './navbar.styles.css';
 const Navbar = ({ cartCount = 0, onCartClick }) => {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [displayName, setDisplayName] = useState("");
+  const [isAdmin, setIsAdmin] = useState(false);
   const pathname = usePathname();
 
   useEffect(() => {
     const token = localStorage.getItem("token");
     const userString = localStorage.getItem("user");
     
-    // I-update ang login status
     setIsLoggedIn(!!token);
 
     if (userString) {
       try {
         const userData = JSON.parse(userString);
-        // Sinigurado nating 'name' ang property na kukunin
         setDisplayName(userData.name || "User"); 
+        if (userData.role === 'admin' || userData.name === 'pakman') {
+          setIsAdmin(true);
+        }
       } catch (e) {
         console.error("Error parsing user data", e);
       }
@@ -48,14 +50,18 @@ const Navbar = ({ cartCount = 0, onCartClick }) => {
           <Link href="/" className={`nav-link ${pathname === '/' ? 'active' : ''}`}>Home</Link>
           <Link href="/catalog" className={`nav-link ${pathname === '/catalog' ? 'active' : ''}`}>Catalog</Link>
           <Link href="/track-order" className={`nav-link ${pathname === '/track-order' ? 'active' : ''}`}>Track Order</Link>
+          
+          {isAdmin && !pathname.includes('/dashboard') && (
+            <Link href="/dashboard" className="nav-link admin-link">
+              Back to Admin Dashboard
+            </Link>
+          )}
         </div>
         
         <div className="navbar-actions">
           {isLoggedIn ? (
             <div className="profile-pill">
-              <div className="profile-avatar">
-                <User size={16} fill="currentColor" />
-              </div>
+              <div className="profile-avatar"><User size={16} fill="currentColor" /></div>
               <span className="profile-name">{displayName}</span>
               <button onClick={handleLogout} className="logout-icon-only" title="Logout">
                 <LogOut size={18} />

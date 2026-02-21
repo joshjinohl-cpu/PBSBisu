@@ -3,12 +3,11 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import "./dashboard.styles.css";
-// Mga imports ng sub-pages
+// Mga imports ng sub-pages (Tinanggal na ang Users import dito)
 import Overview from "./overview/page";
-import Users from "./users/page";
 import Customers from "./customers/page";
 import Inventory from "./inventory/page";
-import OrdersPage from "./orders/page"; // Ito ang kailangan para sa database data
+import OrdersPage from "./orders/page"; 
 import { User, Bell, ShoppingCart, LogOut } from "lucide-react"; 
 
 export default function Dashboard() {
@@ -95,7 +94,8 @@ export default function Dashboard() {
           </div>
 
           <div className="tabs-container">
-            {["Overview", "Inventory", "Orders", "Customers", "Users"].map((tabName) => (
+            {/* Inalis na ang "Users" sa listahan ng tabs */}
+            {["Overview", "Inventory", "Orders", "Customers"].map((tabName) => (
               <button
                 key={tabName}
                 className={`tab ${activeTab === tabName ? "tab-active" : ""}`}
@@ -108,15 +108,13 @@ export default function Dashboard() {
         </div>
       </header>
 
-      {/* Main Content Area - Dito nagaganap ang pagpapalit ng view */}
+      {/* Main Content Area */}
       <main className="dashboard-main">
         {(() => {
           switch (activeTab) {
             case "Overview": return <Overview />;
-            case "Users": return <Users />;
             case "Customers": return <Customers />;
             case "Inventory": return <Inventory />;
-            /* Tinatawag na ang OrdersPage na may Supabase logic */
             case "Orders": return <OrdersPage />; 
             default: return <Overview />;
           }

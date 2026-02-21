@@ -90,11 +90,6 @@
     margin: 0.25rem 0 0 0;
 }
 
-.item-price {
-    font-weight: 700;
-    color: #1e293b;
-}
-
 /* Total Section */
 .total-section {
     margin-top: 2rem;
@@ -105,27 +100,86 @@
     align-items: center;
 }
 
-.total-label {
-    color: #64748b;
-    font-weight: 500;
-}
-
 .total-amount {
     font-size: 1.75rem;
     font-weight: 900;
     color: #2563eb;
 }
 
-/* Payment Info */
+/* --- BAGONG PAYMENT SELECTOR STYLES --- */
+
+.payment-selector {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 1.5rem;
+}
+
+.pay-opt {
+    flex: 1;
+    padding: 0.75rem;
+    border: 2px solid #f1f5f9;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    background: white;
+    color: #64748b;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.pay-opt.active {
+    border-color: #2563eb;
+    background-color: #eff6ff;
+    color: #2563eb;
+}
+
+/* GCash Area */
+.gcash-details {
+    background: #f8fafc;
+    padding: 1.5rem;
+    border-radius: 1rem;
+    text-align: center;
+    border: 1px dashed #cbd5e1;
+    margin-bottom: 1.5rem;
+}
+
+.qr-img {
+    width: 200px;
+    height: 200px;
+    margin: 0.5rem auto;
+    border-radius: 0.5rem;
+    background: white;
+    padding: 0.5rem;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.ref-input-field {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.5rem;
+    font-size: 0.9rem;
+    margin-top: 0.5rem;
+}
+
+.ref-input-field:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
+}
+
+/* Payment Notice */
 .payment-notice {
     background-color: #f0f7ff;
     border-radius: 0.75rem;
     padding: 1rem;
     margin-bottom: 2rem;
+    display: flex;
+    align-items: center;
 }
 
 .payment-notice p {
-    font-size: 0.875rem;
+    font-size: 0.815rem;
     color: #1e40af;
     line-height: 1.5;
     margin: 0;
@@ -149,15 +203,20 @@
 .place-order-btn:hover:not(:disabled) {
     background-color: #1d4ed8;
     transform: translateY(-2px);
-    box-shadow: 0 20px 25px -5px rgba(37, 99, 235, 0.2);
-}
-
-.place-order-btn:active:not(:disabled) {
-    transform: translateY(0);
 }
 
 .place-order-btn:disabled {
     background-color: #94a3b8;
     cursor: not-allowed;
     box-shadow: none;
+}
+
+/* Animation */
+.anim-fade {
+    animation: fadeIn 0.3s ease-out;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
 }

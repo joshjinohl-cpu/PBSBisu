@@ -8,31 +8,39 @@ export default function Customers() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    async function fetchUsersAsCustomers() {
-      // FIX: Tinanggal ang 'created_at' dahil wala ito sa iyong table
-      // FIX: Ginamit ang tamang column names base sa iyong schema
+    fetchCustomers();
+  }, []);
+
+  async function fetchCustomers() {
+    try {
+      setLoading(true);
       const { data, error } = await supabase
         .from('users')
         .select('user_id, fullname, email, role, status') 
-        .neq('role', 'admin'); // Ipakita lang ang mga customers, hindi ang admin
+        .neq('role', 'admin'); 
 
-      if (!error) {
-        setCustomerList(data);
-      } else {
-        console.error("Error fetching:", error.message);
-      }
+      if (error) throw error;
+      setCustomerList(data || []);
+    } catch (error) {
+      console.error("Error fetching customers:", error.message);
+    } finally {
       setLoading(false);
     }
-    fetchUsersAsCustomers();
-  }, []);
+  }
 
-  if (loading) return <div className="loading-state">Loading records...</div>;
+  if (loading) return (
+    <div className="loading-state">
+      <div className="spinner"></div>
+      <p>Loading customer records...</p>
+    </div>
+  );
 
   return (
     <div className="customers-section">
       <div className="table-card">
         <div className="table-header-top">
           <h2>Registered Customers</h2>
+          <span className="count-badge">{customerList.length} Total</span>
         </div>
         
         <div className="table-container">
@@ -48,8 +56,8 @@ export default function Customers() {
             <tbody>
               {customerList.length === 0 ? (
                 <tr>
-                  <td colSpan="4" style={{textAlign: 'center', padding: '40px', color: '#64748b'}}>
-                    No customers found. Try registering a new account.
+                  <td colSpan="4" className="empty-row">
+                    No customers found in the system.
                   </td>
                 </tr>
               ) : (
@@ -57,9 +65,11 @@ export default function Customers() {
                   <tr key={customer.user_id}>
                     <td className="font-semibold">{customer.fullname}</td>
                     <td className="text-secondary">{customer.email}</td>
-                    <td className="capitalize">{customer.role}</td>
+                    <td className="role-cell">
+                      <span className="role-text">{customer.role}</span>
+                    </td>
                     <td>
-                      <span className={`badge ${customer.status === 'active' ? 'badge-active' : 'badge-inactive'}`}>
+                      <span className={`badge ${customer.status === 'active' || !customer.status ? 'badge-active' : 'badge-inactive'}`}>
                         {customer.status || 'Active'}
                       </span>
                     </td>

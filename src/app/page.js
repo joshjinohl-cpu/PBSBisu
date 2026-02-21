@@ -33,7 +33,7 @@ export default function Home() {
       <section className="hero-section">
         <div 
           className="hero-background" 
-          style={{ backgroundImage: `url('/hero-bg.jpg')` }} // Siguraduhing may hero-bg.jpg sa public folder
+          style={{ backgroundImage: `url('/halimaw.png')` }} // Siguraduhing may hero-bg.jpg sa public folder
         >
           <div className="hero-overlay"></div>
         </div>

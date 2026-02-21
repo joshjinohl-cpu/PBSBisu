@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Search, ChevronDown, Download } from "lucide-react";
+import { Search, ChevronDown, CheckCircle, Clock, CreditCard } from "lucide-react";
 import './orders.styles.css';
 
 const OrdersPage = () => {
@@ -17,22 +17,25 @@ const OrdersPage = () => {
   const fetchOrders = async () => {
     setLoading(true);
     try {
-      // Gumagamit ng joins para makuha ang fullname mula sa users table
+      // Dinagdagan natin ng payment_method at reference_number ang select query
       const { data, error } = await supabase
         .from('orders')
         .select(`
           order_id,
           order_date,
-          order_status,
+          status,
           total_amount,
+          payment_method,
+          reference_number,
+          payment_status,
           users (
             fullname
           )
-        `);
+        `)
+        .order('order_date', { ascending: false });
 
       if (error) throw error;
 
-      // Formatting para sa table display
       const formattedData = data.map(order => ({
         ...order,
         customer: order.users?.fullname || "Guest Customer"
@@ -47,7 +50,6 @@ const OrdersPage = () => {
     }
   };
 
-  // Search logic
   const filteredOrders = orders.filter(order => 
     order.customer.toLowerCase().includes(searchTerm.toLowerCase()) ||
     order.order_id.toString().includes(searchTerm)
@@ -55,9 +57,6 @@ const OrdersPage = () => {
 
   return (
     <div className="admin-container">
-     
-
-      {/* Main Order Card */}
       <div className="order-management-card">
         <div className="card-header">
           <h2>Order Management</h2>
@@ -66,17 +65,11 @@ const OrdersPage = () => {
               <Search size={18} className="search-icon" />
               <input 
                 type="text" 
-                placeholder="Search Order..." 
+                placeholder="Search Customer or Order ID..." 
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
             </div>
-            <select className="status-filter">
-              <option>All Status</option>
-              <option value="completed">Completed</option>
-              <option value="processing">Processing</option>
-              <option value="pending">Pending</option>
-            </select>
           </div>
         </div>
 
@@ -86,7 +79,8 @@ const OrdersPage = () => {
               <tr>
                 <th>ORDER ID</th>
                 <th>CUSTOMER</th>
-                <th>DATE</th>
+                <th>PAYMENT</th>
+                <th>REFERENCE NO.</th>
                 <th>TOTAL</th>
                 <th>STATUS</th>
                 <th>ACTIONS</th>
@@ -97,21 +91,28 @@ const OrdersPage = () => {
                 filteredOrders.map((order) => (
                   <tr key={order.order_id}>
                     <td className="id-cell">ORD-{order.order_id}</td>
-                    <td>{order.customer}</td>
-                    {/* Short Date Format */}
                     <td>
-                      {order.order_date 
-                        ? new Date(order.order_date).toLocaleDateString('en-GB', {
-                            day: '2-digit',
-                            month: '2-digit',
-                            year: '2-digit'
-                          }) 
-                        : 'N/A'}
+                      <div className="customer-name">{order.customer}</div>
+                      <div className="order-date-sub">
+                        {order.order_date ? new Date(order.order_date).toLocaleDateString() : 'N/A'}
+                      </div>
+                    </td>
+                    <td>
+                      <span className={`method-label ${order.payment_method === 'GCASH' ? 'gcash' : 'cod'}`}>
+                        {order.payment_method || 'COD'}
+                      </span>
+                    </td>
+                    <td className="ref-cell">
+                      {order.reference_number ? (
+                        <span className="ref-text">{order.reference_number}</span>
+                      ) : (
+                        <span className="text-slate-300">—</span>
+                      )}
                     </td>
                     <td className="total-cell">₱{order.total_amount}</td>
                     <td>
-                      <span className={`status-pill ${order.order_status?.toLowerCase()}`}>
-                        {order.order_status}
+                      <span className={`status-pill ${order.status?.toLowerCase()}`}>
+                        {order.status}
                       </span>
                     </td>
                     <td>
@@ -123,7 +124,7 @@ const OrdersPage = () => {
                 ))
               ) : (
                 <tr>
-                  <td colSpan="6" className="text-center py-10 text-slate-400">
+                  <td colSpan="7" className="text-center py-10 text-slate-400">
                     {loading ? "Loading orders..." : "No orders found."}
                   </td>
                 </tr>
