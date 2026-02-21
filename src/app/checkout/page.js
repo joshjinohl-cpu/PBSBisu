@@ -92,6 +92,8 @@ export default function CheckoutPage() {
     }
   };
 
+  
+
   return (
     <div className="checkout-container"> 
       <div className="checkout-wrapper">

@@ -6,16 +6,30 @@ import { Loader2, Package, Truck, CheckCircle, ArrowRight } from "lucide-react";
 import "./page.styles.css";
 import Navbar from "@/components/navbar";
 import Footer from "@/components/footer";
+import Sidebar from "@/components/sidebar"; // I-import ang bagong sidebar
 
 export default function Home() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
+  const [cart, setCart] = useState([]);
+  const [isCartOpen, setIsCartOpen] = useState(false);
 
   useEffect(() => {
     // Simulate loading
     const timer = setTimeout(() => setLoading(false), 500);
     return () => clearTimeout(timer);
   }, []);
+
+   useEffect(() => {
+      const savedCart = localStorage.getItem("pendingOrder");
+      if (savedCart) {
+        try {
+          setCart(JSON.parse(savedCart));
+        } catch (e) {
+          console.error("Error parsing cart from localStorage", e);
+        }
+      }
+    }, []);
 
   if (loading) {
     return (
@@ -25,32 +39,39 @@ export default function Home() {
     );
   }
 
+  const totalItemsCount = cart.reduce((total, item) => total + item.qty, 0);
+
   return (
     <div className="page-wrapper">
-      <Navbar />
+      <Navbar cartCount={totalItemsCount}
+        onCartClick={() => setIsCartOpen(true)} />
 
       {/* Hero Section */}
       <section className="hero-section">
-        <div 
-          className="hero-background" 
+        <div
+          className="hero-background"
           style={{ backgroundImage: `url('/halimaw.png')` }} // Siguraduhing may hero-bg.jpg sa public folder
         >
           <div className="hero-overlay"></div>
         </div>
 
         <div className="hero-content">
-          <h1 className="hero-title">
-            Production Business and Services
-          </h1>
+          <h1 className="hero-title">Production Business and Services</h1>
           <p className="hero-subtitle">
             BISU Candijay Campus - Web-based Ordering & Management System
           </p>
 
           <div className="hero-buttons">
-            <button onClick={() => router.push("/catalog")} className="btn-primary">
+            <button
+              onClick={() => router.push("/catalog")}
+              className="btn-primary"
+            >
               Browse Catalog
             </button>
-            <button onClick={() => router.push("/track-order")} className="btn-secondary">
+            <button
+              onClick={() => router.push("/track-order")}
+              className="btn-secondary"
+            >
               Track Order
             </button>
           </div>
@@ -75,7 +96,8 @@ export default function Home() {
               </div>
               <h3 className="feature-card-title">Easy Ordering</h3>
               <p className="feature-card-desc">
-                Browse our complete catalog of fish products and auxiliary services from anywhere.
+                Browse our complete catalog of fish products and auxiliary
+                services from anywhere.
               </p>
             </div>
 
@@ -86,7 +108,8 @@ export default function Home() {
               </div>
               <h3 className="feature-card-title">Real-time Tracking</h3>
               <p className="feature-card-desc">
-                Know exactly when your order is processing, ready for pickup, or completed.
+                Know exactly when your order is processing, ready for pickup, or
+                completed.
               </p>
             </div>
 
@@ -108,9 +131,7 @@ export default function Home() {
       <section className="cta-section">
         <div className="cta-container">
           <h2 className="cta-title">Ready to place an order?</h2>
-          <p className="cta-description">
-            Login to access exclusive services.
-          </p>
+          <p className="cta-description">Login to access exclusive services.</p>
           <button onClick={() => router.push("/signin")} className="btn-cta">
             Get Started Now <ArrowRight size={18} />
           </button>
@@ -118,6 +139,12 @@ export default function Home() {
       </section>
 
       <Footer />
+
+      <Sidebar
+        isOpen={isCartOpen}
+        onClose={() => setIsCartOpen(false)}
+        cart={cart}
+      />
     </div>
   );
 }

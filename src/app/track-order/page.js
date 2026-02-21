@@ -1,23 +1,33 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Search, Loader2, Package } from "lucide-react";
 import Navbar from "@/components/navbar";
+import Sidebar from "@/components/sidebar"; // I-import ang bagong sidebar
 import "./trackorder.style.css";
 
 export default function TrackOrder() {
   const [orderId, setOrderId] = useState("");
   const [loading, setLoading] = useState(false);
-  // Remove the TypeScript type <string | null> if you are using a .js file
-  const [status, setStatus] = useState(null); 
+  const [cart, setCart] = useState([]);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [status, setStatus] = useState(null);
 
-  // If using plain JavaScript, remove "React.FormEvent" type annotation
+  useEffect(() => {
+    const savedCart = localStorage.getItem('pendingOrder');
+    if (savedCart) {
+      try {
+        setCart(JSON.parse(savedCart));
+      } catch (e) {
+        console.error("Error parsing cart from localStorage", e);
+      }
+    }
+  }, []);
+
   const handleTrack = (e) => {
     e.preventDefault();
     setLoading(true);
     setStatus(null);
-
-    console.log("Tracking order:", orderId);
     
     setTimeout(() => {
       setLoading(false);
@@ -25,9 +35,12 @@ export default function TrackOrder() {
     }, 1500);
   };
 
+  const totalItemsCount = cart.reduce((total, item) => total + item.qty, 0);
+
   return (
     <div className="track-page-wrapper">
-      <Navbar />
+      <Navbar cartCount={totalItemsCount} onCartClick={() => setIsCartOpen(true)} />
+      
       <main className="track-content">
         <div className="track-container">
           <div className="track-header">
@@ -48,9 +61,7 @@ export default function TrackOrder() {
                 required
               />
               <button type="submit" className="btn-track" disabled={loading}>
-                {loading ? (
-                  <Loader2 className="animate-spin" size={20} />
-                ) : (
+                {loading ? <Loader2 className="animate-spin" size={20} /> : (
                   <>
                     <Search size={20} />
                     <span>Track</span>
@@ -60,15 +71,10 @@ export default function TrackOrder() {
             </form>
 
             {status && (
-              <div style={{ 
-                marginTop: '2rem', 
-                padding: '1rem', 
-                background: '#f8fafc', 
-                borderRadius: '12px', 
-                display: 'flex', 
-                alignItems: 'center', 
-                gap: '10px', 
-                justifyContent: 'center' 
+              <div className="status-display" style={{ 
+                marginTop: '2rem', padding: '1rem', background: '#f8fafc', 
+                borderRadius: '12px', display: 'flex', alignItems: 'center', 
+                gap: '10px', justifyContent: 'center' 
               }}>
                 <Package size={20} color="#2563eb" />
                 <p style={{ color: '#1e293b', fontWeight: '500' }}>{status}</p>
@@ -77,8 +83,13 @@ export default function TrackOrder() {
           </div>
         </div>
       </main>
-      
-      {/* Footer remains the same */}
+
+      {/* Gamitin ang Sidebar component dito */}
+      <Sidebar 
+        isOpen={isCartOpen} 
+        onClose={() => setIsCartOpen(false)} 
+        cart={cart} 
+      />
     </div>
   );
 }
