@@ -604,3 +604,92 @@
   font-weight: 500;
   gap: 8px;
 }
+
+/* Color for Low Stock Bar */
+.bar.bar-danger {
+  background: linear-gradient(to top, #ef4444, #f87171);
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+}
+
+.bar.bar-normal {
+  background: linear-gradient(to top, #3b82f6, #60a5fa);
+}
+
+/* Pulse Animation for Low Stock Card */
+.pulse-border {
+  border: 2px solid #ef4444 !important;
+  animation: pulse-red 2s infinite;
+}
+
+@keyframes pulse-red {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.02); box-shadow: 0 0 15px rgba(239, 68, 68, 0.4); }
+  100% { transform: scale(1); }
+}
+
+.alert-footer {
+  margin-top: 15px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #ef4444;
+  font-weight: bold;
+  background: #fef2f2;
+  padding: 8px;
+  border-radius: 6px;
+}
+
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: 400px;
+  gap: 15px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  color: #64748b;
+}
+
+.notification-toast {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  background: #1e293b;
+  color: white;
+  padding: 16px 24px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+  z-index: 9999;
+  animation: slide-in-right 0.5s ease-out;
+  border-left: 5px solid #3b82f6;
+}
+
+@keyframes slide-in-right {
+  from { transform: translateX(100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.bell-icon {
+  animation: ring 2s infinite;
+  color: #3b82f6;
+}
+
+@keyframes ring {
+  0%, 100% { transform: rotate(0); }
+  10%, 30%, 50%, 70%, 90% { transform: rotate(-10deg); }
+  20%, 40%, 60%, 80% { transform: rotate(10deg); }
+}
+
+.close-toast {
+  background: none;
+  border: none;
+  color: #94a3b8;
+  font-size: 20px;
+  cursor: pointer;
+  margin-left: 10px;
+}
