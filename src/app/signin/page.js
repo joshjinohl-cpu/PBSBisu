@@ -16,7 +16,6 @@ export default function SignIn() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [loading, setLoading] = useState(false);
 
-
   useEffect(() => {
     const savedCart = localStorage.getItem("pendingOrder");
     if (savedCart) {
@@ -53,11 +52,10 @@ export default function SignIn() {
         return;
       }
 
-      // --- SYNCING WITH NAVBAR ---
       localStorage.setItem("token", data.token);
       localStorage.setItem("userRole", data.role);
+      localStorage.setItem("user_id", data.user.id); // ✅ DINAGDAG
 
-      // 'fullname' ang field sa API mo, kaya 'fullname' ang ise-save natin
       const userObj = {
         name: data.user.fullname,
         email: data.user.email,
@@ -163,6 +161,10 @@ export default function SignIn() {
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
         cart={cart}
+        onUpdateCart={(updatedCart) => {
+          setCart(updatedCart);
+          localStorage.setItem("pendingOrder", JSON.stringify(updatedCart));
+        }}
       />
     </>
   );

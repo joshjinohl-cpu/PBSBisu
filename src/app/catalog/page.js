@@ -3,10 +3,10 @@
 import React, { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
-import { Search, Plus, Minus, X, ShoppingCart } from "lucide-react";
+import { Search, Plus, Minus } from "lucide-react";
 import "./catalog.styles.css";
 import Navbar from "@/components/navbar";
-import Sidebar from "@/components/sidebar"; 
+import Sidebar from "@/components/sidebar";
 
 export default function Catalog() {
   const router = useRouter();
@@ -18,7 +18,6 @@ export default function Catalog() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  // 1. Load products from Supabase
   useEffect(() => {
     async function fetchCatalog() {
       setLoading(true);
@@ -33,7 +32,6 @@ export default function Catalog() {
     fetchCatalog();
   }, []);
 
-  // 2. KUKUNIN ANG CART ITEMS MULA SA LOCAL STORAGE PAG-LOAD NG PAGE
   useEffect(() => {
     const savedCart = localStorage.getItem("pendingOrder");
     if (savedCart) {
@@ -45,7 +43,6 @@ export default function Catalog() {
     }
   }, []);
 
-  // 3. I-SAVE ANG CART SA LOCAL STORAGE TUWING NAGBABAGO ITO
   useEffect(() => {
     if (cart.length > 0) {
       localStorage.setItem("pendingOrder", JSON.stringify(cart));
@@ -91,23 +88,6 @@ export default function Catalog() {
     setQuantities((prev) => ({ ...prev, [product.product_id]: 1 }));
   }
 
-  const handleProceedToCheckout = () => {
-    if (cart.length === 0) return;
-
-    const token = localStorage.getItem("token");
-
-    if (!token) {
-      localStorage.setItem("pendingOrder", JSON.stringify(cart));
-      alert("Please login or create an account to proceed with your order.");
-      router.push("/signin");
-    } else {
-      localStorage.setItem("pendingOrder", JSON.stringify(cart));
-      router.push("/checkout");
-    }
-  };
-
-  const calculateTotal = () =>
-    cart.reduce((total, item) => total + item.price * item.qty, 0);
   const totalItemsCount = cart.reduce((total, item) => total + item.qty, 0);
 
   if (loading) return <div className="loading-state">Loading Catalog...</div>;
@@ -224,6 +204,14 @@ export default function Catalog() {
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
         cart={cart}
+        onUpdateCart={(updatedCart) => {
+          setCart(updatedCart);
+          if (updatedCart.length > 0) {
+            localStorage.setItem("pendingOrder", JSON.stringify(updatedCart));
+          } else {
+            localStorage.removeItem("pendingOrder");
+          }
+        }}
       />
     </div>
   );

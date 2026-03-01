@@ -3,12 +3,13 @@
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
-import { ShoppingBag, ChevronLeft, CreditCard, AlertCircle, Download } from 'lucide-react';
+import { ShoppingBag, ChevronLeft, CreditCard, Download } from 'lucide-react';
 import './checkout.styles.css'; 
 
 export default function CheckoutPage() {
   const [cart, setCart] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [userId, setUserId] = useState(null); // ✅ DINAGDAG
   const router = useRouter();
   const [paymentMethod, setPaymentMethod] = useState('COD');
   const [referenceNumber, setReferenceNumber] = useState('');
@@ -16,10 +17,15 @@ export default function CheckoutPage() {
   useEffect(() => {
     const token = localStorage.getItem("token");
     const data = localStorage.getItem('pendingOrder');
+    const storedUserId = localStorage.getItem("user_id"); // ✅ DINAGDAG
 
     if (!token) {
       router.push('/signin');
       return;
+    }
+
+    if (storedUserId) {
+      setUserId(storedUserId); // ✅ DINAGDAG
     }
 
     if (data) {
@@ -46,7 +52,8 @@ export default function CheckoutPage() {
           total_amount: calculateTotal(), 
           status: 'Pending',
           payment_method: paymentMethod,
-          reference_number: paymentMethod === 'GCASH' ? referenceNumber : null
+          reference_number: paymentMethod === 'GCASH' ? referenceNumber : null,
+          customer_id: userId ? Number(userId) : null // ✅ DINAGDAG
         }])
         .select().single();
 
@@ -111,7 +118,6 @@ export default function CheckoutPage() {
               <div className="gcash-details mobile-friendly">
                 <p className="instruction">Tap the QR to save or scan</p>
                 
-                {/* Clickable QR Code */}
                 <a href="/image/qrcode.png" download="GCash-Payment-QR.png" className="qr-link">
                   <img src="/image/qrcode.png" alt="GCash QR" className="qr-img clickable" />
                   <div className="download-hint">

@@ -1,130 +1,412 @@
-/* Layout Base */
+/* ── Layout Base ─────────────────────────────────────────────────────────── */
 .navbar {
+  background: white;
+  border-bottom: 1px solid #eaeaea;
+  padding: 10px 0;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+}
+
+.navbar-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 20px;
+}
+
+/* ── Brand ───────────────────────────────────────────────────────────────── */
+.navbar-brand a {
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.brand-pbs {
+  font-weight: 800;
+  font-size: 18px;
+  color: #2563eb;
+}
+
+.brand-text {
+  font-size: 14px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+/* ── Desktop Nav Links ───────────────────────────────────────────────────── */
+.navbar-menu {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.nav-link {
+  text-decoration: none;
+  color: #64748b;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 5px 10px;
+  transition: all 0.2s ease;
+}
+
+.nav-link.active:not(.admin-link) {
+  color: #2563eb;
+  border-bottom: 2px solid #2563eb;
+}
+
+.admin-link {
+  color: #2563eb !important;
+  font-weight: 600;
+  border: 1.5px solid #2563eb;
+  padding: 6px 15px !important;
+  border-radius: 8px;
+  margin-left: 10px;
+}
+
+.admin-link:hover {
+  background-color: #2563eb;
+  color: white !important;
+}
+
+/* ── Profile Pill ────────────────────────────────────────────────────────── */
+.profile-pill {
+  display: flex;
+  align-items: center;
+  background-color: #f1f5f9;
+  padding: 4px 12px 4px 4px;
+  border-radius: 50px;
+  gap: 10px;
+}
+
+.profile-avatar {
+  background-color: #e2e8f0;
+  color: #2563eb;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.profile-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: #334155;
+  max-width: 110px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Logout ──────────────────────────────────────────────────────────────── */
+.logout-icon-only {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #1e293b;
+  display: flex;
+  align-items: center;
+  margin-left: 5px;
+  border-left: 1px solid #cbd5e1;
+  padding-left: 8px;
+  transition: color 0.2s;
+}
+
+.logout-icon-only:hover {
+  color: #ef4444;
+}
+
+/* ── Navbar Actions ──────────────────────────────────────────────────────── */
+.navbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── Cart Button ─────────────────────────────────────────────────────────── */
+.btn-cart {
+  position: relative;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #000;
+  margin-left: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease;
+}
+
+.btn-cart:hover {
+  transform: scale(1.1);
+}
+
+.cart-badge {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  background: #ef4444;
+  color: white;
+  font-size: 10px;
+  font-weight: bold;
+  padding: 2px 6px;
+  border-radius: 50%;
+  transition: transform 0.2s ease;
+}
+
+/* ── Cart Pulse Animations ───────────────────────────────────────────────── */
+.cart-pulse {
+  animation: cartBounce 0.5s ease;
+}
+
+.badge-pop {
+  animation: badgePop 0.4s ease;
+}
+
+@keyframes cartBounce {
+  0%   { transform: scale(1); }
+  30%  { transform: scale(1.35) rotate(-10deg); }
+  60%  { transform: scale(0.95) rotate(5deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+@keyframes badgePop {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(1.6); }
+  100% { transform: scale(1); }
+}
+
+/* ── Login Button ────────────────────────────────────────────────────────── */
+.btn-login {
+  text-decoration: none;
+  background-color: #2563eb;
+  color: white;
+  padding: 8px 20px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* ── Cart Toast — centered bottom ────────────────────────────────────────── */
+.cart-toast {
+  position: fixed;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #1e293b;
+  color: white;
+  padding: 14px 20px;
+  border-radius: 16px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+  white-space: nowrap;
+
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.cart-toast-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+  pointer-events: all;
+}
+
+.cart-toast svg {
+  color: #4ade80;
+  flex-shrink: 0;
+}
+
+.cart-toast-btn {
+  background: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 7px 16px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: background 0.2s;
+  margin-left: 4px;
+}
+
+.cart-toast-btn:hover {
+  background: #1d4ed8;
+}
+
+.cart-toast-count {
+  background: #ef4444;
+  color: white;
+  font-size: 10px;
+  font-weight: bold;
+  padding: 1px 6px;
+  border-radius: 50%;
+  line-height: 1.4;
+}
+
+/* ── Hamburger (mobile only) ─────────────────────────────────────────────── */
+.hamburger {
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  margin-left: 4px;
+}
+
+.hamburger span {
+  display: block;
+  width: 22px;
+  height: 2px;
+  background: #334155;
+  border-radius: 2px;
+  transition: all 0.28s ease;
+}
+
+.hamburger.open span:nth-child(1) {
+  transform: translateY(7px) rotate(45deg);
+}
+.hamburger.open span:nth-child(2) {
+  opacity: 0;
+  transform: scaleX(0);
+}
+.hamburger.open span:nth-child(3) {
+  transform: translateY(-7px) rotate(-45deg);
+}
+
+/* ── Mobile Drawer ───────────────────────────────────────────────────────── */
+.mobile-drawer {
+  display: none;
+}
+
+/* ── Responsive: ≤768px ──────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  /* Hide desktop menu */
+  .navbar-menu {
+    display: none;
+  }
+
+  /* Show hamburger */
+  .hamburger {
+    display: flex;
+  }
+
+  /* Mobile drawer */
+  .mobile-drawer {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 57px;
+    left: 0;
+    width: 100%;
     background: white;
     border-bottom: 1px solid #eaeaea;
-    padding: 10px 0;
-    position: sticky;
-    top: 0;
-    z-index: 1000;
-  }
-  
-  .navbar-container {
-    max-width: 1200px;
-    margin: 0 auto;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    z-index: 999;
     padding: 0 20px;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.35s ease, padding 0.3s ease;
   }
-  
-  .navbar-menu {
-    display: flex;
-    align-items: center;
-    gap: 15px;
+
+  .mobile-drawer.drawer-open {
+    max-height: 400px;
+    padding: 12px 20px 20px;
   }
-  
-  .nav-link {
-    text-decoration: none;
-    color: #64748b;
-    font-size: 14px;
-    font-weight: 500;
-    padding: 5px 10px;
-    transition: all 0.2s ease;
-  }
-  
-  .nav-link.active:not(.admin-link) {
-    color: #2563eb;
-    border-bottom: 2px solid #2563eb;
-  }
-  
-  /* ADMIN DASHBOARD LINK STYLING */
-  .admin-link {
-    color: #2563eb !important;
-    font-weight: 600;
-    border: 1.5px solid #2563eb;
-    padding: 6px 15px !important;
-    border-radius: 8px;
-    margin-left: 10px;
-  }
-  
-  .admin-link:hover {
-    background-color: #2563eb;
-    color: white !important;
-  }
-  
-  /* Profile Pill Design */
-  .profile-pill {
-    display: flex;
-    align-items: center;
-    background-color: #f1f5f9;
-    padding: 4px 12px 4px 4px;
-    border-radius: 50px;
-    gap: 10px;
-  }
-  
-  .profile-avatar {
-    background-color: #e2e8f0;
-    color: #2563eb;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  
-  .profile-name {
-    font-size: 14px;
-    font-weight: 500;
+
+  .mobile-drawer .nav-link {
+    padding: 13px 4px;
+    font-size: 15px;
+    border-bottom: 1px solid #f1f5f9;
     color: #334155;
-  }
-  
-  /* Logout Styling */
-  .logout-icon-only {
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: #1e293b;
-    display: flex;
-    align-items: center;
-    margin-left: 5px;
-    border-left: 1px solid #cbd5e1;
-    padding-left: 8px;
-    transition: color 0.2s;
-  }
-  
-  .logout-icon-only:hover {
-    color: #ef4444;
-  }
-  
-  /* Cart Button */
-  .btn-cart {
-    position: relative;
-    background: none;
-    border: none;
-    cursor: pointer;
-    color: #000;
-    margin-left: 15px;
-  }
-  
-  .cart-badge {
-    position: absolute;
-    top: -8px;
-    right: -8px;
-    background: #ef4444;
-    color: white;
-    font-size: 10px;
-    font-weight: bold;
-    padding: 2px 6px;
-    border-radius: 50%;
-  }
-  
-  .btn-login {
-    text-decoration: none;
-    background-color: #2563eb;
-    color: white;
-    padding: 8px 20px;
-    border-radius: 6px;
-    font-size: 14px;
     font-weight: 500;
   }
+
+  .mobile-drawer .nav-link:last-child {
+    border-bottom: none;
+  }
+
+  .mobile-drawer .nav-link.active:not(.admin-link) {
+    color: #2563eb;
+    font-weight: 600;
+    border-bottom: 1px solid #f1f5f9;
+  }
+
+  .mobile-drawer .admin-link {
+    margin-left: 0;
+    margin-top: 8px;
+    text-align: center;
+    display: block;
+  }
+
+  /* Toast: full width on mobile */
+  .cart-toast {
+    width: calc(100% - 32px);
+    bottom: 16px;
+    border-radius: 12px;
+    white-space: normal;
+    flex-wrap: wrap;
+    justify-content: center;
+    text-align: center;
+    gap: 10px;
+    padding: 14px 16px;
+  }
+
+  .cart-toast-btn {
+    width: 100%;
+    justify-content: center;
+    padding: 10px;
+    font-size: 0.85rem;
+    margin-left: 0;
+  }
+
+  /* Shorten profile name on tablet */
+  .profile-name {
+    max-width: 72px;
+  }
+}
+
+/* ── Responsive: ≤400px (small phones) ──────────────────────────────────── */
+@media (max-width: 400px) {
+  .navbar-container {
+    padding: 0 12px;
+  }
+
+  .btn-login {
+    padding: 7px 12px;
+    font-size: 13px;
+  }
+
+  /* Hide name, show avatar + logout only */
+  .profile-name {
+    display: none;
+  }
+
+  .profile-pill {
+    padding: 4px 8px 4px 4px;
+    gap: 6px;
+  }
+
+  .brand-text {
+    display: none;
+  }
+}

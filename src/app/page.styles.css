@@ -11,10 +11,10 @@ body {
   color: #333;
 }
 
-/* Hero Section */
+/* ── Hero Section ────────────────────────────────────────────────────────── */
 .hero-section {
   position: relative;
-  height: 60vh; /* Adjust height based on Image 1 */
+  height: 60vh;
   min-height: 450px;
   display: flex;
   align-items: center;
@@ -34,19 +34,22 @@ body {
 .hero-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.4); /* Darkens the image so text is readable */
+  background: rgba(0, 0, 0, 0.4);
 }
 
 .hero-content {
   position: relative;
   z-index: 1;
   padding: 0 20px;
+  width: 100%;
+  max-width: 800px;
 }
 
 .hero-title {
   font-size: 3.5rem;
   font-weight: 800;
   margin-bottom: 10px;
+  line-height: 1.15;
 }
 
 .hero-subtitle {
@@ -59,10 +62,11 @@ body {
   display: flex;
   gap: 15px;
   justify-content: center;
+  flex-wrap: wrap;
 }
 
 .btn-primary {
-  background-color: #0000ff; /* Blue */
+  background-color: #2563eb;
   color: white;
   padding: 12px 24px;
   border-radius: 6px;
@@ -70,6 +74,12 @@ body {
   border: none;
   cursor: pointer;
   font-size: 1rem;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.btn-primary:hover {
+  background-color: #1d4ed8;
+  transform: translateY(-1px);
 }
 
 .btn-secondary {
@@ -81,9 +91,14 @@ body {
   border: 1px solid white;
   cursor: pointer;
   backdrop-filter: blur(5px);
+  transition: background 0.2s;
 }
 
-/* Features Section */
+.btn-secondary:hover {
+  background-color: rgba(255, 255, 255, 0.32);
+}
+
+/* ── Features Section ────────────────────────────────────────────────────── */
 .features-section {
   padding: 80px 20px;
   background-color: #ffffff;
@@ -102,11 +117,12 @@ body {
 
 .features-subtitle {
   color: #666;
+  font-size: 1rem;
 }
 
 .features-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 20px;
   max-width: 1100px;
   margin: 0 auto;
@@ -116,7 +132,12 @@ body {
   padding: 40px 30px;
   border: 1px solid #eaeaea;
   border-radius: 12px;
-  transition: transform 0.2s;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.feature-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.07);
 }
 
 .feature-icon-wrapper {
@@ -128,7 +149,7 @@ body {
 .feature-icon-svg {
   width: 40px;
   height: 40px;
-  color: #0000ff; /* Icon color from Image 1 */
+  color: #2563eb;
 }
 
 .feature-card-title {
@@ -140,12 +161,12 @@ body {
 .feature-card-desc {
   font-size: 0.95rem;
   color: #555;
-  line-height: 1.5;
+  line-height: 1.6;
 }
 
-/* CTA Section */
+/* ── CTA Section ─────────────────────────────────────────────────────────── */
 .cta-section {
-  background-color: #0000ff; /* Vibrant Blue background */
+  background-color: #2563eb;
   padding: 60px 20px;
   color: white;
   text-align: center;
@@ -160,25 +181,154 @@ body {
 .cta-description {
   margin-bottom: 25px;
   font-size: 1.1rem;
+  opacity: 0.9;
 }
 
 .btn-cta {
   background-color: #e0e7ff;
-  color: #0000ff;
+  color: #2563eb;
   padding: 12px 30px;
-  border-radius: 50px; /* Pill shaped button */
+  border-radius: 50px;
   font-weight: 600;
   border: none;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  font-size: 1rem;
+  transition: background 0.2s, transform 0.2s;
 }
 
-/* Spinner */
+.btn-cta:hover {
+  background-color: #c7d2fe;
+  transform: translateY(-1px);
+}
+
+/* ── Spinner ─────────────────────────────────────────────────────────────── */
 .loading-spinner {
   height: 100vh;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+/* ── Responsive: Tablet (≤768px) ─────────────────────────────────────────── */
+@media (max-width: 768px) {
+  /* Hero */
+  .hero-section {
+    height: auto;
+    min-height: 380px;
+    padding: 60px 0;
+  }
+
+  .hero-title {
+    font-size: 2.2rem;
+  }
+
+  .hero-subtitle {
+    font-size: 1.05rem;
+    margin-bottom: 24px;
+  }
+
+  .hero-buttons {
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    width: 100%;
+    max-width: 280px;
+    text-align: center;
+  }
+
+  /* Features */
+  .features-section {
+    padding: 56px 16px;
+  }
+
+  .features-title {
+    font-size: 1.6rem;
+  }
+
+  .features-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .feature-card {
+    padding: 28px 20px;
+  }
+
+  /* CTA */
+  .cta-section {
+    padding: 48px 20px;
+  }
+
+  .cta-title {
+    font-size: 1.6rem;
+  }
+
+  .cta-description {
+    font-size: 1rem;
+  }
+
+  .btn-cta {
+    width: 100%;
+    max-width: 280px;
+    justify-content: center;
+  }
+}
+
+/* ── Responsive: Small phones (≤480px) ───────────────────────────────────── */
+@media (max-width: 480px) {
+  .hero-section {
+    min-height: 320px;
+    padding: 48px 0;
+  }
+
+  .hero-title {
+    font-size: 1.75rem;
+  }
+
+  .hero-subtitle {
+    font-size: 0.95rem;
+  }
+
+  .features-section {
+    padding: 40px 12px;
+  }
+
+  .features-title {
+    font-size: 1.4rem;
+  }
+
+  .features-subtitle {
+    font-size: 0.9rem;
+  }
+
+  .feature-card {
+    padding: 24px 16px;
+  }
+
+  .feature-card-title {
+    font-size: 1.1rem;
+  }
+
+  .feature-card-desc {
+    font-size: 0.88rem;
+  }
+
+  .cta-section {
+    padding: 36px 16px;
+  }
+
+  .cta-title {
+    font-size: 1.35rem;
+  }
+
+  .cta-description {
+    font-size: 0.92rem;
+  }
 }

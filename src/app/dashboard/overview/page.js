@@ -3,11 +3,10 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import '../dashboard.styles.css';
-import { DollarSign, ClipboardList, Package, Users, Loader2, Eye, AlertTriangle, BellRing } from 'lucide-react';
+import { DollarSign, ClipboardList, Package, Users, Loader2, AlertTriangle, BellRing } from 'lucide-react';
 
 function Overview() {
   const [loading, setLoading] = useState(true);
-  const [recentOrders, setRecentOrders] = useState([]);
   const [inventoryChart, setInventoryChart] = useState([]);
   const [salesChart, setSalesChart] = useState([]);
   const [newOrderAlert, setNewOrderAlert] = useState(null);
@@ -15,16 +14,12 @@ function Overview() {
     revenue: 0, orders: 0, lowStock: 0, users: 0 
   });
 
-  // Reference para sa audio file
   const audioRef = useRef(null);
 
   useEffect(() => {
-    // I-initialize ang notification sound
     audioRef.current = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
-    
     fetchDashboardData();
 
-    // Realtime Listener
     const channel = supabase
       .channel('realtime-orders')
       .on('postgres_changes', 
@@ -41,17 +36,11 @@ function Overview() {
   }, []);
 
   const handleNewOrder = (order) => {
-    // 1. Play Sound
     if (audioRef.current) {
-      audioRef.current.play().catch(err => console.log("Audio play blocked by browser:", err));
+      audioRef.current.play().catch(err => console.log("Audio play blocked:", err));
     }
-
-    // 2. Show Pop-up
     setNewOrderAlert(`New Order Received! ID: #ORD-${order.order_id} - ₱${order.total_amount}`);
-    
-    // 3. Refresh Data
     fetchDashboardData();
-    
     setTimeout(() => setNewOrderAlert(null), 6000);
   };
 
@@ -61,13 +50,7 @@ function Overview() {
       const { data: productsData } = await supabase.from('products').select('product_name, stock_quantity');
       const { count: userCount } = await supabase.from('users').select('*', { count: 'exact', head: true });
 
-      const { data: latestOrders } = await supabase
-        .from('orders')
-        .select('order_id, total_amount, status, created_at')
-        .order('created_at', { ascending: false })
-        .limit(5);
-
-      // Data Transformation for Charts
+      // Transform Sales Chart
       const monthlySales = Array(7).fill(0); 
       ordersData?.forEach(order => {
         const month = new Date(order.created_at).getMonth();
@@ -78,6 +61,7 @@ function Overview() {
         month: m, value: monthlySales[i] || 0
       }));
 
+      // Transform Inventory Chart
       const formattedInventory = productsData
         ?.sort((a, b) => b.stock_quantity - a.stock_quantity)
         .slice(0, 5)
@@ -85,7 +69,6 @@ function Overview() {
 
       setSalesChart(formattedSales);
       setInventoryChart(formattedInventory);
-      setRecentOrders(latestOrders || []);
       setRealStats({
         revenue: ordersData?.reduce((acc, curr) => acc + (curr.total_amount || 0), 0) || 0,
         orders: ordersData?.length || 0,
@@ -124,14 +107,18 @@ function Overview() {
 
       {/* Statistics Section */}
       <div className="stats-grid">
-        {[{ title: 'Total Revenue', val: `₱${realStats.revenue.toLocaleString()}`, ic: <DollarSign />, cl: 'stat-green' },
+        {[
+          { title: 'Total Revenue', val: `₱${realStats.revenue.toLocaleString()}`, ic: <DollarSign />, cl: 'stat-green' },
           { title: 'Total Orders', val: realStats.orders, ic: <ClipboardList />, cl: 'stat-blue' },
           { title: 'Low Stock Items', val: realStats.lowStock, ic: <Package />, cl: realStats.lowStock > 0 ? 'stat-red-alert' : 'stat-orange' },
           { title: 'Active Users', val: realStats.users, ic: <Users />, cl: 'stat-purple' }
         ].map((s, i) => (
           <div key={i} className={`stat-card ${s.title === 'Low Stock Items' && realStats.lowStock > 0 ? 'pulse-border' : ''}`}>
             <div className="stat-header">
-              <div className="stat-info"><p className="stat-title">{s.title}</p><h3 className="stat-value">{s.val}</h3></div>
+              <div className="stat-info">
+                <p className="stat-title">{s.title}</p>
+                <h3 className="stat-value">{s.val}</h3>
+              </div>
               <div className={`stat-icon ${s.cl}`}><span>{s.ic}</span></div>
             </div>
           </div>
@@ -139,9 +126,9 @@ function Overview() {
       </div>
 
       {/* Charts Section */}
-      <div className="charts-grid">
+      <div className="charts-grid full-height">
         <div className="chart-card">
-          <h3 className="chart-title">Sales Overview (2026)</h3>
+          <h3 className="chart-title">Sales Overview (Monthly)</h3>
           <div className="bar-chart">
             <div className="chart-content">
               {salesChart.map((item, i) => (
@@ -166,38 +153,17 @@ function Overview() {
                        style={{ height: `${(item.stock / Math.max(...inventoryChart.map(d => d.stock), 1)) * 100}%` }}>
                     <span className="bar-value-tooltip">{item.stock} stocks</span>
                   </div>
-                  <span className="bar-label" title={item.name}>{item.name.substring(0, 6)}..</span>
+                  <span className="bar-label" title={item.name}>{item.name.substring(0, 8)}..</span>
                 </div>
               ))}
             </div>
           </div>
-          {realStats.lowStock > 0 && <div className="alert-footer"><AlertTriangle size={14} /><span>Needs Restock: {realStats.lowStock} Items</span></div>}
-        </div>
-      </div>
-
-      {/* Recent Orders Table */}
-      <div className="table-card">
-        <div className="table-header-flex">
-          <h3 className="chart-title">Recent Activity</h3>
-          <button onClick={fetchDashboardData} className="refresh-btn">FETCH LATEST</button>
-        </div>
-        <div className="table-container">
-          <table className="custom-table">
-            <thead>
-              <tr><th>ORDER ID</th><th>DATE</th><th>TOTAL</th><th>STATUS</th><th className="text-right">ACTION</th></tr>
-            </thead>
-            <tbody>
-              {recentOrders.map((order) => (
-                <tr key={order.order_id}>
-                  <td className="order-id-cell">#ORD-{order.order_id}</td>
-                  <td>{new Date(order.created_at).toLocaleDateString()}</td>
-                  <td className="amount-cell">₱{order.total_amount?.toLocaleString()}</td>
-                  <td><span className={`status-badge-new ${order.status?.toLowerCase()}`}>{order.status || 'pending'}</span></td>
-                  <td className="text-right"><button className="view-btn"><Eye size={12} /> VIEW</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          {realStats.lowStock > 0 && (
+            <div className="alert-footer">
+              <AlertTriangle size={14} />
+              <span>Needs Restock: {realStats.lowStock} Items</span>
+            </div>
+          )}
         </div>
       </div>
     </div>

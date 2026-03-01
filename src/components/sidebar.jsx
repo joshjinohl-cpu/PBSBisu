@@ -1,20 +1,40 @@
 "use client";
 
 import React from 'react';
-import { X } from 'lucide-react';
+import { X, Plus, Minus, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import './sidebar.styles.css';
 
-export default function Sidebar({ isOpen, onClose, cart }) {
+export default function Sidebar({ isOpen, onClose, cart, onUpdateCart = () => {} }) {
   const router = useRouter();
 
   const calculateTotal = () => cart.reduce((total, item) => total + (item.price * item.qty), 0);
 
+  const handleIncrease = (product_id) => {
+    const updated = cart.map(item =>
+      item.product_id === product_id ? { ...item, qty: item.qty + 1 } : item
+    );
+    onUpdateCart(updated);
+    localStorage.setItem('pendingOrder', JSON.stringify(updated));
+  };
+
+  const handleDecrease = (product_id) => {
+    const updated = cart
+      .map(item => item.product_id === product_id ? { ...item, qty: item.qty - 1 } : item)
+      .filter(item => item.qty > 0);
+    onUpdateCart(updated);
+    localStorage.setItem('pendingOrder', JSON.stringify(updated));
+  };
+
+  const handleRemove = (product_id) => {
+    const updated = cart.filter(item => item.product_id !== product_id);
+    onUpdateCart(updated);
+    localStorage.setItem('pendingOrder', JSON.stringify(updated));
+  };
+
   const handleProceedToCheckout = () => {
     if (cart.length === 0) return;
-
     const token = localStorage.getItem("token");
-
     if (!token) {
       localStorage.setItem('pendingOrder', JSON.stringify(cart));
       alert("Please login or create an account to proceed with your order.");
@@ -27,6 +47,9 @@ export default function Sidebar({ isOpen, onClose, cart }) {
 
   return (
     <>
+      {/* ✅ INILIPAT ANG OVERLAY BAGO ANG SIDEBAR */}
+      {isOpen && <div className="cart-overlay" onClick={onClose}></div>}
+
       <div className={`cart-sidebar ${isOpen ? 'open' : ''}`}>
         <div className="cart-sidebar-header">
           <h2>Shopping Cart</h2>
@@ -46,7 +69,17 @@ export default function Sidebar({ isOpen, onClose, cart }) {
                 />
                 <div className="cart-item-details">
                   <h4>{item.product_name}</h4>
-                  <p>{item.qty} x ₱{item.price}</p>
+                  <p className="cart-item-price">₱{(item.price * item.qty).toLocaleString()}</p>
+                  <div className="cart-item-controls">
+                    <div className="qty-control">
+                      <button onClick={() => handleDecrease(item.product_id)}><Minus size={14} /></button>
+                      <span>{item.qty}</span>
+                      <button onClick={() => handleIncrease(item.product_id)}><Plus size={14} /></button>
+                    </div>
+                    <button className="btn-remove" onClick={() => handleRemove(item.product_id)}>
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
                 </div>
               </div>
             ))
@@ -57,7 +90,7 @@ export default function Sidebar({ isOpen, onClose, cart }) {
           <div className="cart-sidebar-footer">
             <div className="total-row">
               <span>Total:</span>
-              <span>₱{calculateTotal()}</span>
+              <span>₱{calculateTotal().toLocaleString()}</span>
             </div>
             <button className="checkout-btn" onClick={handleProceedToCheckout}>
               Proceed to Checkout
@@ -65,7 +98,6 @@ export default function Sidebar({ isOpen, onClose, cart }) {
           </div>
         )}
       </div>
-      {isOpen && <div className="cart-overlay" onClick={onClose}></div>}
     </>
   );
 }
