@@ -3,17 +3,18 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import "./dashboard.styles.css";
-// Mga imports ng sub-pages (Tinanggal na ang Users import dito)
 import Overview from "./overview/page";
 import Customers from "./customers/page";
 import Inventory from "./inventory/page";
-import OrdersPage from "./orders/page"; 
-import { User, Bell, ShoppingCart, LogOut } from "lucide-react"; 
+import OrdersPage from "./orders/page";
+import SystemSettings from "./settings/page"; // ← new import
+import { User, Bell, ShoppingCart, LogOut, Settings, X } from "lucide-react";
 
 export default function Dashboard() {
   const router = useRouter();
   const [userData, setUserData] = useState(null);
   const [activeTab, setActiveTab] = useState("Overview");
+  const [settingsOpen, setSettingsOpen] = useState(false); // ← modal state
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -42,7 +43,8 @@ export default function Dashboard() {
 
   return (
     <div className="dashboard-container">
-      {/* Navigation Bar */}
+
+      {/* ── Navigation Bar ──────────────────────────────────────────────── */}
       <nav className="dashboard-nav">
         <div className="nav-content">
           <div className="nav-left">
@@ -68,18 +70,18 @@ export default function Dashboard() {
               <span className="icon"><LogOut size={20} /></span>
             </button>
 
-            <button className="nav-button">
+            <button className="nav-button" title="Notifications">
               <span className="icon"><Bell size={20} /></span>
             </button>
 
-            <button className="nav-button">
+            <button className="nav-button" title="Cart">
               <span className="icon"><ShoppingCart size={20} /></span>
             </button>
           </div>
         </div>
       </nav>
 
-      {/* Dashboard Header */}
+      {/* ── Dashboard Header ────────────────────────────────────────────── */}
       <header className="dashboard-header">
         <div className="header-content">
           <div className="header-top">
@@ -89,12 +91,15 @@ export default function Dashboard() {
             </div>
             <div className="header-actions">
               <button className="btn-secondary">Export Report</button>
-              <button className="btn-primary">System Settings</button>
+              {/* ── System Settings button opens modal ─── */}
+              <button className="btn-primary btn-settings" onClick={() => setSettingsOpen(true)}>
+                <Settings size={16} />
+                System Settings
+              </button>
             </div>
           </div>
 
           <div className="tabs-container">
-            {/* Inalis na ang "Users" sa listahan ng tabs */}
             {["Overview", "Inventory", "Orders", "Customers"].map((tabName) => (
               <button
                 key={tabName}
@@ -108,19 +113,42 @@ export default function Dashboard() {
         </div>
       </header>
 
-      {/* Main Content Area */}
+      {/* ── Main Content Area ────────────────────────────────────────────── */}
       <main className="dashboard-main">
         {(() => {
           switch (activeTab) {
-            case "Overview": return <Overview />;
-            case "Customers": return <Customers />;
-            case "Inventory": return <Inventory />;
-            case "Orders": return <OrdersPage />; 
-            default: return <Overview />;
+            case "Overview":   return <Overview />;
+            case "Customers":  return <Customers />;
+            case "Inventory":  return <Inventory />;
+            case "Orders":     return <OrdersPage />;
+            default:           return <Overview />;
           }
         })()}
       </main>
 
+      {/* ── System Settings Modal ────────────────────────────────────────── */}
+      {settingsOpen && (
+        <div className="settings-modal-overlay" onClick={(e) => {
+          if (e.target === e.currentTarget) setSettingsOpen(false);
+        }}>
+          <div className="settings-modal">
+            <div className="settings-modal-topbar">
+              <div className="settings-modal-title">
+                <Settings size={18} />
+                <span>System Settings</span>
+              </div>
+              <button className="settings-modal-close" onClick={() => setSettingsOpen(false)}>
+                <X size={20} />
+              </button>
+            </div>
+            <div className="settings-modal-body">
+              <SystemSettings />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Footer ──────────────────────────────────────────────────────── */}
       <footer className="dashboard-footer">
         <div className="footer-content">
           <div className="footer-bottom">

@@ -788,3 +788,432 @@ body {
     font-size: 9px;
   }
 }
+
+/* ── Append these to the bottom of dashboard.styles.css ─────────────────── */
+
+/* System Settings button with icon */
+.btn-settings {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+/* ── Settings Modal Overlay ──────────────────────────────────────────────── */
+.settings-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  z-index: 5000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: modal-fade 0.2s ease;
+}
+
+@keyframes modal-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.settings-modal {
+  background: white;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 940px;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.2);
+  animation: modal-slide 0.25s ease;
+  overflow: hidden;
+}
+
+@keyframes modal-slide {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.settings-modal-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 24px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #fafbfc;
+  flex-shrink: 0;
+}
+
+.settings-modal-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.settings-modal-title svg {
+  color: #2563eb;
+}
+
+.settings-modal-close {
+  background: #f1f5f9;
+  border: none;
+  border-radius: 8px;
+  padding: 7px;
+  cursor: pointer;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  transition: background 0.2s, color 0.2s;
+}
+
+.settings-modal-close:hover {
+  background: #fee2e2;
+  color: #ef4444;
+}
+
+.settings-modal-body {
+  overflow-y: auto;
+  flex: 1;
+}
+
+/* ── Responsive modal on mobile ─────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .settings-modal-overlay {
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  .settings-modal {
+    max-height: 92vh;
+    border-radius: 16px 16px 0 0;
+    max-width: 100%;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   APPEND THIS TO THE BOTTOM OF dashboard.styles.css
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── CSS Variables (accent color controlled by JS) ───────────────────────── */
+:root {
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+}
+
+/* Apply accent color to all blue buttons/links automatically */
+.btn-primary,
+.ss-btn-primary,
+.add-product-btn,
+.tab-active,
+.nav-link.active,
+.logo-text,
+.stat-blue {
+  /* these will pick up --accent via the rules below */
+}
+
+.btn-primary        { background-color: var(--accent) !important; }
+.btn-primary:hover  { background-color: var(--accent-hover) !important; }
+
+.ss-btn-primary       { background: var(--accent) !important; }
+.ss-btn-primary:hover { background: var(--accent-hover) !important; }
+
+.add-product-btn       { background-color: var(--accent) !important; }
+.add-product-btn:hover { background-color: var(--accent-hover) !important; }
+
+.tab-active {
+  color: var(--accent) !important;
+  border-bottom-color: var(--accent) !important;
+}
+
+.nav-link.active { color: var(--accent) !important; }
+.logo-text       { color: var(--accent) !important; }
+.brand-pbs       { color: var(--accent) !important; }
+
+.stat-blue       { color: var(--accent) !important; }
+.ss-toggle-on    { background: var(--accent) !important; }
+.ss-nav-active   { color: var(--accent) !important; background: color-mix(in srgb, var(--accent) 10%, white) !important; }
+.ss-section-icon { color: var(--accent) !important; }
+
+/* ── Dark Mode ───────────────────────────────────────────────────────────── */
+.dashboard-dark .dashboard-container,
+.dashboard-dark body {
+  background-color: #0f172a !important;
+  color: #e2e8f0 !important;
+}
+
+.dashboard-dark .dashboard-nav,
+.dashboard-dark .dashboard-header,
+.dashboard-dark .stat-card,
+.dashboard-dark .chart-card,
+.dashboard-dark .table-card,
+.dashboard-dark .modal-content,
+.dashboard-dark .ss-section,
+.dashboard-dark .ss-sidebar {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+  color: #e2e8f0 !important;
+}
+
+.dashboard-dark .stat-title,
+.dashboard-dark .dashboard-subtitle,
+.dashboard-dark .nav-link,
+.dashboard-dark .chart-subtitle,
+.dashboard-dark .ss-section-desc,
+.dashboard-dark .ss-toggle-sublabel,
+.dashboard-dark .bar-label,
+.dashboard-dark .y-label {
+  color: #94a3b8 !important;
+}
+
+.dashboard-dark .stat-value,
+.dashboard-dark .dashboard-title,
+.dashboard-dark .chart-title,
+.dashboard-dark .ss-section-title,
+.dashboard-dark .ss-toggle-label,
+.dashboard-dark .ss-nav-item {
+  color: #f1f5f9 !important;
+}
+
+.dashboard-dark .custom-table th {
+  background: #0f172a !important;
+  color: #94a3b8 !important;
+}
+
+.dashboard-dark .custom-table td {
+  border-color: #334155 !important;
+  color: #e2e8f0 !important;
+}
+
+.dashboard-dark .custom-table tr:hover {
+  background: #334155 !important;
+}
+
+.dashboard-dark .search-wrapper input,
+.dashboard-dark .form-group input,
+.dashboard-dark .ss-input-icon input,
+.dashboard-dark .modal-select {
+  background: #0f172a !important;
+  border-color: #334155 !important;
+  color: #e2e8f0 !important;
+}
+
+.dashboard-dark .ss-input-icon {
+  background: #0f172a !important;
+  border-color: #334155 !important;
+}
+
+.dashboard-dark .ss-toggle-row {
+  border-color: #334155 !important;
+}
+
+.dashboard-dark .ss-sysinfo,
+.dashboard-dark .ss-sysrow {
+  border-color: #334155 !important;
+}
+
+.dashboard-dark .ss-syslabel { color: #94a3b8 !important; }
+.dashboard-dark .ss-sysvalue { color: #f1f5f9 !important; }
+
+.dashboard-dark .ss-export-card {
+  background: #0f172a !important;
+  border-color: #334155 !important;
+}
+
+.dashboard-dark .tabs-container {
+  border-color: #334155 !important;
+}
+
+.dashboard-dark .tab { color: #94a3b8 !important; }
+.dashboard-dark .tab:hover { color: #f1f5f9 !important; }
+
+.dashboard-dark .gridline { background: #334155 !important; }
+
+.dashboard-dark .dashboard-footer { background-color: #020617 !important; }
+
+.dashboard-dark .ss-sidebar-heading { color: #475569 !important; }
+.dashboard-dark .ss-nav-item:hover { background: #334155 !important; }
+
+/* ── Compact Mode ────────────────────────────────────────────────────────── */
+.dashboard-compact .stat-card         { padding: 12px 14px !important; }
+.dashboard-compact .stat-value        { font-size: 1.4rem !important; }
+.dashboard-compact .chart-card        { padding: 14px !important; }
+.dashboard-compact .custom-table td   { padding: 10px 16px !important; }
+.dashboard-compact .custom-table th   { padding: 10px 16px !important; }
+.dashboard-compact .overview-container { gap: 14px !important; }
+.dashboard-compact .stats-grid        { gap: 10px !important; }
+.dashboard-compact .charts-grid       { gap: 10px !important; }
+.dashboard-compact .dashboard-main    { padding: 1rem 1.5rem !important; }
+.dashboard-compact .ss-section-body   { padding: 16px 20px !important; }
+.dashboard-compact .ss-toggle-row     { padding: 10px 0 !important; }
+.dashboard-compact .bar-chart-wrapper { height: 180px !important; }
+/* ── Dark Mode Fix — Orders, Inventory, Customers pages ─────────────────── */
+
+/* Main white card containers */
+.dashboard-dark .orders-container,
+.dashboard-dark .inventory-section,
+.dashboard-dark .customers-section,
+.dashboard-dark .overview-container {
+  background-color: #0f172a !important;
+}
+
+/* Table cards / white boxes */
+.dashboard-dark .table-card,
+.dashboard-dark .orders-card,
+.dashboard-dark .card,
+.dashboard-dark [class*="-card"],
+.dashboard-dark [class*="-container"] > div {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+  color: #e2e8f0 !important;
+}
+
+/* Table headers */
+.dashboard-dark table thead tr,
+.dashboard-dark .custom-table thead tr,
+.dashboard-dark th {
+  background-color: #0f172a !important;
+  color: #94a3b8 !important;
+  border-color: #334155 !important;
+}
+
+/* Table rows */
+.dashboard-dark table tbody tr,
+.dashboard-dark .custom-table tbody tr {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+}
+
+.dashboard-dark table tbody tr:hover,
+.dashboard-dark .custom-table tbody tr:hover {
+  background-color: #273549 !important;
+}
+
+/* Table cells */
+.dashboard-dark td,
+.dashboard-dark .custom-table td {
+  color: #e2e8f0 !important;
+  border-color: #334155 !important;
+}
+
+/* Search input */
+.dashboard-dark input[type="text"],
+.dashboard-dark input[type="search"],
+.dashboard-dark input[type="email"],
+.dashboard-dark input[type="number"],
+.dashboard-dark input[type="password"],
+.dashboard-dark select,
+.dashboard-dark textarea {
+  background-color: #0f172a !important;
+  border-color: #334155 !important;
+  color: #e2e8f0 !important;
+}
+
+.dashboard-dark input::placeholder {
+  color: #475569 !important;
+}
+
+/* Status badges — keep their colors but darken background slightly */
+.dashboard-dark .status-badge {
+  filter: brightness(0.85);
+}
+
+/* Dropdown / select menus */
+.dashboard-dark select option {
+  background-color: #1e293b !important;
+  color: #e2e8f0 !important;
+}
+
+/* Modal overlay content */
+.dashboard-dark .modal-overlay {
+  background: rgba(0, 0, 0, 0.75) !important;
+}
+
+.dashboard-dark .modal-content {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+  color: #e2e8f0 !important;
+}
+
+.dashboard-dark .modal-header {
+  border-color: #334155 !important;
+}
+
+.dashboard-dark .modal-header h3,
+.dashboard-dark .form-group label {
+  color: #e2e8f0 !important;
+}
+
+/* Buttons in dark mode */
+.dashboard-dark .edit-icon-btn {
+  background: #273549 !important;
+}
+
+.dashboard-dark .delete-icon-btn {
+  background: #2d1515 !important;
+}
+
+/* Dashboard main background */
+.dashboard-dark .dashboard-main {
+  background-color: #0f172a !important;
+}
+
+/* dashboard-container itself */
+.dashboard-dark,
+.dashboard-dark .dashboard-container {
+  background-color: #0f172a !important;
+}
+
+/* ── Fix: White background outside table card + White titles in dark mode ── */
+
+/* Fill the entire page background black in dark mode */
+.dashboard-dark body,
+.dashboard-dark html,
+.dashboard-dark #__next,
+.dashboard-dark .dashboard-container,
+.dashboard-dark .dashboard-main {
+  background-color: #0f172a !important;
+}
+
+/* White titles in dark mode */
+.dashboard-dark h1,
+.dashboard-dark h2,
+.dashboard-dark h3,
+.dashboard-dark h4,
+.dashboard-dark h5,
+.dashboard-dark p,
+.dashboard-dark span,
+.dashboard-dark label,
+.dashboard-dark .dashboard-title,
+.dashboard-dark .dashboard-subtitle,
+.dashboard-dark .chart-title,
+.dashboard-dark .stat-title,
+.dashboard-dark .stat-value,
+.dashboard-dark .table-header-container h2,
+.dashboard-dark .table-header-container p {
+  color: #f1f5f9 !important;
+}
+
+/* Keep muted labels slightly gray */
+.dashboard-dark .stat-title,
+.dashboard-dark .dashboard-subtitle,
+.dashboard-dark .chart-subtitle {
+  color: #94a3b8 !important;
+}
+
+/* Search input white text */
+.dashboard-dark .search-wrapper input {
+  color: #f1f5f9 !important;
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+}
+
+/* COD badge and other white bordered badges in dark mode */
+.dashboard-dark .payment-badge,
+.dashboard-dark [class*="badge"] {
+  border-color: #475569 !important;
+  color: #e2e8f0 !important;
+}
