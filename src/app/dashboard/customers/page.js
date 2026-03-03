@@ -9,13 +9,11 @@ export default function Customers() {
   const [searchTerm, setSearchTerm] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
 
-  // Edit Modal
   const [editModal, setEditModal] = useState(false);
   const [editCustomer, setEditCustomer] = useState(null);
   const [editRole, setEditRole] = useState("");
   const [editLoading, setEditLoading] = useState(false);
 
-  // Delete Modal
   const [deleteModal, setDeleteModal] = useState(false);
   const [deleteCustomer, setDeleteCustomer] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
@@ -43,7 +41,6 @@ export default function Customers() {
     }
   }
 
-  // EDIT
   function openEditModal(customer) {
     setEditCustomer(customer);
     setEditRole(customer.role || "student");
@@ -71,7 +68,6 @@ export default function Customers() {
     }
   }
 
-  // DELETE
   function openDeleteModal(customer) {
     setDeleteCustomer(customer);
     setDeleteModal(true);
@@ -166,22 +162,22 @@ export default function Customers() {
               ) : (
                 filteredCustomers.map((customer) => (
                   <tr key={customer.user_id}>
-                    <td className="font-semibold">{customer.fullname}</td>
-                    <td className="text-secondary">{customer.email}</td>
-                    <td className="role-cell">
+                    <td data-label="Full Name" className="font-semibold">{customer.fullname}</td>
+                    <td data-label="Email" className="text-secondary">{customer.email}</td>
+                    <td data-label="Role" className="role-cell">
                       <span className={`role-badge role-${customer.role?.toLowerCase()}`}>
                         {customer.role}
                       </span>
                     </td>
-                    <td>
+                    <td data-label="Status">
                       <span className={`badge ${customer.status === 'active' || !customer.status ? 'badge-active' : 'badge-inactive'}`}>
                         {customer.status || 'active'}
                       </span>
                     </td>
-                    <td className="text-secondary">
+                    <td data-label="Created At" className="text-secondary">
                       {customer.created_at ? new Date(customer.created_at).toLocaleDateString() : '—'}
                     </td>
-                    <td>
+                    <td data-label="Actions">
                       <div className="action-buttons">
                         <button className="btn-edit" onClick={() => openEditModal(customer)}>Edit</button>
                         <button className="btn-delete" onClick={() => openDeleteModal(customer)}>Delete</button>
@@ -203,7 +199,6 @@ export default function Customers() {
             <p className="modal-subtitle">Customer: <strong>{editCustomer?.fullname}</strong></p>
             <div className="modal-field">
               <label>Select Role</label>
-              {/* ── lowercase values to match Supabase enum ── */}
               <select
                 value={editRole}
                 onChange={(e) => setEditRole(e.target.value)}

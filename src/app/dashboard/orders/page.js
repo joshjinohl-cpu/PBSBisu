@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { Search, ChevronDown, CheckCircle, Clock, CreditCard } from "lucide-react";
+import { Search, ChevronDown } from "lucide-react";
 import './orders.styles.css';
 
 const OrdersPage = () => {
@@ -17,7 +17,6 @@ const OrdersPage = () => {
   const fetchOrders = async () => {
     setLoading(true);
     try {
-      // Dinagdagan natin ng payment_method at reference_number ang select query
       const { data, error } = await supabase
         .from('orders')
         .select(`
@@ -44,13 +43,13 @@ const OrdersPage = () => {
       setOrders(formattedData);
     } catch (err) {
       console.error("Fetch error:", err.message);
-      setOrders([]); 
+      setOrders([]);
     } finally {
       setLoading(false);
     }
   };
 
-  const filteredOrders = orders.filter(order => 
+  const filteredOrders = orders.filter(order =>
     order.customer.toLowerCase().includes(searchTerm.toLowerCase()) ||
     order.order_id.toString().includes(searchTerm)
   );
@@ -63,9 +62,9 @@ const OrdersPage = () => {
           <div className="header-actions">
             <div className="search-box">
               <Search size={18} className="search-icon" />
-              <input 
-                type="text" 
-                placeholder="Search Customer or Order ID..." 
+              <input
+                type="text"
+                placeholder="Search Customer or Order ID..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
@@ -90,32 +89,32 @@ const OrdersPage = () => {
               {filteredOrders.length > 0 ? (
                 filteredOrders.map((order) => (
                   <tr key={order.order_id}>
-                    <td className="id-cell">ORD-{order.order_id}</td>
-                    <td>
+                    <td data-label="Order ID" className="id-cell">ORD-{order.order_id}</td>
+                    <td data-label="Customer">
                       <div className="customer-name">{order.customer}</div>
                       <div className="order-date-sub">
                         {order.order_date ? new Date(order.order_date).toLocaleDateString() : 'N/A'}
                       </div>
                     </td>
-                    <td>
+                    <td data-label="Payment">
                       <span className={`method-label ${order.payment_method === 'GCASH' ? 'gcash' : 'cod'}`}>
                         {order.payment_method || 'COD'}
                       </span>
                     </td>
-                    <td className="ref-cell">
+                    <td data-label="Reference No.">
                       {order.reference_number ? (
                         <span className="ref-text">{order.reference_number}</span>
                       ) : (
                         <span className="text-slate-300">—</span>
                       )}
                     </td>
-                    <td className="total-cell">₱{order.total_amount}</td>
-                    <td>
+                    <td data-label="Total" className="total-cell">₱{order.total_amount}</td>
+                    <td data-label="Status">
                       <span className={`status-pill ${order.status?.toLowerCase()}`}>
                         {order.status}
                       </span>
                     </td>
-                    <td>
+                    <td data-label="Actions">
                       <button className="btn-action">
                         <ChevronDown size={18} />
                       </button>
@@ -124,7 +123,7 @@ const OrdersPage = () => {
                 ))
               ) : (
                 <tr>
-                  <td colSpan="7" className="text-center py-10 text-slate-400">
+                  <td colSpan="7" className="empty-orders">
                     {loading ? "Loading orders..." : "No orders found."}
                   </td>
                 </tr>

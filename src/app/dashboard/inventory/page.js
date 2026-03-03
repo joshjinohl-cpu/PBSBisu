@@ -24,14 +24,12 @@ export default function Inventory() {
   const [editImageFile, setEditImageFile] = useState(null);
   const [editImagePreview, setEditImagePreview] = useState(null);
 
-  // ── Toast state ──────────────────────────────────────────────────────────────
   const [toast, setToast] = useState(null);
 
   const showToast = (message, type = "error") => {
     setToast({ message, type });
     setTimeout(() => setToast(null), 4000);
   };
-  // ─────────────────────────────────────────────────────────────────────────────
 
   useEffect(() => {
     fetchProducts();
@@ -45,7 +43,6 @@ export default function Inventory() {
       .order("product_id", { ascending: false });
 
     if (error) {
-      console.error("Error fetching products:", error.message);
       showToast("Failed to load products: " + error.message, "error");
     } else {
       setProducts(data || []);
@@ -167,14 +164,12 @@ export default function Inventory() {
     const file = e.target.files[0];
     if (!file) return;
 
-    // Validate file size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
       showToast("Image must be smaller than 5MB.", "error");
       e.target.value = "";
       return;
     }
 
-    // Validate file type
     if (!file.type.startsWith("image/")) {
       showToast("Please select a valid image file.", "error");
       e.target.value = "";
@@ -198,7 +193,6 @@ export default function Inventory() {
   return (
     <div className="inventory-section">
 
-      {/* ── Toast Notification ─────────────────────────────────────────────── */}
       {toast && (
         <div className={`toast toast-${toast.type}`}>
           {toast.type === "success" ? (
@@ -212,11 +206,10 @@ export default function Inventory() {
           </button>
         </div>
       )}
-      {/* ─────────────────────────────────────────────────────────────────────── */}
 
       <div className="table-card">
         <div className="table-header-container">
-          <div className="flex flex-col">
+          <div>
             <h2 className="text-xl font-bold text-gray-800">Product Inventory</h2>
             <p className="text-sm text-gray-500">Manage your fish stocks and pricing</p>
           </div>
@@ -249,7 +242,6 @@ export default function Inventory() {
               </tr>
             </thead>
 
-            {/* ── Skeleton Loader ──────────────────────────────────────────── */}
             {loading ? (
               <tbody>
                 {[...Array(5)].map((_, i) => (
@@ -264,7 +256,6 @@ export default function Inventory() {
               </tbody>
             ) : (
               <tbody>
-                {/* ── Empty State ─────────────────────────────────────────── */}
                 {filteredProducts.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="empty-state">
@@ -276,31 +267,23 @@ export default function Inventory() {
                 ) : (
                   filteredProducts.map((item) => (
                     <tr key={item.product_id}>
-                      <td>#PROD-{item.product_id}</td>
-                      <td>
+                      <td data-label="Product ID">#PROD-{item.product_id}</td>
+                      <td data-label="Image">
                         <img
                           src={item.image_url || "/placeholder.png"}
                           alt={item.product_name}
                           className="product-thumb"
-                          onError={(e) => {
-                            e.target.src = "/placeholder.png";
-                          }}
+                          onError={(e) => { e.target.src = "/placeholder.png"; }}
                         />
                       </td>
-                      <td className="font-semibold">{item.product_name}</td>
-                      <td>{item.stock_quantity}</td>
-                      <td>₱{parseFloat(item.price).toFixed(2)}</td>
-                      <td className="action-cell">
-                        <button
-                          className="edit-icon-btn"
-                          onClick={() => openEditModal(item)}
-                        >
+                      <td data-label="Name" className="font-semibold">{item.product_name}</td>
+                      <td data-label="Stock">{item.stock_quantity}</td>
+                      <td data-label="Price">₱{parseFloat(item.price).toFixed(2)}</td>
+                      <td data-label="Action" className="action-cell">
+                        <button className="edit-icon-btn" onClick={() => openEditModal(item)}>
                           <Edit size={18} />
                         </button>
-                        <button
-                          className="delete-icon-btn"
-                          onClick={() => handleDelete(item.product_id, item.product_name)}
-                        >
+                        <button className="delete-icon-btn" onClick={() => handleDelete(item.product_id, item.product_name)}>
                           <Trash2 size={18} />
                         </button>
                       </td>
@@ -313,15 +296,13 @@ export default function Inventory() {
         </div>
       </div>
 
-      {/* ── ADD PRODUCT MODAL ──────────────────────────────────────────────── */}
+      {/* ADD MODAL */}
       {isModalOpen && (
         <div className="modal-overlay">
           <div className="modal-content">
             <div className="modal-header">
               <h3>Add New Product</h3>
-              <button onClick={() => setIsModalOpen(false)}>
-                <X size={20} />
-              </button>
+              <button onClick={() => setIsModalOpen(false)}><X size={20} /></button>
             </div>
             <form onSubmit={handleAddProduct}>
               <div className="form-group">
@@ -330,9 +311,7 @@ export default function Inventory() {
                   type="text"
                   required
                   value={newProduct.product_name}
-                  onChange={(e) =>
-                    setNewProduct({ ...newProduct, product_name: e.target.value })
-                  }
+                  onChange={(e) => setNewProduct({ ...newProduct, product_name: e.target.value })}
                 />
               </div>
               <div className="form-row">
@@ -343,9 +322,7 @@ export default function Inventory() {
                     required
                     min="0"
                     value={newProduct.stock_quantity}
-                    onChange={(e) =>
-                      setNewProduct({ ...newProduct, stock_quantity: e.target.value })
-                    }
+                    onChange={(e) => setNewProduct({ ...newProduct, stock_quantity: e.target.value })}
                   />
                 </div>
                 <div className="form-group">
@@ -356,9 +333,7 @@ export default function Inventory() {
                     required
                     min="0"
                     value={newProduct.price}
-                    onChange={(e) =>
-                      setNewProduct({ ...newProduct, price: e.target.value })
-                    }
+                    onChange={(e) => setNewProduct({ ...newProduct, price: e.target.value })}
                   />
                 </div>
               </div>
@@ -366,9 +341,7 @@ export default function Inventory() {
                 <label>Category</label>
                 <select
                   value={newProduct.category}
-                  onChange={(e) =>
-                    setNewProduct({ ...newProduct, category: e.target.value })
-                  }
+                  onChange={(e) => setNewProduct({ ...newProduct, category: e.target.value })}
                   className="modal-select"
                 >
                   <option value="Fish">Fish</option>
@@ -395,15 +368,13 @@ export default function Inventory() {
         </div>
       )}
 
-      {/* ── EDIT PRODUCT MODAL ─────────────────────────────────────────────── */}
+      {/* EDIT MODAL */}
       {isEditModalOpen && editingProduct && (
         <div className="modal-overlay">
           <div className="modal-content">
             <div className="modal-header">
               <h3>Edit: {editingProduct.product_name}</h3>
-              <button onClick={() => setIsEditModalOpen(false)}>
-                <X size={20} />
-              </button>
+              <button onClick={() => setIsEditModalOpen(false)}><X size={20} /></button>
             </div>
             <form onSubmit={handleUpdateProduct}>
               <div className="form-group">
@@ -411,9 +382,7 @@ export default function Inventory() {
                 <input
                   type="text"
                   value={editingProduct.product_name}
-                  onChange={(e) =>
-                    setEditingProduct({ ...editingProduct, product_name: e.target.value })
-                  }
+                  onChange={(e) => setEditingProduct({ ...editingProduct, product_name: e.target.value })}
                 />
               </div>
               <div className="form-row">
@@ -423,9 +392,7 @@ export default function Inventory() {
                     type="number"
                     min="0"
                     value={editingProduct.stock_quantity}
-                    onChange={(e) =>
-                      setEditingProduct({ ...editingProduct, stock_quantity: e.target.value })
-                    }
+                    onChange={(e) => setEditingProduct({ ...editingProduct, stock_quantity: e.target.value })}
                   />
                 </div>
                 <div className="form-group">
@@ -435,9 +402,7 @@ export default function Inventory() {
                     step="0.01"
                     min="0"
                     value={editingProduct.price}
-                    onChange={(e) =>
-                      setEditingProduct({ ...editingProduct, price: e.target.value })
-                    }
+                    onChange={(e) => setEditingProduct({ ...editingProduct, price: e.target.value })}
                   />
                 </div>
               </div>
@@ -445,9 +410,7 @@ export default function Inventory() {
                 <label>Category</label>
                 <select
                   value={editingProduct.category}
-                  onChange={(e) =>
-                    setEditingProduct({ ...editingProduct, category: e.target.value })
-                  }
+                  onChange={(e) => setEditingProduct({ ...editingProduct, category: e.target.value })}
                   className="modal-select"
                 >
                   <option value="Fish">Fish</option>

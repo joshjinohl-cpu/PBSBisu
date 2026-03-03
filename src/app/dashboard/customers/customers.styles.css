@@ -12,7 +12,7 @@
 }
 
 .table-header-top {
-  padding: 24px;
+  padding: 16px 20px;
   border-bottom: 1px solid #f1f5f9;
   display: flex;
   align-items: center;
@@ -22,7 +22,7 @@
 }
 
 .table-header-top h2 {
-  font-size: 1.25rem;
+  font-size: 1.1rem;
   font-weight: 700;
   color: #1a202c;
   margin: 0;
@@ -33,6 +33,7 @@
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+  width: 100%;
 }
 
 .search-box {
@@ -43,10 +44,13 @@
   border-radius: 8px;
   padding: 8px 12px;
   background: #f8fafc;
+  flex: 1;
+  min-width: 0;
 }
 
 .search-icon {
   color: #94a3b8;
+  flex-shrink: 0;
 }
 
 .search-input {
@@ -55,7 +59,8 @@
   background: transparent;
   font-size: 0.875rem;
   color: #334155;
-  width: 200px;
+  width: 100%;
+  min-width: 0;
 }
 
 .search-input::placeholder {
@@ -71,32 +76,36 @@
   background: #f8fafc;
   outline: none;
   cursor: pointer;
+  width: 100%;
 }
 
 .table-container {
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .custom-table {
   width: 100%;
   border-collapse: collapse;
   text-align: left;
+  min-width: 600px;
 }
 
 .custom-table th {
   background-color: #f8fafc;
-  padding: 16px 24px;
-  font-size: 0.75rem;
+  padding: 12px 16px;
+  font-size: 0.7rem;
   font-weight: 700;
   color: #64748b;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+  white-space: nowrap;
 }
 
 .custom-table td {
-  padding: 18px 24px;
+  padding: 14px 16px;
   border-bottom: 1px solid #f1f5f9;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   color: #334155;
 }
 
@@ -115,6 +124,7 @@
 
 .text-secondary {
   color: #64748b;
+  font-size: 0.8rem;
 }
 
 .role-cell {
@@ -122,10 +132,11 @@
 }
 
 .badge {
-  padding: 4px 12px;
+  padding: 4px 10px;
   border-radius: 9999px;
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .badge-active {
@@ -144,10 +155,10 @@
   color: #94a3b8;
 }
 
-/* Action Buttons */
 .action-buttons {
   display: flex;
-  gap: 8px;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 .btn-edit {
@@ -155,11 +166,12 @@
   color: #0369a1;
   border: 1px solid #bae6fd;
   border-radius: 6px;
-  padding: 6px 14px;
-  font-size: 0.8rem;
+  padding: 5px 10px;
+  font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
+  white-space: nowrap;
 }
 
 .btn-edit:hover {
@@ -172,11 +184,12 @@
   color: #be123c;
   border: 1px solid #fecdd3;
   border-radius: 6px;
-  padding: 6px 14px;
-  font-size: 0.8rem;
+  padding: 5px 10px;
+  font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
+  white-space: nowrap;
 }
 
 .btn-delete:hover {
@@ -184,7 +197,6 @@
   color: white;
 }
 
-/* Modal */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -193,12 +205,13 @@
   align-items: center;
   justify-content: center;
   z-index: 1000;
+  padding: 16px;
 }
 
 .modal-box {
   background: white;
   border-radius: 16px;
-  padding: 32px;
+  padding: 24px;
   width: 100%;
   max-width: 420px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
@@ -211,14 +224,14 @@
 }
 
 .modal-title {
-  font-size: 1.2rem;
+  font-size: 1.1rem;
   font-weight: 700;
   color: #1a202c;
   margin: 0 0 8px;
 }
 
 .modal-subtitle {
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   color: #64748b;
   margin: 0 0 20px;
 }
@@ -251,6 +264,7 @@
   display: flex;
   gap: 10px;
   justify-content: center;
+  flex-wrap: wrap;
 }
 
 .btn-cancel {
@@ -258,11 +272,12 @@
   color: #64748b;
   border: none;
   border-radius: 8px;
-  padding: 10px 24px;
-  font-size: 0.9rem;
+  padding: 10px 20px;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.2s;
+  flex: 1;
 }
 
 .btn-cancel:hover {
@@ -274,11 +289,12 @@
   color: white;
   border: none;
   border-radius: 8px;
-  padding: 10px 24px;
-  font-size: 0.9rem;
+  padding: 10px 20px;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.2s;
+  flex: 1;
 }
 
 .btn-save:hover {
@@ -296,11 +312,12 @@
   color: white;
   border: none;
   border-radius: 8px;
-  padding: 10px 24px;
-  font-size: 0.9rem;
+  padding: 10px 20px;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.2s;
+  flex: 1;
 }
 
 .btn-confirm-delete:hover {
@@ -325,4 +342,103 @@
 
 @keyframes spin {
   to { transform: rotate(360deg); }
+}
+
+/* ── MOBILE RESPONSIVE ── */
+@media (max-width: 768px) {
+  .customers-section {
+    padding: 12px;
+  }
+
+  .table-header-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .header-controls {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .role-filter {
+    width: 100%;
+  }
+
+  .custom-table thead {
+    display: none;
+  }
+
+  .custom-table,
+  .custom-table tbody,
+  .custom-table tr,
+  .custom-table td {
+    display: block;
+    width: 100%;
+    min-width: unset;
+  }
+
+  .custom-table {
+    min-width: unset;
+  }
+
+  .custom-table tr {
+    border: 1px solid #f1f5f9;
+    border-radius: 10px;
+    margin-bottom: 12px;
+    padding: 12px;
+    background: white;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  }
+
+  .custom-table td {
+    padding: 6px 0;
+    border-bottom: none;
+    font-size: 0.85rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .custom-table td::before {
+    content: attr(data-label);
+    font-weight: 700;
+    font-size: 0.7rem;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    flex-shrink: 0;
+  }
+
+  .action-buttons {
+    justify-content: flex-end;
+    width: 100%;
+  }
+
+  .modal-box {
+    padding: 20px 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .table-header-top h2 {
+    font-size: 1rem;
+  }
+
+  .btn-edit,
+  .btn-delete {
+    padding: 6px 12px;
+    font-size: 0.75rem;
+  }
+
+  .modal-actions {
+    flex-direction: column;
+  }
+
+  .btn-cancel,
+  .btn-save,
+  .btn-confirm-delete {
+    width: 100%;
+  }
 }
