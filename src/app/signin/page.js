@@ -19,11 +19,7 @@ export default function SignIn() {
   useEffect(() => {
     const savedCart = localStorage.getItem("pendingOrder");
     if (savedCart) {
-      try {
-        setCart(JSON.parse(savedCart));
-      } catch (e) {
-        console.error("Error parsing cart from localStorage", e);
-      }
+      try { setCart(JSON.parse(savedCart)); } catch (e) {}
     }
   }, []);
 
@@ -52,24 +48,35 @@ export default function SignIn() {
         return;
       }
 
+      // Save session
       localStorage.setItem("token", data.token);
       localStorage.setItem("userRole", data.role);
-      localStorage.setItem("user_id", data.user.id); // ✅ DINAGDAG
-
-      const userObj = {
-        name: data.user.fullname,
-        email: data.user.email,
-      };
-      localStorage.setItem("user", JSON.stringify(userObj));
+      localStorage.setItem("user_id", data.user?.id || "");
+      localStorage.setItem("user", JSON.stringify({
+        name: data.user?.fullname,
+        email: data.user?.email,
+        role: data.role,
+      }));
 
       router.refresh();
 
-      const currentRole = data.role?.toLowerCase();
-      if (currentRole === "admin" || currentRole === "staff") {
+      // ── Role-based redirect ────────────────────────────────────────────
+      const role = (data.role || "").toLowerCase();
+
+      if (role === "admin") {
+        // Full dashboard access
         router.push("/dashboard");
+      } else if (role === "faculty" || role === "faculty/employee") {
+        // Faculty sees limited dashboard (inventory + orders only)
+        router.push("/faculty");
+      } else if (role === "staff") {
+        // Staff also goes to catalog (or change to /dashboard if needed)
+        router.push("/catalog");
       } else {
-        router.push("/");
+        // student, external — go to catalog
+        router.push("/catalog");
       }
+
     } catch (err) {
       setError("Connection Error. Please try again.");
     } finally {
@@ -81,10 +88,7 @@ export default function SignIn() {
 
   return (
     <>
-      <Navbar
-        cartCount={totalItemsCount}
-        onCartClick={() => setIsCartOpen(true)}
-      />
+      <Navbar cartCount={totalItemsCount} onCartClick={() => setIsCartOpen(true)} />
 
       <div className="auth-page">
         <div className="auth-container">
@@ -99,10 +103,7 @@ export default function SignIn() {
               {error && (
                 <div className="error-message">
                   <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                    <path
-                      d="M10 0C4.48 0 0 4.48 0 10C0 15.52 4.48 20 10 20C15.52 20 20 15.52 20 10C20 4.48 15.52 0 10 0ZM11 15H9V13H11V15ZM11 11H9V5H11V11Z"
-                      fill="#EF4444"
-                    />
+                    <path d="M10 0C4.48 0 0 4.48 0 10C0 15.52 4.48 20 10 20C15.52 20 20 15.52 20 10C20 4.48 15.52 0 10 0ZM11 15H9V13H11V15ZM11 11H9V5H11V11Z" fill="#EF4444" />
                   </svg>
                   <span>{error}</span>
                 </div>
@@ -111,28 +112,18 @@ export default function SignIn() {
               <div className="form-group">
                 <label htmlFor="email">Email Address</label>
                 <input
-                  type="email"
-                  id="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  placeholder="juan@bisu.edu.ph"
-                  required
-                  disabled={loading}
+                  type="email" id="email" name="email"
+                  value={formData.email} onChange={handleChange}
+                  placeholder="juan@bisu.edu.ph" required disabled={loading}
                 />
               </div>
 
               <div className="form-group">
                 <label htmlFor="password">Password</label>
                 <input
-                  type="password"
-                  id="password"
-                  name="password"
-                  value={formData.password}
-                  onChange={handleChange}
-                  placeholder="••••••••"
-                  required
-                  disabled={loading}
+                  type="password" id="password" name="password"
+                  value={formData.password} onChange={handleChange}
+                  placeholder="••••••••" required disabled={loading}
                 />
               </div>
 
@@ -147,15 +138,14 @@ export default function SignIn() {
               <div className="auth-footer">
                 <p>
                   Don't have an account?{" "}
-                  <Link href="/signup" className="toggle-link">
-                    Register
-                  </Link>
+                  <Link href="/signup" className="toggle-link">Register</Link>
                 </p>
               </div>
             </form>
           </div>
         </div>
       </div>
+
       <Footer />
       <Sidebar
         isOpen={isCartOpen}

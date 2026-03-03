@@ -1,0 +1,189 @@
+/* ── Faculty Portal Layout ───────────────────────────────────────────────── */
+
+.fac-page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: #f8fafc;
+  }
+  
+  /* ── Faculty Header ──────────────────────────────────────────────────────── */
+  .fac-header {
+    background: white;
+    border-bottom: 1px solid #e2e8f0;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  }
+  
+  .fac-header-inner {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 20px 24px 0;
+  }
+  
+  .fac-header-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  
+  .fac-title {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #1e293b;
+    margin: 0 0 4px;
+  }
+  
+  .fac-subtitle {
+    font-size: 13px;
+    color: #64748b;
+    margin: 0;
+  }
+  
+  /* ── Settings Button ─────────────────────────────────────────────────────── */
+  .fac-settings-btn {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 18px;
+    background: var(--accent, #2563eb);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.15s;
+    font-family: inherit;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  
+  .fac-settings-btn:hover {
+    background: var(--accent-hover, #1d4ed8);
+    transform: translateY(-1px);
+  }
+  
+  /* ── Tabs ────────────────────────────────────────────────────────────────── */
+  .fac-tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: none;
+  }
+  
+  .fac-tab {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 18px;
+    border: none;
+    background: none;
+    font-size: 14px;
+    font-weight: 500;
+    color: #64748b;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: color 0.2s, border-color 0.2s;
+    font-family: inherit;
+    margin-bottom: -1px;
+  }
+  
+  .fac-tab:hover {
+    color: #1e293b;
+  }
+  
+  .fac-tab-active {
+    color: var(--accent, #2563eb);
+    border-bottom-color: var(--accent, #2563eb);
+    font-weight: 600;
+  }
+  
+  /* ── Main Content ────────────────────────────────────────────────────────── */
+  .fac-main {
+    flex: 1;
+    padding: 24px;
+    max-width: 1400px;
+    width: 100%;
+    margin: 0 auto;
+    box-sizing: border-box;
+  }
+  
+  /* ── Dark Mode ───────────────────────────────────────────────────────────── */
+  .dashboard-dark .fac-page {
+    background: #0f172a;
+  }
+  
+  .dashboard-dark .fac-header {
+    background: #1e293b;
+    border-color: #334155;
+  }
+  
+  .dashboard-dark .fac-title   { color: #f1f5f9; }
+  .dashboard-dark .fac-subtitle { color: #94a3b8; }
+  
+  .dashboard-dark .fac-tab { color: #94a3b8; }
+  .dashboard-dark .fac-tab:hover { color: #f1f5f9; }
+  .dashboard-dark .fac-tab-active { color: #93c5fd; border-bottom-color: #93c5fd; }
+  
+  /* ── Responsive: ≤768px ──────────────────────────────────────────────────── */
+  @media (max-width: 768px) {
+    .fac-header-inner {
+      padding: 16px 16px 0;
+    }
+  
+    .fac-header-top {
+      flex-direction: column;
+      gap: 12px;
+    }
+  
+    .fac-settings-btn {
+      width: 100%;
+      justify-content: center;
+    }
+  
+    .fac-tabs {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+  
+    .fac-tabs::-webkit-scrollbar { display: none; }
+  
+    .fac-tab {
+      white-space: nowrap;
+      flex-shrink: 0;
+      padding: 10px 14px;
+    }
+  
+    .fac-main {
+      padding: 16px;
+    }
+  }
+  
+  /* ── Responsive: ≤480px ──────────────────────────────────────────────────── */
+  @media (max-width: 480px) {
+    .fac-title    { font-size: 1.2rem !important; }
+    .fac-subtitle { font-size: 12px !important; }
+  
+    .fac-tab {
+      font-size: 13px;
+      padding: 8px 12px;
+    }
+  
+    .fac-main {
+      padding: 12px;
+    }
+  
+    /* Settings modal slides up from bottom on mobile */
+    .settings-modal-overlay {
+      padding: 0 !important;
+      align-items: flex-end !important;
+    }
+  
+    .settings-modal {
+      max-height: 92vh !important;
+      border-radius: 16px 16px 0 0 !important;
+      max-width: 100% !important;
+    }
+  }

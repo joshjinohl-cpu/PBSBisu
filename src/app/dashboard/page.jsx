@@ -90,7 +90,6 @@ export default function Dashboard() {
               <p className="dashboard-subtitle">Welcome back, {userData?.name || "Administrator"}</p>
             </div>
             <div className="header-actions">
-              <button className="btn-secondary">Export Report</button>
               {/* ── System Settings button opens modal ─── */}
               <button className="btn-primary btn-settings" onClick={() => setSettingsOpen(true)}>
                 <Settings size={16} />

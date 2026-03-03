@@ -46,7 +46,7 @@ export default function Customers() {
   // EDIT
   function openEditModal(customer) {
     setEditCustomer(customer);
-    setEditRole(customer.role || "");
+    setEditRole(customer.role || "student");
     setEditModal(true);
   }
 
@@ -169,7 +169,9 @@ export default function Customers() {
                     <td className="font-semibold">{customer.fullname}</td>
                     <td className="text-secondary">{customer.email}</td>
                     <td className="role-cell">
-                      <span className="role-text">{customer.role}</span>
+                      <span className={`role-badge role-${customer.role?.toLowerCase()}`}>
+                        {customer.role}
+                      </span>
                     </td>
                     <td>
                       <span className={`badge ${customer.status === 'active' || !customer.status ? 'badge-active' : 'badge-inactive'}`}>
@@ -201,10 +203,16 @@ export default function Customers() {
             <p className="modal-subtitle">Customer: <strong>{editCustomer?.fullname}</strong></p>
             <div className="modal-field">
               <label>Select Role</label>
-              <select value={editRole} onChange={(e) => setEditRole(e.target.value)} className="modal-select">
-                <option value="Student">Student</option>
-                <option value="Faculty">Faculty</option>
-                <option value="External">External</option>
+              {/* ── lowercase values to match Supabase enum ── */}
+              <select
+                value={editRole}
+                onChange={(e) => setEditRole(e.target.value)}
+                className="modal-select"
+              >
+                <option value="student">Student</option>
+                <option value="faculty">Faculty</option>
+                <option value="external">External Customer</option>
+                <option value="staff">Staff</option>
               </select>
             </div>
             <div className="modal-actions">
