@@ -1,46 +1,112 @@
 "use client";
 
 import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { Search, ChevronDown } from "lucide-react";
+import {
+  Search, X, CheckCircle, ShoppingBag, ChevronRight,
+  Pencil, Trash2, AlertTriangle, MapPin, Phone, FileText, ArrowLeft
+} from "lucide-react";
 import './orders.styles.css';
 
-const OrdersPage = () => {
-  const [orders, setOrders] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
+const STATUS_STEPS = [
+  { key: "pending",   label: "Order Placed",  icon: "📋", desc: "Your order has been received" },
+  { key: "confirmed", label: "Confirmed",      icon: "✅", desc: "Order confirmed by PBS staff" },
+  { key: "preparing", label: "Preparing",      icon: "🧑‍🍳", desc: "Your items are being prepared" },
+  { key: "ready",     label: "Ready",          icon: "📦", desc: "Order is ready for pickup/delivery" },
+  { key: "delivered", label: "Delivered",      icon: "🎉", desc: "Order successfully delivered" },
+];
 
-  useEffect(() => {
-    fetchOrders();
-  }, []);
+const EDITABLE_STATUSES = ["pending"];
 
+function getStepIndex(status) {
+  const s = (status || "").toLowerCase();
+  if (s === "pending")                           return 0;
+  if (s === "confirmed" || s === "processing")   return 1;
+  if (s === "preparing")                         return 2;
+  if (s === "ready" || s === "ready for pickup") return 3;
+  if (s === "delivered" || s === "completed")    return 4;
+  return 0;
+}
+
+function canModify(status) {
+  return EDITABLE_STATUSES.includes((status || "").toLowerCase());
+}
+
+function CreditCardIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>
+    </svg>
+  );
+}
+
+export default function OrdersPage() {
+  const router = useRouter();
+
+  const [orders, setOrders]               = useState([]);
+  const [loading, setLoading]             = useState(true);
+  const [searchTerm, setSearchTerm]       = useState("");
+  const [isAdmin, setIsAdmin]             = useState(false);
+
+  // View modal
+  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [orderItems, setOrderItems]       = useState([]);
+  const [itemsLoading, setItemsLoading]   = useState(false);
+  const [isViewOpen, setIsViewOpen]       = useState(false);
+
+  // Cancel modal
+  const [cancelOrder, setCancelOrder]     = useState(null);
+  const [cancelLoading, setCancelLoading] = useState(false);
+
+  // Edit modal
+  const [editOrder, setEditOrder]         = useState(null);
+  const [editForm, setEditForm]           = useState({});
+  const [editLoading, setEditLoading]     = useState(false);
+  const [editSuccess, setEditSuccess]     = useState(false);
+
+  // Status update (admin only)
+  const [statusLoading, setStatusLoading] = useState(false);
+
+  useEffect(() => { fetchOrders(); }, []);
+
+  // ─── Fetch ────────────────────────────────────────────────────────────────
   const fetchOrders = async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
+      const loggedUserId = localStorage.getItem("user_id");
+      const role = (localStorage.getItem("userRole") || "").toLowerCase();
+      const adminMode = role === "admin" || role === "staff" || role === "faculty";
+      setIsAdmin(adminMode);
+
+      let query = supabase
         .from('orders')
         .select(`
           order_id,
           order_date,
+          created_at,
           status,
           total_amount,
           payment_method,
           reference_number,
           payment_status,
-          users (
-            fullname
-          )
+          customer_id,
+          delivery_address,
+          contact_number,
+          notes,
+          users (fullname)
         `)
         .order('order_date', { ascending: false });
 
+      // ── KEY FIX: admin/staff/faculty sees ALL orders, customer sees only theirs ──
+      if (!adminMode) {
+        if (!loggedUserId) { setOrders([]); setLoading(false); return; }
+        query = query.eq('customer_id', loggedUserId);
+      }
+
+      const { data, error } = await query;
       if (error) throw error;
-
-      const formattedData = data.map(order => ({
-        ...order,
-        customer: order.users?.fullname || "Guest Customer"
-      }));
-
-      setOrders(formattedData);
+      setOrders(data.map(o => ({ ...o, customer: o.users?.fullname || "Guest Customer" })));
     } catch (err) {
       console.error("Fetch error:", err.message);
       setOrders([]);
@@ -49,91 +115,478 @@ const OrdersPage = () => {
     }
   };
 
-  const filteredOrders = orders.filter(order =>
-    order.customer.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    order.order_id.toString().includes(searchTerm)
+  // ─── View ─────────────────────────────────────────────────────────────────
+  const openView = async (order) => {
+    setSelectedOrder(order);
+    setIsViewOpen(true);
+    setItemsLoading(true);
+    try {
+      const { data } = await supabase
+        .from("order_details")
+        .select("*, products(product_name, image_url, price)")
+        .eq("order_id", order.order_id);
+      setOrderItems(data || []);
+    } catch { setOrderItems([]); }
+    finally { setItemsLoading(false); }
+  };
+
+  const closeView = () => {
+    setIsViewOpen(false);
+    setSelectedOrder(null);
+    setOrderItems([]);
+  };
+
+  // ─── Admin: Update Status ─────────────────────────────────────────────────
+  const updateStatus = async (orderId, newStatus) => {
+    setStatusLoading(true);
+    try {
+      const { error } = await supabase
+        .from('orders')
+        .update({ status: newStatus })
+        .eq('order_id', orderId);
+      if (error) throw error;
+
+      setOrders(prev => prev.map(o =>
+        o.order_id === orderId ? { ...o, status: newStatus } : o
+      ));
+      if (selectedOrder?.order_id === orderId) {
+        setSelectedOrder(prev => ({ ...prev, status: newStatus }));
+      }
+    } catch (err) {
+      console.error("Status update error:", err.message);
+    } finally {
+      setStatusLoading(false);
+    }
+  };
+
+  // ─── Cancel ───────────────────────────────────────────────────────────────
+  const openCancel = (order, e) => { e?.stopPropagation(); setCancelOrder(order); };
+
+  const confirmCancel = async () => {
+    if (!cancelOrder) return;
+    setCancelLoading(true);
+    try {
+      const { error } = await supabase
+        .from('orders')
+        .update({ status: 'cancelled' })
+        .eq('order_id', cancelOrder.order_id);
+      if (error) throw error;
+      setOrders(prev => prev.map(o =>
+        o.order_id === cancelOrder.order_id ? { ...o, status: 'cancelled' } : o
+      ));
+      if (selectedOrder?.order_id === cancelOrder.order_id) {
+        setSelectedOrder(prev => ({ ...prev, status: 'cancelled' }));
+      }
+      setCancelOrder(null);
+    } catch (err) { console.error("Cancel error:", err.message); }
+    finally { setCancelLoading(false); }
+  };
+
+  // ─── Edit ─────────────────────────────────────────────────────────────────
+  const openEdit = (order, e) => {
+    e?.stopPropagation();
+    setEditOrder(order);
+    setEditForm({
+      delivery_address: order.delivery_address || "",
+      contact_number:   order.contact_number   || "",
+      payment_method:   order.payment_method   || "COD",
+      notes:            order.notes            || "",
+    });
+    setEditSuccess(false);
+  };
+
+  const saveEdit = async () => {
+    if (!editOrder) return;
+    setEditLoading(true);
+    try {
+      const { error } = await supabase
+        .from('orders')
+        .update({
+          delivery_address: editForm.delivery_address,
+          contact_number:   editForm.contact_number,
+          payment_method:   editForm.payment_method,
+          notes:            editForm.notes,
+        })
+        .eq('order_id', editOrder.order_id);
+      if (error) throw error;
+      setOrders(prev => prev.map(o =>
+        o.order_id === editOrder.order_id ? { ...o, ...editForm } : o
+      ));
+      if (selectedOrder?.order_id === editOrder.order_id) {
+        setSelectedOrder(prev => ({ ...prev, ...editForm }));
+      }
+      setEditSuccess(true);
+      setTimeout(() => { setEditOrder(null); setEditSuccess(false); }, 1200);
+    } catch (err) { console.error("Edit error:", err.message); }
+    finally { setEditLoading(false); }
+  };
+
+  const filtered = orders.filter(o =>
+    o.customer.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    o.order_id.toString().includes(searchTerm)
   );
 
+  const currentStep = selectedOrder ? getStepIndex(selectedOrder.status) : 0;
+
+  const STATUS_OPTIONS = ["pending", "confirmed", "preparing", "ready", "delivered", "cancelled"];
+
   return (
-    <div className="admin-container">
-      <div className="order-management-card">
-        <div className="card-header">
-          <h2>Order Management</h2>
-          <div className="header-actions">
-            <div className="search-box">
-              <Search size={18} className="search-icon" />
-              <input
-                type="text"
-                placeholder="Search Customer or Order ID..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
+    <div className="om-container">
+
+      {/* Back button — only for customers */}
+      {!isAdmin && (
+        <button className="om-back-btn" onClick={() => router.push('/catalog')}>
+          <ArrowLeft size={16} /> Back to Catalog
+        </button>
+      )}
+
+      <div className="om-card">
+        <div className="om-card-header">
+          <div className="om-header-left">
+            <h2 className="om-title">{isAdmin ? "All Orders" : "My Orders"}</h2>
+            <span className="om-count">{filtered.length} order{filtered.length !== 1 ? 's' : ''}</span>
+          </div>
+          <div className="om-search-wrap">
+            <Search size={16} className="om-search-icon" />
+            <input
+              type="text"
+              placeholder={isAdmin ? "Search by customer or Order ID..." : "Search by name or Order ID..."}
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="om-search-input"
+            />
+            {searchTerm && (
+              <button className="om-search-clear" onClick={() => setSearchTerm("")}><X size={14} /></button>
+            )}
           </div>
         </div>
 
-        <div className="table-responsive">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>ORDER ID</th>
-                <th>CUSTOMER</th>
-                <th>PAYMENT</th>
-                <th>REFERENCE NO.</th>
-                <th>TOTAL</th>
-                <th>STATUS</th>
-                <th>ACTIONS</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredOrders.length > 0 ? (
-                filteredOrders.map((order) => (
-                  <tr key={order.order_id}>
-                    <td data-label="Order ID" className="id-cell">ORD-{order.order_id}</td>
+        <div className="om-table-wrap">
+          {loading ? (
+            <div className="om-empty"><div className="om-spinner" /><p>Loading orders...</p></div>
+          ) : filtered.length === 0 ? (
+            <div className="om-empty">
+              <ShoppingBag size={40} className="om-empty-icon" />
+              <p>No orders found.</p>
+            </div>
+          ) : (
+            <table className="om-table">
+              <thead>
+                <tr>
+                  <th>ORDER ID</th>
+                  <th>CUSTOMER</th>
+                  <th>PAYMENT</th>
+                  <th>REFERENCE NO.</th>
+                  <th>TOTAL</th>
+                  <th>STATUS</th>
+                  <th>ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((order) => (
+                  <tr key={order.order_id} className="om-row">
+                    <td data-label="Order ID" className="om-id-cell">ORD-{order.order_id}</td>
                     <td data-label="Customer">
-                      <div className="customer-name">{order.customer}</div>
-                      <div className="order-date-sub">
-                        {order.order_date ? new Date(order.order_date).toLocaleDateString() : 'N/A'}
+                      <div className="om-customer-name">{order.customer}</div>
+                      <div className="om-date-sub">
+                        {(order.order_date || order.created_at)
+                          ? new Date(order.order_date || order.created_at).toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "numeric" })
+                          : "N/A"}
                       </div>
                     </td>
                     <td data-label="Payment">
-                      <span className={`method-label ${order.payment_method === 'GCASH' ? 'gcash' : 'cod'}`}>
+                      <span className={`om-method ${order.payment_method === 'GCASH' ? 'gcash' : 'cod'}`}>
                         {order.payment_method || 'COD'}
                       </span>
                     </td>
                     <td data-label="Reference No.">
-                      {order.reference_number ? (
-                        <span className="ref-text">{order.reference_number}</span>
+                      {order.reference_number
+                        ? <span className="om-ref">{order.reference_number}</span>
+                        : <span className="om-dash">—</span>}
+                    </td>
+                    <td data-label="Total" className="om-total-cell">
+                      ₱{Number(order.total_amount).toLocaleString("en-PH", { minimumFractionDigits: 2 })}
+                    </td>
+                    <td data-label="Status">
+                      {/* Admin: dropdown to change status. Customer: just a pill */}
+                      {isAdmin ? (
+                        <select
+                          className={`om-status-select om-status-${(order.status || "pending").toLowerCase().replace(/\s+/g, "-")}`}
+                          value={order.status || "pending"}
+                          onChange={e => updateStatus(order.order_id, e.target.value)}
+                          disabled={statusLoading}
+                        >
+                          {STATUS_OPTIONS.map(s => (
+                            <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
+                          ))}
+                        </select>
                       ) : (
-                        <span className="text-slate-300">—</span>
+                        <span className={`om-status-pill ${(order.status || "pending").toLowerCase().replace(/\s+/g, "-")}`}>
+                          {order.status || "Pending"}
+                        </span>
                       )}
                     </td>
-                    <td data-label="Total" className="total-cell">₱{order.total_amount}</td>
-                    <td data-label="Status">
-                      <span className={`status-pill ${order.status?.toLowerCase()}`}>
-                        {order.status}
-                      </span>
-                    </td>
                     <td data-label="Actions">
-                      <button className="btn-action">
-                        <ChevronDown size={18} />
-                      </button>
+                      <div className="om-actions-wrap">
+                        <button className="om-view-btn" onClick={() => openView(order)}>
+                          View <ChevronRight size={13} />
+                        </button>
+                        {/* Edit/cancel only for customers on pending orders */}
+                        {!isAdmin && canModify(order.status) && (
+                          <>
+                            <button className="om-edit-btn" onClick={(e) => openEdit(order, e)} title="Edit Order">
+                              <Pencil size={14} />
+                            </button>
+                            <button className="om-cancel-btn-icon" onClick={(e) => openCancel(order, e)} title="Cancel Order">
+                              <Trash2 size={14} />
+                            </button>
+                          </>
+                        )}
+                        {/* Admin: delete button */}
+                        {isAdmin && (
+                          <button className="om-cancel-btn-icon" onClick={(e) => openCancel(order, e)} title="Delete Order">
+                            <Trash2 size={14} />
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan="7" className="empty-orders">
-                    {loading ? "Loading orders..." : "No orders found."}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
       </div>
+
+      {/* VIEW MODAL */}
+      {isViewOpen && selectedOrder && (
+        <div className="om-overlay" onClick={closeView}>
+          <div className="om-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="om-modal-header">
+              <div>
+                <div className="om-modal-order-id">ORD-{selectedOrder.order_id}</div>
+                <div className="om-modal-date">
+                  {(selectedOrder.order_date || selectedOrder.created_at)
+                    ? new Date(selectedOrder.order_date || selectedOrder.created_at).toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric" })
+                    : "N/A"}
+                </div>
+              </div>
+              <div className="om-modal-header-right">
+                {/* Admin: status dropdown in modal */}
+                {isAdmin ? (
+                  <select
+                    className={`om-status-select om-status-${(selectedOrder.status || "pending").toLowerCase().replace(/\s+/g, "-")}`}
+                    value={selectedOrder.status || "pending"}
+                    onChange={e => updateStatus(selectedOrder.order_id, e.target.value)}
+                    disabled={statusLoading}
+                  >
+                    {STATUS_OPTIONS.map(s => (
+                      <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <span className={`om-status-pill ${(selectedOrder.status || "pending").toLowerCase().replace(/\s+/g, "-")}`}>
+                    {selectedOrder.status || "Pending"}
+                  </span>
+                )}
+                {!isAdmin && canModify(selectedOrder.status) && (
+                  <>
+                    <button className="om-modal-action-btn edit" onClick={() => { closeView(); openEdit(selectedOrder); }}>
+                      <Pencil size={13} /> Edit
+                    </button>
+                    <button className="om-modal-action-btn cancel" onClick={() => { closeView(); openCancel(selectedOrder); }}>
+                      <Trash2 size={13} /> Cancel
+                    </button>
+                  </>
+                )}
+                <button className="om-modal-close" onClick={closeView}><X size={18} /></button>
+              </div>
+            </div>
+
+            <div className="om-modal-body">
+              <div className="om-modal-summary">
+                <div className="om-modal-detail">
+                  <span className="om-modal-label">Customer</span>
+                  <span className="om-modal-value">{selectedOrder.customer}</span>
+                </div>
+                <div className="om-modal-detail">
+                  <span className="om-modal-label">Payment Method</span>
+                  <span className={`om-method ${selectedOrder.payment_method === 'GCASH' ? 'gcash' : 'cod'}`}>
+                    {selectedOrder.payment_method || "COD"}
+                  </span>
+                </div>
+                {selectedOrder.reference_number && (
+                  <div className="om-modal-detail">
+                    <span className="om-modal-label">Reference No.</span>
+                    <span className="om-ref">{selectedOrder.reference_number}</span>
+                  </div>
+                )}
+                {selectedOrder.delivery_address && (
+                  <div className="om-modal-detail">
+                    <span className="om-modal-label">Delivery Address</span>
+                    <span className="om-modal-value">{selectedOrder.delivery_address}</span>
+                  </div>
+                )}
+                {selectedOrder.contact_number && (
+                  <div className="om-modal-detail">
+                    <span className="om-modal-label">Contact Number</span>
+                    <span className="om-modal-value">{selectedOrder.contact_number}</span>
+                  </div>
+                )}
+                {selectedOrder.notes && (
+                  <div className="om-modal-detail om-full-width">
+                    <span className="om-modal-label">Notes</span>
+                    <span className="om-modal-value">{selectedOrder.notes}</span>
+                  </div>
+                )}
+                <div className="om-modal-detail">
+                  <span className="om-modal-label">Total Amount</span>
+                  <span className="om-modal-total">
+                    ₱{Number(selectedOrder.total_amount).toLocaleString("en-PH", { minimumFractionDigits: 2 })}
+                  </span>
+                </div>
+              </div>
+
+              <div className="om-modal-divider" />
+              <h4 className="om-modal-section-title">Order Progress</h4>
+              <div className="om-steps">
+                {STATUS_STEPS.map((step, i) => {
+                  const isCompleted = i < currentStep;
+                  const isCurrent   = i === currentStep;
+                  return (
+                    <div key={step.key} className={`om-step ${isCompleted ? "done" : ""} ${isCurrent ? "current" : ""} ${i > currentStep ? "pending-step" : ""}`}>
+                      <div className="om-step-left">
+                        <div className="om-step-icon">
+                          {isCompleted
+                            ? <CheckCircle size={16} />
+                            : isCurrent
+                              ? <span className="om-step-emoji">{step.icon}</span>
+                              : <span className="om-step-num">{i + 1}</span>}
+                        </div>
+                        {i < STATUS_STEPS.length - 1 && (
+                          <div className={`om-step-line ${isCompleted ? "done" : ""}`} />
+                        )}
+                      </div>
+                      <div className="om-step-content">
+                        <div className="om-step-label">{step.label}</div>
+                        <div className="om-step-desc">{step.desc}</div>
+                        {isCurrent && <div className="om-step-badge">Current Status</div>}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {itemsLoading ? (
+                <><div className="om-modal-divider" /><div className="om-items-loading"><div className="om-spinner sm" /> Loading items...</div></>
+              ) : orderItems.length > 0 && (
+                <>
+                  <div className="om-modal-divider" />
+                  <h4 className="om-modal-section-title">Items Ordered</h4>
+                  <div className="om-items-list">
+                    {orderItems.map((item, i) => (
+                      <div key={i} className="om-item-row">
+                        <div className="om-item-img-wrap">
+                          <img src={item.products?.image_url || "/image/placeholder.png"} alt={item.products?.product_name} className="om-item-img" />
+                        </div>
+                        <div className="om-item-info">
+                          <div className="om-item-name">{item.products?.product_name || "Product"}</div>
+                          <div className="om-item-qty">Qty: {item.quantity || item.qty || 1}</div>
+                        </div>
+                        <div className="om-item-price">
+                          ₱{Number((item.products?.price || 0) * (item.quantity || item.qty || 1)).toLocaleString("en-PH", { minimumFractionDigits: 2 })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* CANCEL MODAL */}
+      {cancelOrder && (
+        <div className="om-overlay" onClick={() => !cancelLoading && setCancelOrder(null)}>
+          <div className="om-confirm-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="om-confirm-icon-wrap"><AlertTriangle size={26} /></div>
+            <h3 className="om-confirm-title">{isAdmin ? "Delete this order?" : "Cancel this order?"}</h3>
+            <p className="om-confirm-desc">
+              You are about to {isAdmin ? "delete" : "cancel"} <strong>ORD-{cancelOrder.order_id}</strong>.
+              This action <strong>cannot be undone</strong>.
+            </p>
+            <div className="om-confirm-order-info">
+              <div className="om-confirm-row"><span>Customer</span><span>{cancelOrder.customer}</span></div>
+              <div className="om-confirm-row"><span>Total Amount</span><span>₱{Number(cancelOrder.total_amount).toLocaleString("en-PH", { minimumFractionDigits: 2 })}</span></div>
+              <div className="om-confirm-row"><span>Payment</span><span>{cancelOrder.payment_method || "COD"}</span></div>
+            </div>
+            <div className="om-confirm-actions">
+              <button className="om-confirm-no" onClick={() => setCancelOrder(null)} disabled={cancelLoading}>Keep Order</button>
+              <button className="om-confirm-yes" onClick={confirmCancel} disabled={cancelLoading}>
+                {cancelLoading
+                  ? <><div className="om-spinner sm white" /> Processing...</>
+                  : <><Trash2 size={15} /> {isAdmin ? "Yes, Delete" : "Yes, Cancel Order"}</>}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* EDIT MODAL — customers only */}
+      {editOrder && !isAdmin && (
+        <div className="om-overlay" onClick={() => !editLoading && setEditOrder(null)}>
+          <div className="om-edit-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="om-edit-header">
+              <div>
+                <h3 className="om-edit-title">Edit Order</h3>
+                <p className="om-edit-subtitle">ORD-{editOrder.order_id} · Only pending orders can be edited</p>
+              </div>
+              <button className="om-modal-close" onClick={() => setEditOrder(null)} disabled={editLoading}><X size={18} /></button>
+            </div>
+            <div className="om-edit-body">
+              <div className="om-edit-field">
+                <label className="om-edit-label"><CreditCardIcon /> Payment Method</label>
+                <div className="om-payment-options">
+                  {["COD", "GCASH"].map(m => (
+                    <button key={m} type="button"
+                      className={`om-payment-opt ${editForm.payment_method === m ? "selected" : ""}`}
+                      onClick={() => setEditForm(prev => ({ ...prev, payment_method: m }))}>
+                      {m === "GCASH" ? "💙 GCash" : "💵 Cash on Delivery"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="om-edit-field">
+                <label className="om-edit-label"><MapPin size={14} /> Delivery Address</label>
+                <input type="text" className="om-edit-input" placeholder="Enter delivery address"
+                  value={editForm.delivery_address}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, delivery_address: e.target.value }))} />
+              </div>
+              <div className="om-edit-field">
+                <label className="om-edit-label"><Phone size={14} /> Contact Number</label>
+                <input type="text" className="om-edit-input" placeholder="e.g. 09xx-xxx-xxxx"
+                  value={editForm.contact_number}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, contact_number: e.target.value }))} />
+              </div>
+              <div className="om-edit-field">
+                <label className="om-edit-label"><FileText size={14} /> Order Notes <span className="om-optional">(optional)</span></label>
+                <textarea className="om-edit-textarea" placeholder="Any special instructions..."
+                  value={editForm.notes} rows={3}
+                  onChange={(e) => setEditForm(prev => ({ ...prev, notes: e.target.value }))} />
+              </div>
+            </div>
+            <div className="om-edit-footer">
+              <button className="om-edit-discard-btn" onClick={() => setEditOrder(null)} disabled={editLoading}>Discard</button>
+              <button className="om-edit-save-btn" onClick={saveEdit} disabled={editLoading}>
+                {editSuccess ? <><CheckCircle size={16} /> Saved!</>
+                  : editLoading ? <><div className="om-spinner sm white" /> Saving...</>
+                  : "Save Changes"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
-};
-
-export default OrdersPage;
+}

@@ -17,22 +17,22 @@ const STATUS_STEPS = [
 
 function getStepIndex(status) {
   const s = (status || "").toLowerCase();
-  if (s === "pending")                          return 0;
-  if (s === "confirmed" || s === "processing")  return 1;
-  if (s === "preparing")                        return 2;
+  if (s === "pending")                           return 0;
+  if (s === "confirmed" || s === "processing")   return 1;
+  if (s === "preparing")                         return 2;
   if (s === "ready" || s === "ready for pickup") return 3;
-  if (s === "delivered" || s === "completed")   return 4;
+  if (s === "delivered" || s === "completed")    return 4;
   return 0;
 }
 
 export default function TrackOrder() {
-  const [orderId, setOrderId]       = useState("");
-  const [loading, setLoading]       = useState(false);
-  const [order, setOrder]           = useState(null);
-  const [orderItems, setOrderItems] = useState([]);
-  const [error, setError]           = useState("");
-  const [cart, setCart]             = useState([]);
-  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [orderId, setOrderId]         = useState("");
+  const [loading, setLoading]         = useState(false);
+  const [order, setOrder]             = useState(null);
+  const [orderItems, setOrderItems]   = useState([]);
+  const [error, setError]             = useState("");
+  const [cart, setCart]               = useState([]);
+  const [isCartOpen, setIsCartOpen]   = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   useEffect(() => {
@@ -61,6 +61,16 @@ export default function TrackOrder() {
         return;
       }
 
+      // ✅ Check if user is logged in
+      const loggedUserId = localStorage.getItem("user_id");
+
+      if (!loggedUserId) {
+        setError("You must be logged in to track your order.");
+        setLoading(false);
+        return;
+      }
+
+      // Fetch the order
       const { data: orderData, error: orderErr } = await supabase
         .from("orders")
         .select("*, users(fullname, email)")
@@ -73,8 +83,16 @@ export default function TrackOrder() {
         return;
       }
 
+      // ✅ Check if the logged-in user owns this order
+      if (String(orderData.customer_id) !== String(loggedUserId)) {
+        setError("You are not authorized to track this order.");
+        setLoading(false);
+        return;
+      }
+
       setOrder(orderData);
 
+      // Fetch order items
       const { data: itemsData } = await supabase
         .from("order_details")
         .select("*, products(product_name, image_url, price)")
@@ -130,7 +148,11 @@ export default function TrackOrder() {
                   required
                 />
                 {orderId && (
-                  <button type="button" className="to-clear-btn" onClick={() => { setOrderId(""); setError(""); }}>
+                  <button
+                    type="button"
+                    className="to-clear-btn"
+                    onClick={() => { setOrderId(""); setError(""); }}
+                  >
                     <X size={15} />
                   </button>
                 )}
@@ -233,7 +255,10 @@ export default function TrackOrder() {
                   const isCompleted = i < currentStep;
                   const isCurrent   = i === currentStep;
                   return (
-                    <div key={step.key} className={`to-step ${isCompleted ? "to-step-done" : ""} ${isCurrent ? "to-step-current" : ""} ${i > currentStep ? "to-step-pending" : ""}`}>
+                    <div
+                      key={step.key}
+                      className={`to-step ${isCompleted ? "to-step-done" : ""} ${isCurrent ? "to-step-current" : ""} ${i > currentStep ? "to-step-pending" : ""}`}
+                    >
                       <div className="to-step-left">
                         <div className="to-step-icon-wrap">
                           {isCompleted
