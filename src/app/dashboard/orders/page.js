@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { encodeOrderId } from "@/lib/hashOrderId";
 import {
   Search, X, CheckCircle, ShoppingBag, ChevronRight,
   Pencil, Trash2, AlertTriangle, MapPin, Phone, FileText, ArrowLeft
@@ -97,8 +98,8 @@ export default function OrdersPage() {
           users (fullname)
         `)
         .order('order_date', { ascending: false });
+        console.log("Base query:", query);
 
-      // ── KEY FIX: admin/staff/faculty sees ALL orders, customer sees only theirs ──
       if (!adminMode) {
         if (!loggedUserId) { setOrders([]); setLoading(false); return; }
         query = query.eq('customer_id', loggedUserId);
@@ -106,9 +107,12 @@ export default function OrdersPage() {
 
       const { data, error } = await query;
       if (error) throw error;
-      setOrders(data.map(o => ({ ...o, customer: o.users?.fullname || "Guest Customer" })));
+      console.log("Fetched orders:", data);
+      setOrders(data.map(o => (
+        console .log("customer name:", o.users?.fullname ),
+        { ...o, customer: o.users?.fullname || "Guest Customer" })));
     } catch (err) {
-      console.error("Fetch error:", err.message);
+      console.error("Fetch error:", err.message);   
       setOrders([]);
     } finally {
       setLoading(false);
@@ -223,6 +227,7 @@ export default function OrdersPage() {
 
   const filtered = orders.filter(o =>
     o.customer.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    encodeOrderId(o.order_id).toLowerCase().includes(searchTerm.toLowerCase()) ||
     o.order_id.toString().includes(searchTerm)
   );
 
@@ -285,7 +290,7 @@ export default function OrdersPage() {
               <tbody>
                 {filtered.map((order) => (
                   <tr key={order.order_id} className="om-row">
-                    <td data-label="Order ID" className="om-id-cell">ORD-{order.order_id}</td>
+                    <td data-label="Order ID" className="om-id-cell">{encodeOrderId(order.order_id)}</td>
                     <td data-label="Customer">
                       <div className="om-customer-name">{order.customer}</div>
                       <div className="om-date-sub">
@@ -308,7 +313,6 @@ export default function OrdersPage() {
                       ₱{Number(order.total_amount).toLocaleString("en-PH", { minimumFractionDigits: 2 })}
                     </td>
                     <td data-label="Status">
-                      {/* Admin: dropdown to change status. Customer: just a pill */}
                       {isAdmin ? (
                         <select
                           className={`om-status-select om-status-${(order.status || "pending").toLowerCase().replace(/\s+/g, "-")}`}
@@ -331,7 +335,6 @@ export default function OrdersPage() {
                         <button className="om-view-btn" onClick={() => openView(order)}>
                           View <ChevronRight size={13} />
                         </button>
-                        {/* Edit/cancel only for customers on pending orders */}
                         {!isAdmin && canModify(order.status) && (
                           <>
                             <button className="om-edit-btn" onClick={(e) => openEdit(order, e)} title="Edit Order">
@@ -342,7 +345,6 @@ export default function OrdersPage() {
                             </button>
                           </>
                         )}
-                        {/* Admin: delete button */}
                         {isAdmin && (
                           <button className="om-cancel-btn-icon" onClick={(e) => openCancel(order, e)} title="Delete Order">
                             <Trash2 size={14} />
@@ -364,7 +366,7 @@ export default function OrdersPage() {
           <div className="om-modal" onClick={(e) => e.stopPropagation()}>
             <div className="om-modal-header">
               <div>
-                <div className="om-modal-order-id">ORD-{selectedOrder.order_id}</div>
+                <div className="om-modal-order-id">{encodeOrderId(selectedOrder.order_id)}</div>
                 <div className="om-modal-date">
                   {(selectedOrder.order_date || selectedOrder.created_at)
                     ? new Date(selectedOrder.order_date || selectedOrder.created_at).toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric" })
@@ -372,7 +374,6 @@ export default function OrdersPage() {
                 </div>
               </div>
               <div className="om-modal-header-right">
-                {/* Admin: status dropdown in modal */}
                 {isAdmin ? (
                   <select
                     className={`om-status-select om-status-${(selectedOrder.status || "pending").toLowerCase().replace(/\s+/g, "-")}`}
@@ -513,7 +514,7 @@ export default function OrdersPage() {
             <div className="om-confirm-icon-wrap"><AlertTriangle size={26} /></div>
             <h3 className="om-confirm-title">{isAdmin ? "Delete this order?" : "Cancel this order?"}</h3>
             <p className="om-confirm-desc">
-              You are about to {isAdmin ? "delete" : "cancel"} <strong>ORD-{cancelOrder.order_id}</strong>.
+              You are about to {isAdmin ? "delete" : "cancel"} <strong>{encodeOrderId(cancelOrder.order_id)}</strong>.
               This action <strong>cannot be undone</strong>.
             </p>
             <div className="om-confirm-order-info">
@@ -540,7 +541,7 @@ export default function OrdersPage() {
             <div className="om-edit-header">
               <div>
                 <h3 className="om-edit-title">Edit Order</h3>
-                <p className="om-edit-subtitle">ORD-{editOrder.order_id} · Only pending orders can be edited</p>
+                <p className="om-edit-subtitle">{encodeOrderId(editOrder.order_id)} · Only pending orders can be edited</p>
               </div>
               <button className="om-modal-close" onClick={() => setEditOrder(null)} disabled={editLoading}><X size={18} /></button>
             </div>

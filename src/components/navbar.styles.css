@@ -410,3 +410,122 @@
     display: none;
   }
 }
+/* ── Navbar Settings Button ──────────────────────────────────────────────── */
+.btn-settings-nav {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1.5px solid #e2e8f0;
+  background: #f8fafc;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.15s;
+  flex-shrink: 0;
+}
+.btn-settings-nav:hover {
+  background: #eff6ff;
+  color: #2563eb;
+  border-color: #bfdbfe;
+  transform: rotate(20deg);
+}
+
+/* Settings in mobile drawer */
+.drawer-settings-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: #475569;
+  padding: 10px 0;
+  text-align: left;
+}
+.drawer-settings-btn:hover { color: #2563eb; }
+
+/* ── Settings Modal ──────────────────────────────────────────────────────── */
+.navbar-settings-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  z-index: 5000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: modal-fade 0.2s ease;
+}
+@keyframes ns-fade { from { opacity: 0; } to { opacity: 1; } }
+
+.navbar-settings-modal {
+  background: white;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 940px;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.2);
+  animation: modal-slide 0.25s ease;
+  overflow: hidden;
+}
+@keyframes ns-modal {
+  from { opacity: 0; transform: scale(0.94) translateY(12px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.navbar-settings-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 24px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #fafbfc;
+  flex-shrink: 0;
+}
+
+.navbar-settings-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.navbar-settings-close {
+  background: #f1f5f9;
+  border: none;
+  border-radius: 8px;
+  padding: 7px;
+  cursor: pointer;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  transition: background 0.2s, color 0.2s;
+}
+.navbar-settings-close:hover { background: #fee2e2; color: #ef4444; border-color: #fecaca; }
+
+.navbar-settings-body { overflow-y: auto;
+  flex: 1; }
+
+/* Mobile: modal slides up from bottom */
+@media (max-width: 480px) {
+  .navbar-settings-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .navbar-settings-modal {
+    border-radius: 16px 16px 0 0;
+    max-height: 92vh;
+    max-width: 100%;
+  }
+}

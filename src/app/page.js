@@ -31,13 +31,13 @@ export default function Home() {
       }
     }, []);
 
-  if (loading) {
-    return (
-      <div className="loading-spinner">
-        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-      </div>
-    );
-  }
+    if (loading) {
+      return (
+        <div className="spinner-overlay">
+          <div className="spinner" />
+        </div>
+      );
+    }
 
   const totalItemsCount = cart.reduce((total, item) => total + item.qty, 0);
 
@@ -50,7 +50,7 @@ export default function Home() {
       <section className="hero-section">
         <div
           className="hero-background"
-          style={{ backgroundImage: `url('/halimaw.png')` }} // Siguraduhing may hero-bg.jpg sa public folder
+          style={{ backgroundImage: `url('/wowers.jpg')` }} // Siguraduhing may hero-bg.jpg sa public folder
         >
           <div className="hero-overlay"></div>
         </div>

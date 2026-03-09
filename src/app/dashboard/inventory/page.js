@@ -1,7 +1,7 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/lib/supabase";
-import { Search, Plus, X, Trash2, Edit, CheckCircle, AlertCircle } from "lucide-react";
+import { Search, Plus, X, Trash2, Edit, CheckCircle, AlertCircle, Upload, Calendar } from "lucide-react";
 import "./inventory.styles.css";
 
 export default function Inventory() {
@@ -14,15 +14,23 @@ export default function Inventory() {
     stock_quantity: 0,
     price: 0,
     category: "Fish",
+    unit: "",
+    status: "Active",
+    description: "",
+    harvest_date: "",
   });
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
   const [uploading, setUploading] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const addFileInputRef = useRef(null);
 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [editImageFile, setEditImageFile] = useState(null);
   const [editImagePreview, setEditImagePreview] = useState(null);
+  const [isEditDragging, setIsEditDragging] = useState(false);
+  const editFileInputRef = useRef(null);
 
   const [toast, setToast] = useState(null);
 
@@ -80,9 +88,14 @@ export default function Inventory() {
 
       const { error } = await supabase.from("products").insert([
         {
-          ...newProduct,
+          product_name: newProduct.product_name,
           stock_quantity: parseInt(newProduct.stock_quantity),
           price: parseFloat(newProduct.price),
+          category: newProduct.category,
+          unit: newProduct.unit,
+          status: newProduct.status,
+          description: newProduct.description,
+          harvest_date: newProduct.harvest_date || null,
           image_url,
         },
       ]);
@@ -90,7 +103,7 @@ export default function Inventory() {
       if (error) throw error;
 
       setIsModalOpen(false);
-      setNewProduct({ product_name: "", stock_quantity: 0, price: 0, category: "Fish" });
+      setNewProduct({ product_name: "", stock_quantity: 0, price: 0, category: "Fish", unit: "", status: "Active", description: "", harvest_date: "" });
       setImageFile(null);
       setImagePreview(null);
       fetchProducts();
@@ -120,7 +133,13 @@ export default function Inventory() {
   };
 
   const openEditModal = (product) => {
-    setEditingProduct(product);
+    setEditingProduct({
+      ...product,
+      unit: product.unit || "",
+      status: product.status || "Active",
+      description: product.description || "",
+      harvest_date: product.harvest_date || "",
+    });
     setEditImagePreview(product.image_url);
     setEditImageFile(null);
     setIsEditModalOpen(true);
@@ -144,6 +163,10 @@ export default function Inventory() {
           stock_quantity: parseInt(editingProduct.stock_quantity),
           price: parseFloat(editingProduct.price),
           category: editingProduct.category,
+          unit: editingProduct.unit,
+          status: editingProduct.status,
+          description: editingProduct.description,
+          harvest_date: editingProduct.harvest_date || null,
           image_url,
         })
         .eq("product_id", editingProduct.product_id);
@@ -160,22 +183,16 @@ export default function Inventory() {
     }
   };
 
-  const handleImageChange = (e, isEdit = false) => {
-    const file = e.target.files[0];
+  const processImageFile = (file, isEdit = false) => {
     if (!file) return;
-
     if (file.size > 5 * 1024 * 1024) {
       showToast("Image must be smaller than 5MB.", "error");
-      e.target.value = "";
       return;
     }
-
     if (!file.type.startsWith("image/")) {
       showToast("Please select a valid image file.", "error");
-      e.target.value = "";
       return;
     }
-
     const preview = URL.createObjectURL(file);
     if (isEdit) {
       setEditImageFile(file);
@@ -184,6 +201,28 @@ export default function Inventory() {
       setImageFile(file);
       setImagePreview(preview);
     }
+  };
+
+  const handleImageChange = (e, isEdit = false) => {
+    processImageFile(e.target.files[0], isEdit);
+  };
+
+  const handleDrop = (e, isEdit = false) => {
+    e.preventDefault();
+    if (isEdit) setIsEditDragging(false);
+    else setIsDragging(false);
+    processImageFile(e.dataTransfer.files[0], isEdit);
+  };
+
+  const handleDragOver = (e, isEdit = false) => {
+    e.preventDefault();
+    if (isEdit) setIsEditDragging(true);
+    else setIsDragging(true);
+  };
+
+  const handleDragLeave = (isEdit = false) => {
+    if (isEdit) setIsEditDragging(false);
+    else setIsDragging(false);
   };
 
   const filteredProducts = products.filter((item) =>
@@ -195,11 +234,7 @@ export default function Inventory() {
 
       {toast && (
         <div className={`toast toast-${toast.type}`}>
-          {toast.type === "success" ? (
-            <CheckCircle size={16} />
-          ) : (
-            <AlertCircle size={16} />
-          )}
+          {toast.type === "success" ? <CheckCircle size={16} /> : <AlertCircle size={16} />}
           <span>{toast.message}</span>
           <button className="toast-close" onClick={() => setToast(null)}>
             <X size={14} />
@@ -241,15 +276,12 @@ export default function Inventory() {
                 <th>ACTION</th>
               </tr>
             </thead>
-
             {loading ? (
               <tbody>
                 {[...Array(5)].map((_, i) => (
                   <tr key={i}>
                     {[...Array(6)].map((_, j) => (
-                      <td key={j}>
-                        <div className="skeleton-cell" />
-                      </td>
+                      <td key={j}><div className="skeleton-cell" /></td>
                     ))}
                   </tr>
                 ))}
@@ -259,9 +291,7 @@ export default function Inventory() {
                 {filteredProducts.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="empty-state">
-                      {searchTerm
-                        ? `No products found for "${searchTerm}"`
-                        : "No products yet. Click Add Product to get started!"}
+                      {searchTerm ? `No products found for "${searchTerm}"` : "No products yet. Click Add Product to get started!"}
                     </td>
                   </tr>
                 ) : (
@@ -296,37 +326,52 @@ export default function Inventory() {
         </div>
       </div>
 
-      {/* ADD MODAL */}
+      {/* ── ADD MODAL ── */}
       {isModalOpen && (
         <div className="modal-overlay">
-          <div className="modal-content">
+          <div className="modal-content modal-lg">
             <div className="modal-header">
-              <h3>Add New Product</h3>
-              <button onClick={() => setIsModalOpen(false)}><X size={20} /></button>
-            </div>
-            <form onSubmit={handleAddProduct}>
-              <div className="form-group">
-                <label>Product Name</label>
-                <input
-                  type="text"
-                  required
-                  value={newProduct.product_name}
-                  onChange={(e) => setNewProduct({ ...newProduct, product_name: e.target.value })}
-                />
+              <div className="modal-title-group">
+                <Plus size={18} className="modal-title-icon" />
+                <div>
+                  <h3>Add New Product</h3>
+                  <p className="modal-subtitle">Add a new product to your inventory catalog</p>
+                </div>
               </div>
+              <button className="modal-close-btn" onClick={() => setIsModalOpen(false)}>
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleAddProduct} className="modal-form">
               <div className="form-row">
                 <div className="form-group">
-                  <label>Stock</label>
+                  <label>Product Name <span className="required">*</span></label>
                   <input
-                    type="number"
+                    type="text"
                     required
-                    min="0"
-                    value={newProduct.stock_quantity}
-                    onChange={(e) => setNewProduct({ ...newProduct, stock_quantity: e.target.value })}
+                    placeholder="e.g., School id, Bangus"
+                    value={newProduct.product_name}
+                    onChange={(e) => setNewProduct({ ...newProduct, product_name: e.target.value })}
                   />
                 </div>
                 <div className="form-group">
-                  <label>Price (₱)</label>
+                  <label>Category <span className="required">*</span></label>
+                  <select
+                    value={newProduct.category}
+                    onChange={(e) => setNewProduct({ ...newProduct, category: e.target.value })}
+                    className="modal-select"
+                  >
+                    <option value="Fish">Fish</option>
+                    <option value="Auxiliary">Auxiliary</option>
+                    <option value="Auxiliary Services">Auxiliary Services</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Price (₱) <span className="required">*</span></label>
                   <input
                     type="number"
                     step="0.01"
@@ -336,102 +381,291 @@ export default function Inventory() {
                     onChange={(e) => setNewProduct({ ...newProduct, price: e.target.value })}
                   />
                 </div>
+                <div className="form-group">
+                  <label>Unit <span className="required">*</span></label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g., kg, pcs, liter"
+                    value={newProduct.unit}
+                    onChange={(e) => setNewProduct({ ...newProduct, unit: e.target.value })}
+                  />
+                </div>
               </div>
+
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Stock Quantity <span className="required">*</span></label>
+                  <input
+                    type="number"
+                    required
+                    min="0"
+                    value={newProduct.stock_quantity}
+                    onChange={(e) => setNewProduct({ ...newProduct, stock_quantity: e.target.value })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Status</label>
+                  <select
+                    value={newProduct.status}
+                    onChange={(e) => setNewProduct({ ...newProduct, status: e.target.value })}
+                    className="modal-select"
+                  >
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                    <option value="Out of Stock">Out of Stock</option>
+                  </select>
+                </div>
+              </div>
+
               <div className="form-group">
-                <label>Category</label>
-                <select
-                  value={newProduct.category}
-                  onChange={(e) => setNewProduct({ ...newProduct, category: e.target.value })}
-                  className="modal-select"
-                >
-                  <option value="Fish">Fish</option>
-                  <option value="Auxiliary">Auxiliary</option>
-                </select>
+                <label>Description <span className="required">*</span></label>
+                <textarea
+                  required
+                  placeholder="Provide a detailed description of the product..."
+                  value={newProduct.description}
+                  onChange={(e) => setNewProduct({ ...newProduct, description: e.target.value })}
+                  className="form-textarea"
+                  rows={3}
+                />
               </div>
+
               <div className="form-group">
                 <label>Product Image</label>
+                <div
+                  className={`dropzone${isDragging ? " dropzone-active" : ""}`}
+                  onDrop={(e) => handleDrop(e, false)}
+                  onDragOver={(e) => handleDragOver(e, false)}
+                  onDragLeave={() => handleDragLeave(false)}
+                  onClick={() => addFileInputRef.current?.click()}
+                >
+                  {imagePreview ? (
+                    <div className="dropzone-preview">
+                      <img src={imagePreview} alt="Preview" className="dropzone-img" />
+                      <button
+                        type="button"
+                        className="dropzone-remove"
+                        onClick={(e) => { e.stopPropagation(); setImageFile(null); setImagePreview(null); }}
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="dropzone-placeholder">
+                      <Upload size={28} className="dropzone-icon" />
+                      <p className="dropzone-text">Click to upload or drag and drop</p>
+                      <p className="dropzone-hint">PNG, JPG or WEBP (MAX. 5MB)</p>
+                    </div>
+                  )}
+                </div>
                 <input
+                  ref={addFileInputRef}
                   type="file"
                   accept="image/*"
-                  onChange={(e) => handleImageChange(e)}
-                  className="file-input"
+                  onChange={(e) => handleImageChange(e, false)}
+                  style={{ display: "none" }}
                 />
-                {imagePreview && (
-                  <img src={imagePreview} alt="Preview" className="image-preview" />
-                )}
               </div>
-              <button type="submit" className="btn-save" disabled={uploading}>
-                {uploading ? "Saving..." : "Save Product"}
-              </button>
+
+              <div className="form-group">
+                <label>Harvest Date (Optional)</label>
+                <div className="date-input-wrapper">
+                  <input
+                    type="date"
+                    value={newProduct.harvest_date}
+                    onChange={(e) => setNewProduct({ ...newProduct, harvest_date: e.target.value })}
+                    className="date-input"
+                  />
+                  <Calendar size={16} className="date-icon" />
+                </div>
+              </div>
+
+              <div className="modal-note">
+                <span className="modal-note-text">
+                  <strong>Note:</strong> Fields marked with <span className="required">*</span> are required. The product will be immediately visible to customers once added.
+                </span>
+              </div>
+
+              <div className="modal-footer">
+                <button type="button" className="btn-cancel" onClick={() => setIsModalOpen(false)}>
+                  Cancel
+                </button>
+                <button type="submit" className="btn-save" disabled={uploading}>
+                  <Plus size={16} />
+                  {uploading ? "Saving..." : "Add Product"}
+                </button>
+              </div>
             </form>
           </div>
         </div>
       )}
 
-      {/* EDIT MODAL */}
+      {/* ── EDIT MODAL ── */}
       {isEditModalOpen && editingProduct && (
         <div className="modal-overlay">
-          <div className="modal-content">
+          <div className="modal-content modal-lg">
             <div className="modal-header">
-              <h3>Edit: {editingProduct.product_name}</h3>
-              <button onClick={() => setIsEditModalOpen(false)}><X size={20} /></button>
-            </div>
-            <form onSubmit={handleUpdateProduct}>
-              <div className="form-group">
-                <label>Product Name</label>
-                <input
-                  type="text"
-                  value={editingProduct.product_name}
-                  onChange={(e) => setEditingProduct({ ...editingProduct, product_name: e.target.value })}
-                />
+              <div className="modal-title-group">
+                <Edit size={18} className="modal-title-icon" />
+                <div>
+                  <h3>Edit Product</h3>
+                  <p className="modal-subtitle">{editingProduct.product_name}</p>
+                </div>
               </div>
+              <button className="modal-close-btn" onClick={() => setIsEditModalOpen(false)}>
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateProduct} className="modal-form">
               <div className="form-row">
                 <div className="form-group">
-                  <label>Stock</label>
+                  <label>Product Name <span className="required">*</span></label>
+                  <input
+                    type="text"
+                    required
+                    value={editingProduct.product_name}
+                    onChange={(e) => setEditingProduct({ ...editingProduct, product_name: e.target.value })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Category <span className="required">*</span></label>
+                  <select
+                    value={editingProduct.category}
+                    onChange={(e) => setEditingProduct({ ...editingProduct, category: e.target.value })}
+                    className="modal-select"
+                  >
+                    <option value="Fish">Fish</option>
+                    <option value="Auxiliary">Auxiliary</option>
+                    <option value="Auxiliary Services">Auxiliary Services</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Price (₱) <span className="required">*</span></label>
                   <input
                     type="number"
+                    step="0.01"
+                    required
+                    min="0"
+                    value={editingProduct.price}
+                    onChange={(e) => setEditingProduct({ ...editingProduct, price: e.target.value })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Unit</label>
+                  <input
+                    type="text"
+                    placeholder="e.g., kg, pcs, liter"
+                    value={editingProduct.unit}
+                    onChange={(e) => setEditingProduct({ ...editingProduct, unit: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Stock Quantity <span className="required">*</span></label>
+                  <input
+                    type="number"
+                    required
                     min="0"
                     value={editingProduct.stock_quantity}
                     onChange={(e) => setEditingProduct({ ...editingProduct, stock_quantity: e.target.value })}
                   />
                 </div>
                 <div className="form-group">
-                  <label>Price (₱)</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={editingProduct.price}
-                    onChange={(e) => setEditingProduct({ ...editingProduct, price: e.target.value })}
-                  />
+                  <label>Status</label>
+                  <select
+                    value={editingProduct.status}
+                    onChange={(e) => setEditingProduct({ ...editingProduct, status: e.target.value })}
+                    className="modal-select"
+                  >
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                    <option value="Out of Stock">Out of Stock</option>
+                  </select>
                 </div>
               </div>
+
               <div className="form-group">
-                <label>Category</label>
-                <select
-                  value={editingProduct.category}
-                  onChange={(e) => setEditingProduct({ ...editingProduct, category: e.target.value })}
-                  className="modal-select"
-                >
-                  <option value="Fish">Fish</option>
-                  <option value="Auxiliary">Auxiliary</option>
-                </select>
+                <label>Description</label>
+                <textarea
+                  placeholder="Provide a detailed description of the product..."
+                  value={editingProduct.description}
+                  onChange={(e) => setEditingProduct({ ...editingProduct, description: e.target.value })}
+                  className="form-textarea"
+                  rows={3}
+                />
               </div>
+
               <div className="form-group">
                 <label>Product Image</label>
+                <div
+                  className={`dropzone${isEditDragging ? " dropzone-active" : ""}`}
+                  onDrop={(e) => handleDrop(e, true)}
+                  onDragOver={(e) => handleDragOver(e, true)}
+                  onDragLeave={() => handleDragLeave(true)}
+                  onClick={() => editFileInputRef.current?.click()}
+                >
+                  {editImagePreview ? (
+                    <div className="dropzone-preview">
+                      <img src={editImagePreview} alt="Preview" className="dropzone-img" />
+                      <button
+                        type="button"
+                        className="dropzone-remove"
+                        onClick={(e) => { e.stopPropagation(); setEditImageFile(null); setEditImagePreview(null); }}
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="dropzone-placeholder">
+                      <Upload size={28} className="dropzone-icon" />
+                      <p className="dropzone-text">Click to upload or drag and drop</p>
+                      <p className="dropzone-hint">PNG, JPG or WEBP (MAX. 5MB)</p>
+                    </div>
+                  )}
+                </div>
                 <input
+                  ref={editFileInputRef}
                   type="file"
                   accept="image/*"
                   onChange={(e) => handleImageChange(e, true)}
-                  className="file-input"
+                  style={{ display: "none" }}
                 />
-                {editImagePreview && (
-                  <img src={editImagePreview} alt="Preview" className="image-preview" />
-                )}
               </div>
-              <button type="submit" className="btn-save update-btn" disabled={uploading}>
-                {uploading ? "Updating..." : "Update Product"}
-              </button>
+
+              <div className="form-group">
+                <label>Harvest Date (Optional)</label>
+                <div className="date-input-wrapper">
+                  <input
+                    type="date"
+                    value={editingProduct.harvest_date}
+                    onChange={(e) => setEditingProduct({ ...editingProduct, harvest_date: e.target.value })}
+                    className="date-input"
+                  />
+                  <Calendar size={16} className="date-icon" />
+                </div>
+              </div>
+
+              <div className="modal-note">
+                <span className="modal-note-text">
+                  <strong>Note:</strong> Fields marked with <span className="required">*</span> are required. Changes will be immediately visible to customers.
+                </span>
+              </div>
+
+              <div className="modal-footer">
+                <button type="button" className="btn-cancel" onClick={() => setIsEditModalOpen(false)}>
+                  Cancel
+                </button>
+                <button type="submit" className="btn-save update-btn" disabled={uploading}>
+                  <Edit size={16} />
+                  {uploading ? "Updating..." : "Update Product"}
+                </button>
+              </div>
             </form>
           </div>
         </div>

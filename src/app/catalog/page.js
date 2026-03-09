@@ -90,7 +90,13 @@ export default function Catalog() {
 
   const totalItemsCount = cart.reduce((total, item) => total + item.qty, 0);
 
-  if (loading) return <div className="loading-state">Loading Catalog...</div>;
+  if (loading) {
+    return (
+      <div className="spinner-overlay">
+        <div className="spinner" />
+      </div>
+    );
+  }
 
   return (
     <div className="catalog-wrapper">

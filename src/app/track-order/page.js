@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Search, Loader2, Package, CheckCircle, X } from "lucide-react";
+import { Search, Loader2, Package, CheckCircle, X, ClipboardList, ChevronRight } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { encodeOrderId, decodeOrderId } from "@/lib/hashOrderId";
 import Navbar from "@/components/navbar";
 import Sidebar from "@/components/sidebar";
 import "./trackorder.style.css";
@@ -25,23 +26,98 @@ function getStepIndex(status) {
   return 0;
 }
 
+function getLoggedUserId() {
+  const standalone = localStorage.getItem("user_id");
+  if (standalone) return standalone;
+  try {
+    const userStr = localStorage.getItem("user");
+    if (userStr) {
+      const userData = JSON.parse(userStr);
+      return userData.user_id || userData.id || null;
+    }
+  } catch (e) {}
+  return null;
+}
+
+function getStatusColor(status) {
+  const s = (status || "").toLowerCase();
+  if (s === "pending")   return "#f59e0b";
+  if (s === "confirmed") return "#3b82f6";
+  if (s === "preparing") return "#8b5cf6";
+  if (s === "ready")     return "#06b6d4";
+  if (s === "delivered" || s === "completed") return "#10b981";
+  return "#6b7280";
+}
+
 export default function TrackOrder() {
-  const [orderId, setOrderId]         = useState("");
-  const [loading, setLoading]         = useState(false);
-  const [order, setOrder]             = useState(null);
-  const [orderItems, setOrderItems]   = useState([]);
-  const [error, setError]             = useState("");
-  const [cart, setCart]               = useState([]);
-  const [isCartOpen, setIsCartOpen]   = useState(false);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [orderId, setOrderId]           = useState("");
+  const [loading, setLoading]           = useState(false);
+  const [order, setOrder]               = useState(null);
+  const [orderItems, setOrderItems]     = useState([]);
+  const [error, setError]               = useState("");
+  const [cart, setCart]                 = useState([]);
+  const [isCartOpen, setIsCartOpen]     = useState(false);
+  const [isModalOpen, setIsModalOpen]   = useState(false);
+
+  // My Orders state
+  const [myOrders, setMyOrders]             = useState([]);
+  const [myOrdersOpen, setMyOrdersOpen]     = useState(false);
+  const [myOrdersLoading, setMyOrdersLoading] = useState(false);
+  const [isLoggedIn, setIsLoggedIn]         = useState(false);
 
   useEffect(() => {
     const savedCart = localStorage.getItem("pendingOrder");
     if (savedCart) {
       try { setCart(JSON.parse(savedCart)); } catch {}
     }
+    // Check if logged in
+    const token = localStorage.getItem("token");
+    setIsLoggedIn(!!token);
   }, []);
 
+  // ── Load My Orders ──────────────────────────────────────────────────────
+  async function handleViewMyOrders() {
+    const loggedUserId = getLoggedUserId();
+    if (!loggedUserId) {
+      setError("You must be logged in to view your orders.");
+      return;
+    }
+
+    setMyOrdersLoading(true);
+    setMyOrdersOpen(true);
+
+    try {
+      const { data, error: err } = await supabase
+        .from("orders")
+        .select("*")
+        .eq("customer_id", loggedUserId)
+        .order("created_at", { ascending: false });
+
+      if (err) throw err;
+      setMyOrders(data || []);
+    } catch (err) {
+      setError("Could not load your orders. Please try again.");
+      setMyOrdersOpen(false);
+    } finally {
+      setMyOrdersLoading(false);
+    }
+  }
+
+  // ── Click order from My Orders list → open detail modal ────────────────
+  async function handleSelectOrder(selectedOrder) {
+    setMyOrdersOpen(false);
+    setOrder(selectedOrder);
+
+    const { data: itemsData } = await supabase
+      .from("orders_details")
+      .select("*, products(product_name, image_url, price)")
+      .eq("order_id", selectedOrder.order_id);
+
+    setOrderItems(itemsData || []);
+    setIsModalOpen(true);
+  }
+
+  // ── Track by Order ID ───────────────────────────────────────────────────
   async function handleTrack(e) {
     e.preventDefault();
     if (!orderId.trim()) return;
@@ -52,25 +128,28 @@ export default function TrackOrder() {
     setOrderItems([]);
 
     try {
-      const raw = orderId.trim().replace(/^ORD-/i, "");
-      const numericId = parseInt(raw, 10);
+      const raw = orderId.trim();
+      let numericId;
 
-      if (isNaN(numericId)) {
-        setError("Please enter a valid Order ID (e.g., ORD-28 or 28).");
+      if (/^PBS-/i.test(raw)) {
+        numericId = decodeOrderId(raw);
+      } else {
+        numericId = parseInt(raw.replace(/^ORD-/i, ""), 10);
+      }
+
+      if (!numericId || isNaN(numericId)) {
+        setError("Please enter a valid Order ID (e.g., PBS-A3F2-K9P1).");
         setLoading(false);
         return;
       }
 
-      // ✅ Check if user is logged in
-      const loggedUserId = localStorage.getItem("user_id");
-
+      const loggedUserId = getLoggedUserId();
       if (!loggedUserId) {
         setError("You must be logged in to track your order.");
         setLoading(false);
         return;
       }
 
-      // Fetch the order
       const { data: orderData, error: orderErr } = await supabase
         .from("orders")
         .select("*, users(fullname, email)")
@@ -83,7 +162,6 @@ export default function TrackOrder() {
         return;
       }
 
-      // ✅ Check if the logged-in user owns this order
       if (String(orderData.customer_id) !== String(loggedUserId)) {
         setError("You are not authorized to track this order.");
         setLoading(false);
@@ -92,9 +170,8 @@ export default function TrackOrder() {
 
       setOrder(orderData);
 
-      // Fetch order items
       const { data: itemsData } = await supabase
-        .from("order_details")
+        .from("orders_details")
         .select("*, products(product_name, image_url, price)")
         .eq("order_id", numericId);
 
@@ -123,7 +200,7 @@ export default function TrackOrder() {
 
       <main className="to-main">
 
-        {/* ── Hero Section ── */}
+        {/* Hero Section */}
         <section className="to-hero">
           <div className="to-hero-content">
             <div className="to-hero-badge">
@@ -133,7 +210,7 @@ export default function TrackOrder() {
               Where's your <span className="to-hero-accent">order?</span>
             </h1>
             <p className="to-hero-sub">
-              Enter your Order ID to get real-time updates on your PBS order.
+              Enter your Order ID or view all your orders below.
             </p>
 
             <form onSubmit={handleTrack} className="to-search-form">
@@ -141,18 +218,14 @@ export default function TrackOrder() {
                 <Search size={18} className="to-search-icon" />
                 <input
                   type="text"
-                  placeholder="Enter Order ID — e.g., ORD-28"
+                  placeholder="Enter Order ID — e.g., PBS-A3F2-K9P1"
                   value={orderId}
                   onChange={(e) => { setOrderId(e.target.value); setError(""); }}
                   className="to-search-input"
-                  required
                 />
                 {orderId && (
-                  <button
-                    type="button"
-                    className="to-clear-btn"
-                    onClick={() => { setOrderId(""); setError(""); }}
-                  >
+                  <button type="button" className="to-clear-btn"
+                    onClick={() => { setOrderId(""); setError(""); }}>
                     <X size={15} />
                   </button>
                 )}
@@ -165,6 +238,15 @@ export default function TrackOrder() {
               </button>
             </form>
 
+            {/* ── View My Orders Button ── */}
+            {isLoggedIn && (
+              <button className="to-my-orders-btn" onClick={handleViewMyOrders}>
+                <ClipboardList size={17} />
+                View My Orders
+                <ChevronRight size={15} />
+              </button>
+            )}
+
             {error && (
               <div className="to-error">
                 <span>⚠️</span> {error}
@@ -173,12 +255,12 @@ export default function TrackOrder() {
           </div>
         </section>
 
-        {/* ── How It Works ── */}
+        {/* How It Works */}
         <section className="to-how">
           <h2 className="to-how-title">How to track your order</h2>
           <div className="to-how-grid">
             {[
-              { icon: "🧾", step: "01", title: "Get your Order ID",  desc: "After placing an order, you'll receive an Order ID like ORD-28" },
+              { icon: "🧾", step: "01", title: "Get your Order ID",  desc: "After placing an order, you'll receive an Order ID like PBS-A3F2-K9P1" },
               { icon: "🔍", step: "02", title: "Enter Order ID",      desc: "Type your Order ID in the search box above and click Track" },
               { icon: "📍", step: "03", title: "See live status",     desc: "View real-time updates on where your order is in the process" },
             ].map(item => (
@@ -194,15 +276,75 @@ export default function TrackOrder() {
 
       </main>
 
-      {/* ── Modal ── */}
+      {/* ── My Orders Modal ── */}
+      {myOrdersOpen && (
+        <div className="to-modal-overlay" onClick={() => setMyOrdersOpen(false)}>
+          <div className="to-modal" onClick={(e) => e.stopPropagation()}>
+
+            <div className="to-modal-header">
+              <div>
+                <div className="to-order-id" style={{ fontSize: 16 }}>My Orders</div>
+                <div className="to-order-date">Click an order to view details</div>
+              </div>
+              <button className="to-modal-close" onClick={() => setMyOrdersOpen(false)}>
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="to-modal-body">
+              {myOrdersLoading ? (
+                <div style={{ display: "flex", justifyContent: "center", padding: "40px", color: "#64748b" }}>
+                  <Loader2 size={24} className="to-spin" />
+                </div>
+              ) : myOrders.length === 0 ? (
+                <div style={{ textAlign: "center", padding: "40px", color: "#94a3b8" }}>
+                  <Package size={40} style={{ margin: "0 auto 12px", opacity: 0.4 }} />
+                  <p style={{ fontWeight: 600 }}>No orders yet</p>
+                  <p style={{ fontSize: 13, marginTop: 4 }}>Place your first order from the catalog!</p>
+                </div>
+              ) : (
+                <div className="to-my-orders-list">
+                  {myOrders.map((o) => (
+                    <button
+                      key={o.order_id}
+                      className="to-my-order-row"
+                      onClick={() => handleSelectOrder(o)}
+                    >
+                      <div className="to-my-order-left">
+                        <div className="to-my-order-id">{encodeOrderId(o.order_id)}</div>
+                        <div className="to-my-order-date">
+                          {new Date(o.created_at || o.order_date).toLocaleDateString("en-PH", {
+                            year: "numeric", month: "short", day: "numeric",
+                          })}
+                        </div>
+                      </div>
+                      <div className="to-my-order-right">
+                        <div className="to-my-order-amount">
+                          ₱{Number(o.total_amount || 0).toLocaleString("en-PH", { minimumFractionDigits: 2 })}
+                        </div>
+                        <div className="to-my-order-status"
+                          style={{ color: getStatusColor(o.status), background: getStatusColor(o.status) + "18" }}>
+                          {o.status || "Pending"}
+                        </div>
+                      </div>
+                      <ChevronRight size={16} style={{ color: "#cbd5e1", flexShrink: 0 }} />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Order Detail Modal ── */}
       {isModalOpen && order && (
         <div className="to-modal-overlay" onClick={handleCloseModal}>
           <div className="to-modal" onClick={(e) => e.stopPropagation()}>
 
-            {/* Modal Header */}
             <div className="to-modal-header">
               <div>
-                <div className="to-order-id">ORD-{order.order_id}</div>
+                <div className="to-order-id">{encodeOrderId(order.order_id)}</div>
                 <div className="to-order-date">
                   {new Date(order.created_at || order.order_date).toLocaleDateString("en-PH", {
                     year: "numeric", month: "long", day: "numeric",
@@ -221,12 +363,7 @@ export default function TrackOrder() {
 
             <div className="to-modal-body">
 
-              {/* Summary Details */}
               <div className="to-summary-details">
-                <div className="to-detail-row">
-                  <span className="to-detail-label">Customer</span>
-                  <span className="to-detail-value">{order.users?.fullname || "—"}</span>
-                </div>
                 <div className="to-detail-row">
                   <span className="to-detail-label">Payment</span>
                   <span className="to-detail-value">{order.payment_method || "COD"}</span>
@@ -245,20 +382,16 @@ export default function TrackOrder() {
                 </div>
               </div>
 
-              {/* Divider */}
               <div className="to-modal-divider" />
 
-              {/* Status Tracker */}
               <h3 className="to-section-title">Order Progress</h3>
               <div className="to-steps">
                 {STATUS_STEPS.map((step, i) => {
                   const isCompleted = i < currentStep;
                   const isCurrent   = i === currentStep;
                   return (
-                    <div
-                      key={step.key}
-                      className={`to-step ${isCompleted ? "to-step-done" : ""} ${isCurrent ? "to-step-current" : ""} ${i > currentStep ? "to-step-pending" : ""}`}
-                    >
+                    <div key={step.key}
+                      className={`to-step ${isCompleted ? "to-step-done" : ""} ${isCurrent ? "to-step-current" : ""} ${i > currentStep ? "to-step-pending" : ""}`}>
                       <div className="to-step-left">
                         <div className="to-step-icon-wrap">
                           {isCompleted
@@ -282,7 +415,6 @@ export default function TrackOrder() {
                 })}
               </div>
 
-              {/* Order Items */}
               {orderItems.length > 0 && (
                 <>
                   <div className="to-modal-divider" />

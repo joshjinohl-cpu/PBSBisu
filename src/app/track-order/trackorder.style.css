@@ -154,6 +154,90 @@
     border-radius: 10px;
     font-size: 14px;
   }
+
+  /* ── View My Orders Button ───────────────────────────────────────────────── */
+  .to-my-orders-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    padding: 10px 20px;
+    background: white;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 10px;
+    color: #2563eb;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    font-family: inherit;
+  }
+  .to-my-orders-btn:hover {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(37,99,235,0.12);
+  }
+
+  /* ── My Orders List ──────────────────────────────────────────────────────── */
+  .to-my-orders-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .to-my-order-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    width: 100%;
+    text-align: left;
+    font-family: inherit;
+  }
+  .to-my-order-row:hover {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+    transform: translateX(2px);
+  }
+
+  .to-my-order-left { flex: 1; }
+  .to-my-order-id {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: 0.3px;
+  }
+  .to-my-order-date {
+    font-size: 12px;
+    color: #94a3b8;
+    margin-top: 2px;
+  }
+
+  .to-my-order-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+  .to-my-order-amount {
+    font-size: 14px;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .to-my-order-status {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 20px;
+    text-transform: capitalize;
+  }
   
   /* ── How It Works ────────────────────────────────────────────────────────── */
   .to-how {
@@ -512,6 +596,8 @@
     .to-search-form { flex-direction: column; gap: 10px; }
   
     .to-track-btn { width: 100%; justify-content: center; }
+
+    .to-my-orders-btn { width: 100%; justify-content: center; }
   
     .to-how-grid {
       grid-template-columns: 1fr;

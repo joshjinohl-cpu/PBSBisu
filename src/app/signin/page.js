@@ -52,28 +52,28 @@ export default function SignIn() {
       localStorage.setItem("token", data.token);
       localStorage.setItem("userRole", data.role);
       localStorage.setItem("user_id", data.user?.id || "");
+
+      // ✅ FIX: user_id is now included inside the user object
       localStorage.setItem("user", JSON.stringify({
-        name: data.user?.fullname,
-        email: data.user?.email,
-        role: data.role,
+        user_id: data.user?.id,       // ← added this
+        id:      data.user?.id,       // ← and this (for compatibility)
+        name:    data.user?.fullname,
+        email:   data.user?.email,
+        role:    data.role,
       }));
 
       router.refresh();
 
-      // ── Role-based redirect ────────────────────────────────────────────
+      // Role-based redirect
       const role = (data.role || "").toLowerCase();
 
       if (role === "admin") {
-        // Full dashboard access
         router.push("/dashboard");
       } else if (role === "faculty" || role === "faculty/employee") {
-        // Faculty sees limited dashboard (inventory + orders only)
         router.push("/faculty");
       } else if (role === "staff") {
-        // Staff also goes to catalog (or change to /dashboard if needed)
         router.push("/catalog");
       } else {
-        // student, external — go to catalog
         router.push("/catalog");
       }
 
