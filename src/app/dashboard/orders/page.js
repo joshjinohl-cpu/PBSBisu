@@ -6,7 +6,8 @@ import { supabase } from '@/lib/supabase';
 import { encodeOrderId } from "@/lib/hashOrderId";
 import {
   Search, X, CheckCircle, ShoppingBag, ChevronRight,
-  Pencil, Trash2, AlertTriangle, MapPin, Phone, FileText, ArrowLeft
+  Pencil, Trash2, AlertTriangle, MapPin, Phone, FileText,
+  ArrowLeft, Filter
 } from "lucide-react";
 import './orders.styles.css';
 
@@ -19,6 +20,18 @@ const STATUS_STEPS = [
 ];
 
 const EDITABLE_STATUSES = ["pending"];
+
+const STATUS_FILTER_OPTIONS = [
+  { value: "all",       label: "All Orders" },
+  { value: "pending",   label: "Pending" },
+  { value: "confirmed", label: "Processing" },
+  { value: "preparing", label: "Preparing" },
+  { value: "ready",     label: "Ready for Pickup" },
+  { value: "delivered", label: "Completed" },
+  { value: "cancelled", label: "Cancelled" },
+];
+
+const STATUS_OPTIONS = ["pending", "confirmed", "preparing", "ready", "delivered", "cancelled"];
 
 function getStepIndex(status) {
   const s = (status || "").toLowerCase();
@@ -48,6 +61,7 @@ export default function OrdersPage() {
   const [orders, setOrders]               = useState([]);
   const [loading, setLoading]             = useState(true);
   const [searchTerm, setSearchTerm]       = useState("");
+  const [statusFilter, setStatusFilter]   = useState("all");
   const [isAdmin, setIsAdmin]             = useState(false);
 
   // View modal
@@ -80,6 +94,7 @@ export default function OrdersPage() {
       const adminMode = role === "admin" || role === "staff" || role === "faculty";
       setIsAdmin(adminMode);
 
+      // Step 1: Fetch orders (no join to avoid ambiguous FK error)
       let query = supabase
         .from('orders')
         .select(`
@@ -94,25 +109,43 @@ export default function OrdersPage() {
           customer_id,
           delivery_address,
           contact_number,
-          notes,
-          users (fullname)
+          notes
         `)
         .order('order_date', { ascending: false });
-        console.log("Base query:", query);
 
       if (!adminMode) {
         if (!loggedUserId) { setOrders([]); setLoading(false); return; }
         query = query.eq('customer_id', loggedUserId);
       }
 
-      const { data, error } = await query;
-      if (error) throw error;
-      console.log("Fetched orders:", data);
-      setOrders(data.map(o => (
-        console .log("customer name:", o.users?.fullname ),
-        { ...o, customer: o.users?.fullname || "Guest Customer" })));
+      const { data: ordersData, error: ordersError } = await query;
+      if (ordersError) throw ordersError;
+
+      // Step 2: Get unique customer IDs then fetch their names
+      const customerIds = [...new Set(
+        (ordersData || []).map(o => o.customer_id).filter(Boolean)
+      )];
+
+      let usersMap = {};
+      if (customerIds.length > 0) {
+        const { data: usersData } = await supabase
+          .from('users')
+          .select('user_id, fullname')
+          .in('user_id', customerIds);
+
+        if (usersData) {
+          usersMap = Object.fromEntries(usersData.map(u => [u.user_id, u.fullname]));
+        }
+      }
+
+      // Step 3: Merge customer name into each order
+      setOrders((ordersData || []).map(o => ({
+        ...o,
+        customer: usersMap[o.customer_id] || "Guest Customer"
+      })));
+
     } catch (err) {
-      console.error("Fetch error:", err.message);   
+      console.error("Fetch error:", err.message);
       setOrders([]);
     } finally {
       setLoading(false);
@@ -163,27 +196,50 @@ export default function OrdersPage() {
     }
   };
 
-  // ─── Cancel ───────────────────────────────────────────────────────────────
+  // ─── Cancel / Delete ──────────────────────────────────────────────────────
   const openCancel = (order, e) => { e?.stopPropagation(); setCancelOrder(order); };
 
   const confirmCancel = async () => {
     if (!cancelOrder) return;
     setCancelLoading(true);
     try {
-      const { error } = await supabase
-        .from('orders')
-        .update({ status: 'cancelled' })
-        .eq('order_id', cancelOrder.order_id);
-      if (error) throw error;
-      setOrders(prev => prev.map(o =>
-        o.order_id === cancelOrder.order_id ? { ...o, status: 'cancelled' } : o
-      ));
-      if (selectedOrder?.order_id === cancelOrder.order_id) {
-        setSelectedOrder(prev => ({ ...prev, status: 'cancelled' }));
+      if (isAdmin) {
+        // Delete child records first, then the order
+        await supabase
+          .from('order_details')
+          .delete()
+          .eq('order_id', cancelOrder.order_id);
+
+        const { error } = await supabase
+          .from('orders')
+          .delete()
+          .eq('order_id', cancelOrder.order_id);
+
+        if (error) throw error;
+        setOrders(prev => prev.filter(o => o.order_id !== cancelOrder.order_id));
+        if (selectedOrder?.order_id === cancelOrder.order_id) closeView();
+      } else {
+        // Customer — just mark as cancelled
+        const { error } = await supabase
+          .from('orders')
+          .update({ status: 'cancelled' })
+          .eq('order_id', cancelOrder.order_id);
+
+        if (error) throw error;
+        setOrders(prev => prev.map(o =>
+          o.order_id === cancelOrder.order_id ? { ...o, status: 'cancelled' } : o
+        ));
+        if (selectedOrder?.order_id === cancelOrder.order_id) {
+          setSelectedOrder(prev => ({ ...prev, status: 'cancelled' }));
+        }
       }
       setCancelOrder(null);
-    } catch (err) { console.error("Cancel error:", err.message); }
-    finally { setCancelLoading(false); }
+    } catch (err) {
+      console.error("Delete/Cancel error:", err.message);
+      alert("Error: " + err.message);
+    } finally {
+      setCancelLoading(false);
+    }
   };
 
   // ─── Edit ─────────────────────────────────────────────────────────────────
@@ -225,20 +281,37 @@ export default function OrdersPage() {
     finally { setEditLoading(false); }
   };
 
-  const filtered = orders.filter(o =>
-    o.customer.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    encodeOrderId(o.order_id).toLowerCase().includes(searchTerm.toLowerCase()) ||
-    o.order_id.toString().includes(searchTerm)
-  );
+  // ─── Filter logic ─────────────────────────────────────────────────────────
+  const filtered = orders.filter(o => {
+    const matchSearch =
+      o.customer.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      encodeOrderId(o.order_id).toLowerCase().includes(searchTerm.toLowerCase()) ||
+      o.order_id.toString().includes(searchTerm);
+
+    const matchStatus =
+      statusFilter === "all" ||
+      (o.status || "").toLowerCase() === statusFilter.toLowerCase();
+
+    return matchSearch && matchStatus;
+  });
 
   const currentStep = selectedOrder ? getStepIndex(selectedOrder.status) : 0;
 
-  const STATUS_OPTIONS = ["pending", "confirmed", "preparing", "ready", "delivered", "cancelled"];
+  // Count per status for badge
+  const statusCounts = STATUS_FILTER_OPTIONS.reduce((acc, opt) => {
+    if (opt.value === "all") {
+      acc[opt.value] = orders.length;
+    } else {
+      acc[opt.value] = orders.filter(o =>
+        (o.status || "").toLowerCase() === opt.value.toLowerCase()
+      ).length;
+    }
+    return acc;
+  }, {});
 
   return (
     <div className="om-container">
 
-      {/* Back button — only for customers */}
       {!isAdmin && (
         <button className="om-back-btn" onClick={() => router.push('/catalog')}>
           <ArrowLeft size={16} /> Back to Catalog
@@ -251,20 +324,58 @@ export default function OrdersPage() {
             <h2 className="om-title">{isAdmin ? "All Orders" : "My Orders"}</h2>
             <span className="om-count">{filtered.length} order{filtered.length !== 1 ? 's' : ''}</span>
           </div>
-          <div className="om-search-wrap">
-            <Search size={16} className="om-search-icon" />
-            <input
-              type="text"
-              placeholder={isAdmin ? "Search by customer or Order ID..." : "Search by name or Order ID..."}
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="om-search-input"
-            />
-            {searchTerm && (
-              <button className="om-search-clear" onClick={() => setSearchTerm("")}><X size={14} /></button>
+          <div className="om-header-controls">
+            {/* Status Filter Dropdown */}
+            {isAdmin && (
+              <div className="om-filter-wrap">
+                <Filter size={15} className="om-filter-icon" />
+                <select
+                  className="om-filter-select"
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                >
+                  {STATUS_FILTER_OPTIONS.map(opt => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}{statusCounts[opt.value] > 0 ? ` (${statusCounts[opt.value]})` : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
             )}
+            {/* Search */}
+            <div className="om-search-wrap">
+              <Search size={16} className="om-search-icon" />
+              <input
+                type="text"
+                placeholder={isAdmin ? "Search by customer or Order ID..." : "Search by name or Order ID..."}
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="om-search-input"
+              />
+              {searchTerm && (
+                <button className="om-search-clear" onClick={() => setSearchTerm("")}><X size={14} /></button>
+              )}
+            </div>
           </div>
         </div>
+
+        {/* Status Filter Pills — visible quick filter */}
+        {isAdmin && (
+          <div className="om-filter-pills">
+            {STATUS_FILTER_OPTIONS.map(opt => (
+              <button
+                key={opt.value}
+                className={`om-filter-pill ${statusFilter === opt.value ? "om-pill-active" : ""}`}
+                onClick={() => setStatusFilter(opt.value)}
+              >
+                {opt.label}
+                {statusCounts[opt.value] > 0 && (
+                  <span className="om-pill-count">{statusCounts[opt.value]}</span>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="om-table-wrap">
           {loading ? (
@@ -272,7 +383,12 @@ export default function OrdersPage() {
           ) : filtered.length === 0 ? (
             <div className="om-empty">
               <ShoppingBag size={40} className="om-empty-icon" />
-              <p>No orders found.</p>
+              <p>No orders found{statusFilter !== "all" ? ` for "${statusFilter}"` : ""}.</p>
+              {statusFilter !== "all" && (
+                <button className="om-clear-filter" onClick={() => setStatusFilter("all")}>
+                  Clear filter
+                </button>
+              )}
             </div>
           ) : (
             <table className="om-table">
@@ -280,6 +396,7 @@ export default function OrdersPage() {
                 <tr>
                   <th>ORDER ID</th>
                   <th>CUSTOMER</th>
+                  {isAdmin && <th>ORDER NAME</th>}
                   <th>PAYMENT</th>
                   <th>REFERENCE NO.</th>
                   <th>TOTAL</th>
@@ -290,7 +407,9 @@ export default function OrdersPage() {
               <tbody>
                 {filtered.map((order) => (
                   <tr key={order.order_id} className="om-row">
-                    <td data-label="Order ID" className="om-id-cell">{encodeOrderId(order.order_id)}</td>
+                    <td data-label="Order ID" className="om-id-cell">
+                      {encodeOrderId(order.order_id)}
+                    </td>
                     <td data-label="Customer">
                       <div className="om-customer-name">{order.customer}</div>
                       <div className="om-date-sub">
@@ -299,6 +418,16 @@ export default function OrdersPage() {
                           : "N/A"}
                       </div>
                     </td>
+                    {/* ORDER NAME column — admin only */}
+                    {isAdmin && (
+                      <td data-label="Order Name">
+                        <div className="om-order-name">
+                          {order.notes
+                            ? <span className="om-order-name-text">{order.notes}</span>
+                            : <span className="om-dash">—</span>}
+                        </div>
+                      </td>
+                    )}
                     <td data-label="Payment">
                       <span className={`om-method ${order.payment_method === 'GCASH' ? 'gcash' : 'cod'}`}>
                         {order.payment_method || 'COD'}
@@ -436,7 +565,7 @@ export default function OrdersPage() {
                 )}
                 {selectedOrder.notes && (
                   <div className="om-modal-detail om-full-width">
-                    <span className="om-modal-label">Notes</span>
+                    <span className="om-modal-label">Notes / Order Name</span>
                     <span className="om-modal-value">{selectedOrder.notes}</span>
                   </div>
                 )}
@@ -507,7 +636,7 @@ export default function OrdersPage() {
         </div>
       )}
 
-      {/* CANCEL MODAL */}
+      {/* CANCEL / DELETE MODAL */}
       {cancelOrder && (
         <div className="om-overlay" onClick={() => !cancelLoading && setCancelOrder(null)}>
           <div className="om-confirm-modal" onClick={(e) => e.stopPropagation()}>

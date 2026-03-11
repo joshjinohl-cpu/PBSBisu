@@ -1218,3 +1218,27 @@ body {
   color: #e2e8f0 !important;
 }
 
+/* ── Inventory Line Chart ────────────────────────────────────────────────── */
+.inv-line-chart {
+  width: 100%;
+  height: 220px;
+  position: relative;
+}
+
+.inv-line-chart svg {
+  display: block;
+}
+
+.inv-dot-group circle {
+  transition: r 0.2s, filter 0.2s;
+  cursor: pointer;
+}
+
+.inv-dot-group:hover circle {
+  r: 7;
+  filter: drop-shadow(0 0 4px rgba(16, 185, 129, 0.5));
+}
+
+/* Dark mode line chart */
+.dashboard-dark .inv-line-chart text { fill: #94a3b8 !important; }
+.dashboard-dark .inv-line-chart line { stroke: #334155 !important; }

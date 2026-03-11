@@ -15,7 +15,7 @@ export default function SignUp() {
     email: "",
     password: "",
     confirmPassword: "",
-    userType: "student", // default
+    userType: "student",
   });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -63,16 +63,17 @@ export default function SignUp() {
       setSuccess(true);
       localStorage.setItem("token", data.token);
       localStorage.setItem("userRole", data?.user?.role || "student");
+      localStorage.setItem("user_id", data?.user?.id || "");
       localStorage.setItem("user", JSON.stringify({
-        name: data?.user?.fullname || formData.name,
-        email: data?.user?.email || formData.email,
-        role: data?.user?.role || formData.userType,
+        user_id: data?.user?.id,
+        id:      data?.user?.id,
+        name:    data?.user?.fullname || formData.name,
+        email:   data?.user?.email || formData.email,
+        role:    data?.user?.role || formData.userType,
       }));
 
-      // All new users (student, external, staff) go to catalog
-      // Only admin goes to dashboard — but admin can't self-register anymore
       setTimeout(() => {
-        router.push("/catalog");
+        router.push("/catalog"); // lahat ng bagong account → catalog
       }, 1500);
 
     } catch (err) {
@@ -166,7 +167,7 @@ export default function SignUp() {
                 </div>
               </div>
 
-              {/* ── Only 3 options — no admin, no faculty, no COS ── */}
+              {/* ✅ Faculty option, walang Staff */}
               <div className="form-group">
                 <label htmlFor="userType">Account Type</label>
                 <select
@@ -176,7 +177,7 @@ export default function SignUp() {
                 >
                   <option value="student">Student</option>
                   <option value="external">External Customer</option>
-                  <option value="staff">Staff</option>
+                  <option value="faculty">Faculty</option>
                 </select>
               </div>
 

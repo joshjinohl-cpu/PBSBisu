@@ -3,17 +3,14 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import {
-  Store, Lock, Bell, Download, Shield,
+  Store, Lock, Bell,Shield,
   Save, Eye, EyeOff, CheckCircle, AlertCircle,
-  Database, FileText, RefreshCw, Mail,
-  Phone, MapPin, Globe, User, Palette,
+  FileText, RefreshCw, Mail,
+  Phone, MapPin, Globe, Palette,
   X, Loader2, ChevronRight
 } from "lucide-react";
 import "./settings.styles.css";
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Toast
-// ─────────────────────────────────────────────────────────────────────────────
 function Toast({ toast, onClose }) {
   if (!toast) return null;
   return (
@@ -34,9 +31,6 @@ function useToast() {
   return { toast, show, hide: () => setToast(null) };
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Section wrapper
-// ─────────────────────────────────────────────────────────────────────────────
 function Section({ icon, title, description, children }) {
   return (
     <div className="ss-section">
@@ -52,9 +46,6 @@ function Section({ icon, title, description, children }) {
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Toggle switch
-// ─────────────────────────────────────────────────────────────────────────────
 function Toggle({ checked, onChange, label, sublabel }) {
   return (
     <div className="ss-toggle-row">
@@ -74,24 +65,15 @@ function Toggle({ checked, onChange, label, sublabel }) {
   );
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Apply appearance to the whole page (CSS variables on :root)
-// ─────────────────────────────────────────────────────────────────────────────
 function applyAppearance(app) {
   const root = document.documentElement;
-
-  // Accent color — updates CSS variable used everywhere
   root.style.setProperty("--accent", app.accent_color);
   root.style.setProperty("--accent-hover", app.accent_color + "cc");
-
-  // Dark mode — adds/removes class on <html>
   if (app.theme === "dark") {
     root.classList.add("dashboard-dark");
   } else {
     root.classList.remove("dashboard-dark");
   }
-
-  // Compact mode — adds/removes class on <html>
   if (app.compact_mode) {
     root.classList.add("dashboard-compact");
   } else {
@@ -99,16 +81,11 @@ function applyAppearance(app) {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Main Component
-// ─────────────────────────────────────────────────────────────────────────────
 export default function SystemSettings() {
   const { toast, show, hide } = useToast();
   const [activeSection, setActiveSection] = useState("store");
   const [saving, setSaving] = useState(false);
-  const [exporting, setExporting] = useState(false);
 
-  // ── Store Info ─────────────────────────────────────────────────────────────
   const [store, setStore] = useState({
     store_name: "PBS BISU Candijay",
     tagline: "Production and Business Services",
@@ -118,12 +95,10 @@ export default function SystemSettings() {
     website: "https://bisu.edu.ph",
   });
 
-  // ── Password ───────────────────────────────────────────────────────────────
   const [passwords, setPasswords] = useState({ current: "", newPass: "", confirm: "" });
   const [showPw, setShowPw] = useState({ current: false, newPass: false, confirm: false });
   const [pwStrength, setPwStrength] = useState(0);
 
-  // ── Notifications ──────────────────────────────────────────────────────────
   const [notifs, setNotifs] = useState({
     new_order: true,
     low_stock: true,
@@ -133,22 +108,14 @@ export default function SystemSettings() {
     email_notifs: false,
   });
 
-  // ── Appearance ────────────────────────────────────────────────────────────
   const [appearance, setAppearance] = useState({
     theme: "light",
     accent_color: "#2563eb",
     compact_mode: false,
   });
 
-  // ── Load settings on mount ─────────────────────────────────────────────────
-  useEffect(() => {
-    loadSettings();
-  }, []);
-
-  // Apply appearance whenever it changes (live preview)
-  useEffect(() => {
-    applyAppearance(appearance);
-  }, [appearance]);
+  useEffect(() => { loadSettings(); }, []);
+  useEffect(() => { applyAppearance(appearance); }, [appearance]);
 
   async function loadSettings() {
     try {
@@ -165,7 +132,7 @@ export default function SystemSettings() {
       if (data.appearance) {
         const loaded = { ...appearance, ...data.appearance };
         setAppearance(loaded);
-        applyAppearance(loaded); // apply immediately on load
+        applyAppearance(loaded);
       }
     } catch (err) {
       console.warn("Settings load error:", err.message);
@@ -180,10 +147,7 @@ export default function SystemSettings() {
         .upsert({ id: 1, [section]: payload, updated_at: new Date().toISOString() });
 
       if (error) throw error;
-
-      // If saving appearance, apply it immediately
       if (section === "appearance") applyAppearance(payload);
-
       show(`${sectionLabel(section)} saved!`, "success");
     } catch (err) {
       show("Error saving: " + err.message, "error");
@@ -201,7 +165,6 @@ export default function SystemSettings() {
     return map[key] || "Settings";
   }
 
-  // ── Password strength ──────────────────────────────────────────────────────
   function checkStrength(val) {
     let score = 0;
     if (val.length >= 8) score++;
@@ -211,74 +174,39 @@ export default function SystemSettings() {
     setPwStrength(score);
   }
 
-  // ── Change password — works with BOTH Supabase Auth and custom users table
   async function handleChangePassword(e) {
     e.preventDefault();
 
-    if (!passwords.current) {
-      show("Please enter your current password.", "error"); return;
-    }
-    if (passwords.newPass !== passwords.confirm) {
-      show("New passwords do not match.", "error"); return;
-    }
-    if (passwords.newPass.length < 8) {
-      show("Password must be at least 8 characters.", "error"); return;
-    }
+    if (!passwords.current) { show("Please enter your current password.", "error"); return; }
+    if (passwords.newPass !== passwords.confirm) { show("New passwords do not match.", "error"); return; }
+    if (passwords.newPass.length < 8) { show("Password must be at least 8 characters.", "error"); return; }
 
     setSaving(true);
     try {
-      // Try Supabase Auth first
       const { data: sessionData } = await supabase.auth.getSession();
 
       if (sessionData?.session) {
-        // ── Supabase Auth user ─────────────────────────────────────────────
-        // Re-authenticate with current password first
         const { error: signInError } = await supabase.auth.signInWithPassword({
           email: sessionData.session.user.email,
           password: passwords.current,
         });
-
-        if (signInError) {
-          show("Current password is incorrect.", "error");
-          setSaving(false);
-          return;
-        }
-
+        if (signInError) { show("Current password is incorrect.", "error"); setSaving(false); return; }
         const { error } = await supabase.auth.updateUser({ password: passwords.newPass });
         if (error) throw error;
-
       } else {
-        // ── Custom users table (JWT stored in localStorage) ────────────────
         const storedUser = JSON.parse(localStorage.getItem("user") || "{}");
         const userEmail = storedUser?.email;
+        if (!userEmail) { show("Could not find user info. Please log in again.", "error"); setSaving(false); return; }
 
-        if (!userEmail) {
-          show("Could not find user info. Please log in again.", "error");
-          setSaving(false);
-          return;
-        }
-
-        // Verify current password against users table
         const { data: userRow, error: fetchErr } = await supabase
           .from("users")
           .select("user_id, password")
           .eq("email", userEmail)
           .single();
 
-        if (fetchErr || !userRow) {
-          show("User not found.", "error");
-          setSaving(false);
-          return;
-        }
+        if (fetchErr || !userRow) { show("User not found.", "error"); setSaving(false); return; }
+        if (userRow.password !== passwords.current) { show("Current password is incorrect.", "error"); setSaving(false); return; }
 
-        // Plain text password check (if you hash passwords, update this logic)
-        if (userRow.password !== passwords.current) {
-          show("Current password is incorrect.", "error");
-          setSaving(false);
-          return;
-        }
-
-        // Update password in users table
         const { error: updateErr } = await supabase
           .from("users")
           .update({ password: passwords.newPass })
@@ -290,7 +218,6 @@ export default function SystemSettings() {
       setPasswords({ current: "", newPass: "", confirm: "" });
       setPwStrength(0);
       show("Password updated successfully!", "success");
-
     } catch (err) {
       show("Password error: " + err.message, "error");
     } finally {
@@ -298,67 +225,13 @@ export default function SystemSettings() {
     }
   }
 
-  // ── Export JSON ────────────────────────────────────────────────────────────
-  async function handleExport(table) {
-    setExporting(true);
-    try {
-      const { data, error } = await supabase.from(table).select("*");
-      if (error) throw error;
-      if (!data?.length) { show(`No ${table} data to export.`, "error"); return; }
-
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `pbs_${table}_${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      show(`${table} exported as JSON!`, "success");
-    } catch (err) {
-      show("Export error: " + err.message, "error");
-    } finally {
-      setExporting(false);
-    }
-  }
-
-  // ── Export CSV ─────────────────────────────────────────────────────────────
-  async function handleExportCSV(table) {
-    setExporting(true);
-    try {
-      const { data, error } = await supabase.from(table).select("*");
-      if (error) throw error;
-      if (!data?.length) { show(`No ${table} data to export.`, "error"); return; }
-
-      const headers = Object.keys(data[0]).join(",");
-      const rows = data.map(row =>
-        Object.values(row).map(v =>
-          typeof v === "string" ? `"${v.replace(/"/g, '""')}"` : (v ?? "")
-        ).join(",")
-      );
-      const csv = [headers, ...rows].join("\n");
-      const blob = new Blob([csv], { type: "text/csv" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `pbs_${table}_${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-      show(`${table} exported as CSV!`, "success");
-    } catch (err) {
-      show("Export error: " + err.message, "error");
-    } finally {
-      setExporting(false);
-    }
-  }
-
-  // ── Nav items ──────────────────────────────────────────────────────────────
+  // ── Nav — Backup & Export removed ─────────────────────────────────────────
   const navItems = [
-    { key: "store",      icon: <Store size={17} />,    label: "Store Info" },
-    { key: "password",   icon: <Lock size={17} />,     label: "Change Password" },
-    { key: "notifs",     icon: <Bell size={17} />,     label: "Notifications" },
-    { key: "appearance", icon: <Palette size={17} />,  label: "Appearance" },
-    { key: "backup",     icon: <Download size={17} />, label: "Backup & Export" },
-    { key: "system",     icon: <Shield size={17} />,   label: "System Info" },
+    { key: "store",      icon: <Store size={17} />,   label: "Store Info" },
+    { key: "password",   icon: <Lock size={17} />,    label: "Change Password" },
+    { key: "notifs",     icon: <Bell size={17} />,    label: "Notifications" },
+    { key: "appearance", icon: <Palette size={17} />, label: "Appearance" },
+    { key: "system",     icon: <Shield size={17} />,  label: "System Info" },
   ];
 
   const strengthLabels = ["", "Weak", "Fair", "Good", "Strong"];
@@ -368,7 +241,7 @@ export default function SystemSettings() {
     <div className="ss-container">
       <Toast toast={toast} onClose={hide} />
 
-      {/* ── Sidebar ─────────────────────────────────────────────────────── */}
+      {/* ── Sidebar ── */}
       <aside className="ss-sidebar">
         <p className="ss-sidebar-heading">SETTINGS</p>
         {navItems.map(item => (
@@ -384,7 +257,7 @@ export default function SystemSettings() {
         ))}
       </aside>
 
-      {/* ── Main Panel ──────────────────────────────────────────────────── */}
+      {/* ── Main Panel ── */}
       <div className="ss-main">
 
         {/* STORE INFO */}
@@ -392,10 +265,10 @@ export default function SystemSettings() {
           <Section icon={<Store size={20} />} title="Store Information" description="Basic details about your PBS branch shown on receipts and public pages.">
             <div className="ss-form-grid">
               {[
-                { key: "store_name", label: "Store Name",    icon: <Store size={15} />,    placeholder: "Store name" },
-                { key: "tagline",    label: "Tagline",        icon: <FileText size={15} />, placeholder: "Short description" },
-                { key: "email",      label: "Email Address",  icon: <Mail size={15} />,     placeholder: "store@email.com", type: "email" },
-                { key: "phone",      label: "Phone Number",   icon: <Phone size={15} />,    placeholder: "+63 9XX XXX XXXX" },
+                { key: "store_name", label: "Store Name",   icon: <Store size={15} />,    placeholder: "Store name" },
+                { key: "tagline",    label: "Tagline",       icon: <FileText size={15} />, placeholder: "Short description" },
+                { key: "email",      label: "Email Address", icon: <Mail size={15} />,     placeholder: "store@email.com", type: "email" },
+                { key: "phone",      label: "Phone Number",  icon: <Phone size={15} />,    placeholder: "+63 9XX XXX XXXX" },
               ].map(({ key, label, icon, placeholder, type }) => (
                 <div className="ss-field" key={key}>
                   <label>{label}</label>
@@ -476,9 +349,9 @@ export default function SystemSettings() {
 
               <div className="ss-pw-rules">
                 {[
-                  { ok: passwords.newPass.length >= 8,         label: "At least 8 characters" },
-                  { ok: /[A-Z]/.test(passwords.newPass),       label: "One uppercase letter" },
-                  { ok: /[0-9]/.test(passwords.newPass),       label: "One number" },
+                  { ok: passwords.newPass.length >= 8,          label: "At least 8 characters" },
+                  { ok: /[A-Z]/.test(passwords.newPass),        label: "One uppercase letter" },
+                  { ok: /[0-9]/.test(passwords.newPass),        label: "One number" },
                   { ok: /[^A-Za-z0-9]/.test(passwords.newPass), label: "One special character" },
                 ].map(({ ok, label }) => (
                   <div key={label} className={`ss-pw-rule ${ok ? "ss-rule-ok" : ""}`}>
@@ -515,7 +388,7 @@ export default function SystemSettings() {
           </Section>
         )}
 
-        {/* APPEARANCE — live preview as you change */}
+        {/* APPEARANCE */}
         {activeSection === "appearance" && (
           <Section icon={<Palette size={20} />} title="Appearance" description="Changes apply live as you adjust. Click Save to keep them after reload.">
             <div className="ss-form-stack">
@@ -569,40 +442,6 @@ export default function SystemSettings() {
               }}>
                 Reset to Default
               </button>
-            </div>
-          </Section>
-        )}
-
-        {/* BACKUP & EXPORT */}
-        {activeSection === "backup" && (
-          <Section icon={<Download size={20} />} title="Backup & Export Data" description="Download your data as JSON or CSV files for backup and reporting.">
-            <div className="ss-export-grid">
-              {[
-                { table: "orders",    label: "Orders",    icon: <FileText size={18} />, color: "#2563eb" },
-                { table: "products",  label: "Products",  icon: <Database size={18} />, color: "#059669" },
-                { table: "customers", label: "Customers", icon: <User size={18} />,     color: "#7c3aed" },
-                { table: "sales",     label: "Sales",     icon: <FileText size={18} />, color: "#d97706" },
-              ].map(({ table, label, icon, color }) => (
-                <div className="ss-export-card" key={table}>
-                  <div className="ss-export-icon" style={{ background: color + "15", color }}>{icon}</div>
-                  <div className="ss-export-info">
-                    <span className="ss-export-label">{label}</span>
-                    <span className="ss-export-sublabel">Export all {label.toLowerCase()} data</span>
-                  </div>
-                  <div className="ss-export-btns">
-                    <button className="ss-btn-export" onClick={() => handleExport(table)} disabled={exporting}>
-                      {exporting ? <Loader2 size={13} className="ss-spin" /> : <Download size={13} />} JSON
-                    </button>
-                    <button className="ss-btn-export ss-btn-export-csv" onClick={() => handleExportCSV(table)} disabled={exporting}>
-                      {exporting ? <Loader2 size={13} className="ss-spin" /> : <FileText size={13} />} CSV
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="ss-backup-note">
-              <Shield size={14} />
-              <span>Exported files contain sensitive data. Store them securely.</span>
             </div>
           </Section>
         )}

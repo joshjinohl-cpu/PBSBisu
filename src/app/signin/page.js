@@ -48,15 +48,12 @@ export default function SignIn() {
         return;
       }
 
-      // Save session
       localStorage.setItem("token", data.token);
       localStorage.setItem("userRole", data.role);
       localStorage.setItem("user_id", data.user?.id || "");
-
-      // ✅ FIX: user_id is now included inside the user object
       localStorage.setItem("user", JSON.stringify({
-        user_id: data.user?.id,       // ← added this
-        id:      data.user?.id,       // ← and this (for compatibility)
+        user_id: data.user?.id,
+        id:      data.user?.id,
         name:    data.user?.fullname,
         email:   data.user?.email,
         role:    data.role,
@@ -64,17 +61,14 @@ export default function SignIn() {
 
       router.refresh();
 
-      // Role-based redirect
       const role = (data.role || "").toLowerCase();
 
       if (role === "admin") {
         router.push("/dashboard");
-      } else if (role === "faculty" || role === "faculty/employee") {
-        router.push("/faculty");
       } else if (role === "staff") {
-        router.push("/catalog");
+        router.push("/staff");        // ✅ staff → staff portal
       } else {
-        router.push("/catalog");
+        router.push("/catalog");      // student, external, faculty → catalog
       }
 
     } catch (err) {

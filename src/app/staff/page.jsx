@@ -8,10 +8,10 @@ import Inventory from "../dashboard/inventory/page";
 import OrdersPage from "../dashboard/orders/page";
 import SystemSettings from "../dashboard/settings/page";
 import "../dashboard/dashboard.styles.css";
-import "./faculty.styles.css";
+import "./staff.styles.css";
 import { Package, ClipboardList, Settings, X } from "lucide-react";
 
-export default function FacultyDashboard() {
+export default function StaffDashboard() {
   const router = useRouter();
   const [userData, setUserData] = useState(null);
   const [activeTab, setActiveTab] = useState("Inventory");
@@ -24,13 +24,15 @@ export default function FacultyDashboard() {
 
     if (!token) { router.push("/signin"); return; }
     if (role === "admin") { router.push("/dashboard"); return; }
-    if (role !== "faculty" && role !== "faculty/employee") {
+
+    // ✅ staff lang ang may access
+    if (role !== "staff") {
       router.push("/catalog"); return;
     }
 
     if (storedUser) {
       try { setUserData(JSON.parse(storedUser)); }
-      catch { setUserData({ name: "Faculty" }); }
+      catch { setUserData({ name: "Staff" }); }
     }
   }, [router]);
 
@@ -43,17 +45,14 @@ export default function FacultyDashboard() {
 
   return (
     <div className="fac-page">
-
-      {/* ── Same Navbar as catalog/home pages ───────────────────────────── */}
       <Navbar />
 
-      {/* ── Faculty Header ───────────────────────────────────────────────── */}
       <div className="fac-header">
         <div className="fac-header-inner">
           <div className="fac-header-top">
             <div>
-              <h1 className="fac-title">Faculty Portal</h1>
-              <p className="fac-subtitle">Welcome back, {userData?.name || "Faculty Member"}</p>
+              <h1 className="fac-title">Staff Portal</h1>
+              <p className="fac-subtitle">Welcome back, {userData?.name || "Staff Member"}</p>
             </div>
             <button className="fac-settings-btn" onClick={() => setSettingsOpen(true)}>
               <Settings size={15} />
@@ -61,7 +60,6 @@ export default function FacultyDashboard() {
             </button>
           </div>
 
-          {/* Tabs */}
           <div className="fac-tabs">
             {tabs.map(({ name, icon }) => (
               <button
@@ -76,13 +74,11 @@ export default function FacultyDashboard() {
         </div>
       </div>
 
-      {/* ── Content ──────────────────────────────────────────────────────── */}
       <main className="fac-main">
         {activeTab === "Inventory" && <Inventory />}
         {activeTab === "Orders"    && <OrdersPage />}
       </main>
 
-      {/* ── System Settings Modal ────────────────────────────────────────── */}
       {settingsOpen && (
         <div
           className="settings-modal-overlay"
@@ -105,7 +101,6 @@ export default function FacultyDashboard() {
         </div>
       )}
 
-      {/* ── Footer ───────────────────────────────────────────────────────── */}
       <Footer />
     </div>
   );

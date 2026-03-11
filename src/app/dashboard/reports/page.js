@@ -1,0 +1,324 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { supabase } from "@/lib/supabase";
+import {
+  FileDown, X, FileText, FileSpreadsheet, File,
+  TrendingUp, Package, Users, ShoppingCart, CheckCircle2,
+  Calendar, ChevronDown
+} from "lucide-react";
+import "../dashboard.styles.css";
+import "./reports.styles.css";
+
+// ── No JSX at module level — icons rendered inline in component ────────────
+const REPORT_TYPES = [
+  { value: "sales",     label: "Sales Report",    iconName: "trending" },
+  { value: "inventory", label: "Inventory Report", iconName: "package"  },
+  { value: "customers", label: "Customer Report",  iconName: "users"    },
+  { value: "orders",    label: "Orders Report",    iconName: "cart"     },
+];
+
+const DATE_RANGES = [
+  { value: "today",      label: "Today"      },
+  { value: "this_week",  label: "This Week"  },
+  { value: "this_month", label: "This Month" },
+  { value: "this_year",  label: "This Year"  },
+  { value: "all_time",   label: "All Time"   },
+];
+
+const EXPORT_FORMATS = [
+  { value: "csv",   label: "CSV (Comma Separated)", iconName: "filetext"  },
+  { value: "excel", label: "Excel (.xlsx)",          iconName: "filexlsx"  },
+  { value: "pdf",   label: "PDF Document",           iconName: "filepdf"   },
+];
+
+function ReportIcon({ name, size = 15 }) {
+  if (name === "trending") return <TrendingUp size={size} />;
+  if (name === "package")  return <Package size={size} />;
+  if (name === "users")    return <Users size={size} />;
+  if (name === "cart")     return <ShoppingCart size={size} />;
+  if (name === "filetext") return <FileText size={size} />;
+  if (name === "filexlsx") return <FileSpreadsheet size={size} />;
+  if (name === "filepdf")  return <File size={size} />;
+  return null;
+}
+
+export default function ReportsPage() {
+  const [modalOpen,    setModalOpen]    = useState(false);
+  const [reportType,   setReportType]   = useState("sales");
+  const [dateRange,    setDateRange]    = useState("this_month");
+  const [exportFormat, setExportFormat] = useState("csv");
+  const [exporting,    setExporting]    = useState(false);
+  const [success,      setSuccess]      = useState(false);
+  const [openDropdown, setOpenDropdown] = useState(null);
+  const [stats,        setStats]        = useState({
+    totalRevenue: 0, totalOrders: 0, totalProducts: 0, totalCustomers: 0,
+  });
+
+  useEffect(() => { fetchStats(); }, []);
+
+  async function fetchStats() {
+    try {
+      const [{ data: orders }, { data: products }, { count: customers }] = await Promise.all([
+        supabase.from("orders").select("total_amount"),
+        supabase.from("products").select("product_name"),
+        supabase.from("users").select("*", { count: "exact", head: true }),
+      ]);
+      setStats({
+        totalRevenue:   orders?.reduce((s, o) => s + Number(o.total_amount || 0), 0) || 0,
+        totalOrders:    orders?.length || 0,
+        totalProducts:  products?.length || 0,
+        totalCustomers: customers || 0,
+      });
+    } catch (e) { console.error(e); }
+  }
+
+  const getDateFilter = () => {
+    const now = new Date();
+    switch (dateRange) {
+      case "today":
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
+      case "this_week": {
+        const d = new Date(now);
+        d.setDate(d.getDate() - d.getDay());
+        return d.toISOString();
+      }
+      case "this_month":
+        return new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+      case "this_year":
+        return new Date(now.getFullYear(), 0, 1).toISOString();
+      default: return null;
+    }
+  };
+
+  const downloadCSV = (rows, filename) => {
+    if (!rows?.length) return alert("No data found for this range.");
+    const headers = Object.keys(rows[0]).join(",");
+    const body    = rows.map(r =>
+      Object.values(r).map(v =>
+        typeof v === "string" ? `"${v.replace(/"/g,'""')}"` : (v ?? "")
+      ).join(",")
+    ).join("\n");
+    const blob = new Blob([headers + "\n" + body], { type: "text/csv" });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement("a");
+    a.href = url;
+    a.download = filename + ".csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const since     = getDateFilter();
+      const typeMeta  = REPORT_TYPES.find(r => r.value === reportType);
+      const rangeMeta = DATE_RANGES.find(r => r.value === dateRange);
+      const filename  = `${typeMeta.label.replace(/ /g,"_")}_${rangeMeta.label.replace(/ /g,"_")}`;
+
+      let query;
+      if (reportType === "sales") {
+        query = supabase.from("orders").select("order_id,total_amount,created_at,status");
+        if (since) query = query.gte("created_at", since);
+      } else if (reportType === "inventory") {
+        query = supabase.from("products").select("product_name,stock_quantity,product_category");
+      } else if (reportType === "customers") {
+        query = supabase.from("users").select("id,fullname,email,role,created_at");
+        if (since) query = query.gte("created_at", since);
+      } else {
+        query = supabase.from("orders").select("order_id,customer_id,total_amount,status,created_at");
+        if (since) query = query.gte("created_at", since);
+      }
+
+      const { data, error } = await query;
+      if (error) throw error;
+      downloadCSV(data, filename);
+
+      setSuccess(true);
+      setTimeout(() => { setSuccess(false); setModalOpen(false); }, 2000);
+    } catch (e) {
+      alert("Export failed: " + e.message);
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const selectedType   = REPORT_TYPES.find(r => r.value === reportType);
+  const selectedRange  = DATE_RANGES.find(r => r.value === dateRange);
+  const selectedFormat = EXPORT_FORMATS.find(r => r.value === exportFormat);
+  const summaryText    = `${selectedType?.label} for ${selectedRange?.label.toLowerCase()} in ${selectedFormat?.label} format`;
+
+  return (
+    <div className="reports-container" onClick={() => setOpenDropdown(null)}>
+
+      {/* ── Header ──────────────────────────────────────────────────────── */}
+      <div className="reports-header">
+        <div>
+          <h2 className="reports-title">Reports & Analytics</h2>
+          <p className="reports-subtitle">Download reports by type, date range, and format</p>
+        </div>
+        <button className="btn-primary rpt-export-btn" onClick={() => setModalOpen(true)}>
+          <FileDown size={16} /> Export Report
+        </button>
+      </div>
+
+      {/* ── Stats Row ───────────────────────────────────────────────────── */}
+      <div className="reports-stat-row">
+        {[
+          { label: "Total Revenue",   val: `₱${stats.totalRevenue.toLocaleString()}`, color: "#16a34a" },
+          { label: "Total Orders",    val: stats.totalOrders,    color: "#2563eb" },
+          { label: "Products Listed", val: stats.totalProducts,  color: "#ea580c" },
+          { label: "Customers",       val: stats.totalCustomers, color: "#9333ea" },
+        ].map((s, i) => (
+          <div key={i} className="reports-stat-card">
+            <span className="reports-stat-val" style={{ color: s.color }}>{s.val}</span>
+            <span className="reports-stat-label">{s.label}</span>
+          </div>
+        ))}
+      </div>
+
+      {/* ── Quick Export Cards ───────────────────────────────────────────── */}
+      <div className="rpt-quick-grid">
+        {REPORT_TYPES.map(r => (
+          <div key={r.value} className="rpt-quick-card"
+            onClick={() => { setReportType(r.value); setModalOpen(true); }}>
+            <div className="rpt-quick-icon">
+              <ReportIcon name={r.iconName} size={15} />
+            </div>
+            <div className="rpt-quick-text">
+              <p className="rpt-quick-title">{r.label}</p>
+              <p className="rpt-quick-sub">Click to export</p>
+            </div>
+            <FileDown size={14} className="rpt-quick-arrow" />
+          </div>
+        ))}
+      </div>
+
+      {/* ── Export Modal ─────────────────────────────────────────────────── */}
+      {modalOpen && (
+        <div className="rpt-modal-overlay"
+          onClick={(e) => { if (e.target === e.currentTarget) setModalOpen(false); }}>
+          <div className="rpt-modal" onClick={e => e.stopPropagation()}>
+
+            {/* Header */}
+            <div className="rpt-modal-header">
+              <div className="rpt-modal-title">
+                <div className="rpt-title-icon"><FileDown size={18} /></div>
+                <div>
+                  <h3>Export Report</h3>
+                  <p>Generate and download reports in your preferred format</p>
+                </div>
+              </div>
+              <button className="rpt-close-btn" onClick={() => setModalOpen(false)}>
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="rpt-modal-body">
+
+              {/* Report Type */}
+              <div className="rpt-field">
+                <label className="rpt-label">Report Type</label>
+                <div className="rpt-select-wrapper"
+                  onClick={e => { e.stopPropagation(); setOpenDropdown(openDropdown === "type" ? null : "type"); }}>
+                  <div className="rpt-select-trigger">
+                    <span className="rpt-select-icon">
+                      <ReportIcon name={selectedType?.iconName} size={15} />
+                    </span>
+                    <span>{selectedType?.label}</span>
+                    <ChevronDown size={16} className={`rpt-chevron ${openDropdown === "type" ? "open" : ""}`} />
+                  </div>
+                  {openDropdown === "type" && (
+                    <div className="rpt-dropdown">
+                      {REPORT_TYPES.map(r => (
+                        <div key={r.value}
+                          className={`rpt-option ${r.value === reportType ? "selected" : ""}`}
+                          onClick={() => { setReportType(r.value); setOpenDropdown(null); }}>
+                          <span className="rpt-option-icon"><ReportIcon name={r.iconName} size={14} /></span>
+                          <span>{r.label}</span>
+                          {r.value === reportType && <CheckCircle2 size={14} className="rpt-check" />}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Date Range */}
+              <div className="rpt-field">
+                <label className="rpt-label">Date Range</label>
+                <div className="rpt-select-wrapper"
+                  onClick={e => { e.stopPropagation(); setOpenDropdown(openDropdown === "range" ? null : "range"); }}>
+                  <div className="rpt-select-trigger">
+                    <span className="rpt-select-icon"><Calendar size={15} /></span>
+                    <span>{selectedRange?.label}</span>
+                    <ChevronDown size={16} className={`rpt-chevron ${openDropdown === "range" ? "open" : ""}`} />
+                  </div>
+                  {openDropdown === "range" && (
+                    <div className="rpt-dropdown">
+                      {DATE_RANGES.map(r => (
+                        <div key={r.value}
+                          className={`rpt-option ${r.value === dateRange ? "selected" : ""}`}
+                          onClick={() => { setDateRange(r.value); setOpenDropdown(null); }}>
+                          <span>{r.label}</span>
+                          {r.value === dateRange && <CheckCircle2 size={14} className="rpt-check" />}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Export Format */}
+              <div className="rpt-field">
+                <label className="rpt-label">Export Format</label>
+                <div className="rpt-select-wrapper"
+                  onClick={e => { e.stopPropagation(); setOpenDropdown(openDropdown === "format" ? null : "format"); }}>
+                  <div className="rpt-select-trigger">
+                    <span className="rpt-select-icon">
+                      <ReportIcon name={selectedFormat?.iconName} size={14} />
+                    </span>
+                    <span>{selectedFormat?.label}</span>
+                    <ChevronDown size={16} className={`rpt-chevron ${openDropdown === "format" ? "open" : ""}`} />
+                  </div>
+                  {openDropdown === "format" && (
+                    <div className="rpt-dropdown">
+                      {EXPORT_FORMATS.map(r => (
+                        <div key={r.value}
+                          className={`rpt-option ${r.value === exportFormat ? "selected" : ""}`}
+                          onClick={() => { setExportFormat(r.value); setOpenDropdown(null); }}>
+                          <span className="rpt-option-icon"><ReportIcon name={r.iconName} size={14} /></span>
+                          <span>{r.label}</span>
+                          {r.value === exportFormat && <CheckCircle2 size={14} className="rpt-check" />}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Summary */}
+              <div className="rpt-summary">
+                <span className="rpt-summary-bold">Selected:</span>
+                <span className="rpt-summary-text">{summaryText}</span>
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="rpt-modal-footer">
+              <button className="btn-secondary" onClick={() => setModalOpen(false)}>Cancel</button>
+              <button className="btn-primary rpt-export-submit"
+                onClick={handleExport} disabled={exporting || success}>
+                {success   ? <><CheckCircle2 size={16} /> Exported!</> :
+                 exporting ? <><span className="rpt-spinner" /> Exporting...</> :
+                             <><FileDown size={16} /> Export Report</>}
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

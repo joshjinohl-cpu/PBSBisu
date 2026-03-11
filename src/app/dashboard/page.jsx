@@ -4,17 +4,17 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import "./dashboard.styles.css";
 import Overview from "./overview/page";
-import Customers from "./customers/page";
+import Customers from "./customers/page"; 
 import Inventory from "./inventory/page";
 import OrdersPage from "./orders/page";
-import SystemSettings from "./settings/page"; // ← new import
+import ReportsPage from "./reports/page";
 import { User, Bell, ShoppingCart, LogOut, Settings, X } from "lucide-react";
 
 export default function Dashboard() {
   const router = useRouter();
   const [userData, setUserData] = useState(null);
   const [activeTab, setActiveTab] = useState("Overview");
-  const [settingsOpen, setSettingsOpen] = useState(false); // ← modal state
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
@@ -53,9 +53,9 @@ export default function Dashboard() {
               <div className="logo-subtitle">BISU Candijay</div>
             </div>
             <div className="nav-links">
+              {/* ✅ Home at Catalog lang — walang Track Order */}
               <a href="/" className="nav-link">Home</a>
               <a href="/catalog" className="nav-link">Catalog</a>
-              <a href="/track-order" className="nav-link">Track Order</a>
               <a href="#" className="nav-link active">Admin Dashboard</a>
             </div>
           </div>
@@ -90,7 +90,6 @@ export default function Dashboard() {
               <p className="dashboard-subtitle">Welcome back, {userData?.name || "Administrator"}</p>
             </div>
             <div className="header-actions">
-              {/* ── System Settings button opens modal ─── */}
               <button className="btn-primary btn-settings" onClick={() => setSettingsOpen(true)}>
                 <Settings size={16} />
                 System Settings
@@ -99,7 +98,7 @@ export default function Dashboard() {
           </div>
 
           <div className="tabs-container">
-            {["Overview", "Inventory", "Orders", "Customers"].map((tabName) => (
+            {["Overview", "Inventory", "Orders", "Customers", "Reports"].map((tabName) => (
               <button
                 key={tabName}
                 className={`tab ${activeTab === tabName ? "tab-active" : ""}`}
@@ -112,15 +111,16 @@ export default function Dashboard() {
         </div>
       </header>
 
-      {/* ── Main Content Area ────────────────────────────────────────────── */}
+      {/* ── Main Content ─────────────────────────────────────────────────── */}
       <main className="dashboard-main">
         {(() => {
           switch (activeTab) {
-            case "Overview":   return <Overview />;
-            case "Customers":  return <Customers />;
-            case "Inventory":  return <Inventory />;
-            case "Orders":     return <OrdersPage />;
-            default:           return <Overview />;
+            case "Overview":  return <Overview />;
+            case "Customers": return <Customers />;
+            case "Inventory": return <Inventory />;
+            case "Orders":    return <OrdersPage />;
+            case "Reports":   return <ReportsPage />;
+            default:          return <Overview />;
           }
         })()}
       </main>

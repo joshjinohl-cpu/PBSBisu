@@ -568,3 +568,185 @@
     .om-modal-header-right { gap: 6px; }
     .om-modal-action-btn { font-size: 11px; padding: 5px 9px; }
   }
+  /* ══════════════════════════════════════════════════════
+   APPEND THESE TO YOUR orders.styles.css
+   ══════════════════════════════════════════════════════ */
+
+/* ── Header Controls (search + filter side by side) ── */
+.om-header-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ── Filter Dropdown ── */
+.om-filter-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.om-filter-icon {
+  position: absolute;
+  left: 10px;
+  color: #64748b;
+  pointer-events: none;
+}
+
+.om-filter-select {
+  padding: 9px 12px 9px 32px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  color: #374151;
+  background: white;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  min-width: 180px;
+  font-family: inherit;
+}
+
+.om-filter-select:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+/* ── Filter Pills ── */
+.om-filter-pills {
+  display: flex;
+  gap: 8px;
+  padding: 12px 24px;
+  border-bottom: 1px solid #f1f5f9;
+  flex-wrap: wrap;
+  background: #fafbfc;
+}
+
+.om-filter-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  border: 1.5px solid #e2e8f0;
+  background: white;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.om-filter-pill:hover {
+  border-color: #93c5fd;
+  color: #1e293b;
+}
+
+.om-pill-active {
+  background: #eff6ff;
+  border-color: #2563eb;
+  color: #2563eb;
+  font-weight: 600;
+}
+
+.om-pill-count {
+  background: #e2e8f0;
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 9999px;
+  min-width: 20px;
+  text-align: center;
+}
+
+.om-pill-active .om-pill-count {
+  background: #bfdbfe;
+  color: #1d4ed8;
+}
+
+/* ── Order Name column ── */
+.om-order-name {
+  max-width: 160px;
+}
+
+.om-order-name-text {
+  display: block;
+  font-size: 0.875rem;
+  color: #374151;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px;
+}
+
+/* ── Clear filter button (empty state) ── */
+.om-clear-filter {
+  margin-top: 10px;
+  padding: 7px 16px;
+  border: 1.5px solid #2563eb;
+  border-radius: 7px;
+  background: white;
+  color: #2563eb;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.om-clear-filter:hover {
+  background: #eff6ff;
+}
+
+/* ── Dark mode support ── */
+.dashboard-dark .om-filter-select {
+  background: #0f172a !important;
+  border-color: #334155 !important;
+  color: #e2e8f0 !important;
+}
+
+.dashboard-dark .om-filter-pills {
+  background: #0f172a !important;
+  border-color: #334155 !important;
+}
+
+.dashboard-dark .om-filter-pill {
+  background: #1e293b !important;
+  border-color: #334155 !important;
+  color: #94a3b8 !important;
+}
+
+.dashboard-dark .om-pill-active {
+  background: rgba(37, 99, 235, 0.15) !important;
+  border-color: #2563eb !important;
+  color: #93c5fd !important;
+}
+
+.dashboard-dark .om-order-name-text {
+  color: #e2e8f0 !important;
+}
+
+/* ── Responsive ── */
+@media (max-width: 768px) {
+  .om-header-controls {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .om-filter-select {
+    width: 100%;
+  }
+
+  .om-filter-pills {
+    padding: 10px 16px;
+    gap: 6px;
+  }
+
+  .om-filter-pill {
+    font-size: 0.75rem;
+    padding: 5px 10px;
+  }
+}

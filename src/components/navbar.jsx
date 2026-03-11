@@ -20,6 +20,7 @@ const Navbar = ({ cartCount = 0, onCartClick }) => {
   const [isLoading, setIsLoading] = useState(true);
   const [displayName, setDisplayName] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
+  const [isStaff, setIsStaff] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const pathname = usePathname();
 
@@ -38,8 +39,12 @@ const Navbar = ({ cartCount = 0, onCartClick }) => {
         setIsLoggedIn(true);
         setDisplayName(userData.name || "User");
 
-        if (userData.role === "admin" || userData.name === "pakman") {
+        const role = (userData.role || "").toLowerCase();
+        if (role === "admin" || userData.name === "pakman") {
           setIsAdmin(true);
+        }
+        if (role === "staff") {
+          setIsStaff(true);
         }
       } catch (e) {
         console.error("Error parsing user data", e);
@@ -75,6 +80,9 @@ const Navbar = ({ cartCount = 0, onCartClick }) => {
     setCartToast(false);
     onCartClick?.();
   };
+
+  // ✅ admin at staff ay hindi nagpapakita ng Track Order / My Orders
+  const isAdminOrStaff = isAdmin || isStaff;
 
   return (
     <>
@@ -115,18 +123,39 @@ const Navbar = ({ cartCount = 0, onCartClick }) => {
             >
               Catalog
             </Link>
-            {!isLoading && (
+
+            {/* ✅ Track Order / My Orders — student, external, faculty lang */}
+            {!isLoading && !isAdminOrStaff && (
               <>
                 {isLoggedIn ? (
-                  <Link
-                    href="/dashboard/orders"
-                    className={`nav-link ${
-                      pathname === "/dashboard/orders" ? "active" : ""
+                  /* ✅ My Orders: Pinindot ng user na naka-login */
+                  <button
+                    onClick={() => {
+                      if (pathname !== "/track-order") {
+                        // Kung wala sa track-order page, pumunta doon na may query param
+                        window.location.href = "/track-order?view=orders";
+                      } else {
+                        // Kung nandoon na, tawagin ang prop function para buksan ang modal
+                        onMyOrdersClick?.();
+                      }
+                    }}
+                    className={`nav-link-btn ${
+                      pathname === "/track-order" ? "active" : ""
                     }`}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      cursor: "pointer",
+                      font: "inherit",
+                      padding: "0",
+                      display: "flex",
+                      alignItems: "center",
+                    }}
                   >
                     My Orders
-                  </Link>
+                  </button>
                 ) : (
+                  /* ✅ Track Order: Pinindot ng hindi naka-login */
                   <Link
                     href="/track-order"
                     className={`nav-link ${
@@ -138,6 +167,7 @@ const Navbar = ({ cartCount = 0, onCartClick }) => {
                 )}
               </>
             )}
+
             {isAdmin && !pathname.includes("/dashboard") && (
               <Link href="/dashboard" className="nav-link admin-link">
                 Back to Admin Dashboard
@@ -167,7 +197,7 @@ const Navbar = ({ cartCount = 0, onCartClick }) => {
               </Link>
             )}
 
-            {/* ── System Settings Button ── */}
+            {/* System Settings Button */}
             <button
               className="btn-settings-nav"
               onClick={() => setSettingsOpen(true)}
@@ -217,18 +247,26 @@ const Navbar = ({ cartCount = 0, onCartClick }) => {
         >
           Catalog
         </Link>
-        <Link
-          href="/track-order"
-          className={`nav-link ${pathname === "/track-order" ? "active" : ""}`}
-        >
-          Track Order
-        </Link>
+
+        {/* ✅ Track Order sa mobile — student, external, faculty lang */}
+        {!isAdminOrStaff && (
+          <Link
+            href="/track-order"
+            className={`nav-link ${
+              pathname === "/track-order" ? "active" : ""
+            }`}
+          >
+            {isLoggedIn ? "My Orders" : "Track Order"}
+          </Link>
+        )}
+
         {isAdmin && !pathname.includes("/dashboard") && (
           <Link href="/dashboard" className="nav-link admin-link">
             Back to Admin Dashboard
           </Link>
         )}
-        {/* Settings in mobile drawer too */}
+
+        {/* Settings in mobile drawer */}
         <button
           className="nav-link drawer-settings-btn"
           onClick={() => {
