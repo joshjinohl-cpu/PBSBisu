@@ -138,10 +138,49 @@ export default function OrdersPage() {
         }
       }
 
-      // Step 3: Merge customer name into each order
+      // Step 3: Fetch order details with product names for all orders
+      const orderIds = (ordersData || []).map(o => o.order_id);
+      let orderNamesMap = {};
+      if (orderIds.length > 0) {
+        // Fetch order details (order_id + product_id)
+        const { data: detailsData } = await supabase
+          .from('orders_details')
+          .select('order_id, product_id')
+          .in('order_id', orderIds);
+
+        if (detailsData && detailsData.length > 0) {
+          // Get unique product IDs
+          const productIds = [...new Set(detailsData.map(d => d.product_id).filter(Boolean))];
+
+          // Fetch product names
+          let productsMap = {};
+          if (productIds.length > 0) {
+            const { data: productsData } = await supabase
+              .from('products')
+              .select('product_id, product_name')
+              .in('product_id', productIds);
+
+            if (productsData) {
+              productsMap = Object.fromEntries(productsData.map(p => [p.product_id, p.product_name]));
+            }
+          }
+
+          // Group product names by order_id
+          detailsData.forEach(d => {
+            const name = productsMap[d.product_id];
+            if (!name) return;
+            if (!orderNamesMap[d.order_id]) orderNamesMap[d.order_id] = [];
+            orderNamesMap[d.order_id].push(name);
+          });
+        }
+      }
+
       setOrders((ordersData || []).map(o => ({
         ...o,
-        customer: usersMap[o.customer_id] || "Guest Customer"
+        customer: usersMap[o.customer_id] || "Guest Customer",
+        order_name: orderNamesMap[o.order_id]
+          ? orderNamesMap[o.order_id].join(', ')
+          : ''
       })));
 
     } catch (err) {
@@ -152,14 +191,13 @@ export default function OrdersPage() {
     }
   };
 
-  // ─── View ─────────────────────────────────────────────────────────────────
   const openView = async (order) => {
     setSelectedOrder(order);
     setIsViewOpen(true);
     setItemsLoading(true);
     try {
       const { data } = await supabase
-        .from("order_details")
+        .from("orders_details")
         .select("*, products(product_name, image_url, price)")
         .eq("order_id", order.order_id);
       setOrderItems(data || []);
@@ -206,7 +244,7 @@ export default function OrdersPage() {
       if (isAdmin) {
         // Delete child records first, then the order
         await supabase
-          .from('order_details')
+          .from('orders_details')
           .delete()
           .eq('order_id', cancelOrder.order_id);
 
@@ -396,7 +434,7 @@ export default function OrdersPage() {
                 <tr>
                   <th>ORDER ID</th>
                   <th>CUSTOMER</th>
-                  {isAdmin && <th>ORDER NAME</th>}
+                  <th>ORDER NAME</th>
                   <th>PAYMENT</th>
                   <th>REFERENCE NO.</th>
                   <th>TOTAL</th>
@@ -418,16 +456,14 @@ export default function OrdersPage() {
                           : "N/A"}
                       </div>
                     </td>
-                    {/* ORDER NAME column — admin only */}
-                    {isAdmin && (
-                      <td data-label="Order Name">
-                        <div className="om-order-name">
-                          {order.notes
-                            ? <span className="om-order-name-text">{order.notes}</span>
-                            : <span className="om-dash">—</span>}
-                        </div>
-                      </td>
-                    )}
+                    {/* ORDER NAME column */}
+                    <td data-label="Order Name">
+                      <div className="om-order-name">
+                        {order.order_name
+                          ? <span className="om-order-name-text">{order.order_name}</span>
+                          : <span className="om-dash">—</span>}
+                      </div>
+                    </td>
                     <td data-label="Payment">
                       <span className={`om-method ${order.payment_method === 'GCASH' ? 'gcash' : 'cod'}`}>
                         {order.payment_method || 'COD'}

@@ -93,6 +93,8 @@ export default function CheckoutPage() {
         .insert(orderItems);
       if (detailsErr) throw detailsErr;
 
+
+      localStorage.setItem("lastOrderItems", JSON.stringify(cart));
       localStorage.removeItem("pendingOrder");
       router.push("/checkout/success");
     } catch (err) {
