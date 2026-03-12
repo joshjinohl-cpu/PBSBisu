@@ -8,7 +8,8 @@ import Customers from "./customers/page";
 import Inventory from "./inventory/page";
 import OrdersPage from "./orders/page";
 import ReportsPage from "./reports/page";
-import { User, Bell, ShoppingCart, LogOut, Settings, X } from "lucide-react";
+import SystemSettings from "./settings/page";
+import { User, Bell, ShoppingCart, LogOut, Settings, X } from "lucide-react"; 
 
 export default function Dashboard() {
   const router = useRouter();
