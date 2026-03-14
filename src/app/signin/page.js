@@ -61,13 +61,8 @@ export default function SignIn() {
 
       router.refresh();
 
-      const role = (data.role || "").toLowerCase();
-
-      if (role === "admin" || role === "staff") {
-        router.push("/dashboard");
-      } else {
-        router.push("/catalog");      // student, external, faculty → catalog
-      }
+      // Redirect all users to dashboard Home tab
+      router.push("/dashboard?tab=Home");
 
     } catch (err) {
       setError("Connection Error. Please try again.");

@@ -203,15 +203,15 @@ export default function CheckoutPage() {
         .from("orders")
         .insert([{
           total_amount: calculateTotal(),
-          status: "Pending",
+          status: "pending",
           payment_method: paymentMethod,
           reference_number: paymentMethod === "GCASH" ? referenceNumber : null,
           customer_id: userId ? Number(userId) : null,
           delivery_address: deliveryAddress,
           contact_number: contactNumber,
-          payment_status: paymentMethod === "GCASH" ? "Checking" : "Pending",
-          delivery_status: "Pending",
-          order_status: "Pending"
+          payment_status: paymentMethod === "GCASH" ? "checking" : "pending",
+          delivery_status: "pending",
+          order_status: "pending"
         }])
         .select()
         .single();

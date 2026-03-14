@@ -40,7 +40,7 @@ export default function Home() {
     return () => clearTimeout(timer);
   }, []);
 
-  // 2. State Sync: Function para mag-update ang Home state mula sa Sidebar
+  // 2. State Sync: Function to update Home state from Sidebar
   const handleUpdateCart = (newCart) => {
     setCart(newCart);
   };
@@ -96,7 +96,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Latest Updates mula sa Supabase */}
+      {/* Latest Updates from Supabase */}
       <AnnouncementsBanner />
 
       {/* Why Use Our Online Services? */}

@@ -63,9 +63,10 @@
   .ann-grid {
     grid-template-columns: 1fr;
   }
-  
+
   .ann-right-col {
-    order: -1; /* Show status first on tablet/mobile */
+    order: -1;
+    /* Show status first on tablet/mobile */
   }
 }
 
@@ -522,8 +523,15 @@
   border-color: #dbeafe;
 }
 
-.ann-edit-btn:hover {
+.ann-edit-btn:hover,
+.ann-edit-btn.active {
   background: #dbeafe;
+}
+
+.ann-edit-btn.active {
+  color: #1d4ed8;
+  font-weight: 700;
+  border-color: #bfdbfe;
 }
 
 .ann-delete-btn {
@@ -642,13 +650,25 @@
 }
 
 .ann-history-item {
-  padding-bottom: 20px;
-  border-bottom: 1px solid #f1f5f9;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+  margin-bottom: 8px;
+}
+
+.ann-history-item:hover {
+  background: #f8fafc;
+}
+
+.ann-history-item.editing {
+  background: #eff6ff;
+  border-color: #3b82f6;
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.08);
 }
 
 .ann-history-item:last-child {
-  border-bottom: none;
-  padding-bottom: 0;
+  margin-bottom: 0;
 }
 
 .ann-history-list::-webkit-scrollbar {
@@ -701,11 +721,11 @@
   .ann-page {
     padding: 10px;
   }
-  
+
   .ann-actions {
     flex-direction: column;
   }
-  
+
   .ann-btn {
     width: 100%;
     justify-content: center;
@@ -714,7 +734,7 @@
   .ann-status-actions {
     flex-direction: column;
   }
-  
+
   .ann-toast {
     right: 12px;
     left: 12px;

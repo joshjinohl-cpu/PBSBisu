@@ -47,7 +47,7 @@ export default function Sidebar({ isOpen, onClose, cart, onUpdateCart = () => {}
 
   return (
     <>
-      {/* ✅ INILIPAT ANG OVERLAY BAGO ANG SIDEBAR */}
+      {/* MOVED OVERLAY BEFORE SIDEBAR */}
       {isOpen && <div className="cart-overlay" onClick={onClose}></div>}
 
       <div className={`cart-sidebar ${isOpen ? 'open' : ''}`}>

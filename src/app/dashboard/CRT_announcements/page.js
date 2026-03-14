@@ -102,14 +102,41 @@ export default function PostAnnouncement() {
     setTitle(ann.title || "");
     setMessage(ann.message || "");
     setSelectedProduct(ann.product_id || "");
-    setHarvestDate(ann.available_date ? ann.available_date.split('T')[0] : "");
+
+    // Format Available Date (YYYY-MM-DD)
+    if (ann.available_date) {
+      setHarvestDate(new Date(ann.available_date).toISOString().split('T')[0]);
+    } else {
+      setHarvestDate("");
+    }
+
     setKilos(ann.estimated_stock || "");
     setMaxReservationLimit(ann.max_reservation_limit || "");
-    setPreorderDeadline(ann.preorder_deadline ? ann.preorder_deadline.split('.')[0] : "");
+
+    // Format Pre-order Deadline (YYYY-MM-DDTHH:mm)
+    if (ann.preorder_deadline) {
+      const d = new Date(ann.preorder_deadline);
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      const hours = String(d.getHours()).padStart(2, '0');
+      const mins = String(d.getMinutes()).padStart(2, '0');
+      setPreorderDeadline(`${year}-${month}-${day}T${hours}:${mins}`);
+    } else {
+      setPreorderDeadline("");
+    }
+
     setIsReservationEnabled(ann.is_reservation_enabled || false);
-    setCurrentEditingId(ann.announcement_id || ann.id);
+    setCurrentEditingId(ann.announcement_id);
     setIsEditing(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    // Scroll to the compose card
+    const composeCard = document.querySelector('.compose-card');
+    if (composeCard) {
+      composeCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const handleRemove = async (id) => {
@@ -281,7 +308,10 @@ export default function PostAnnouncement() {
             <div className="ann-card-body ann-history-list">
               {announcements.length > 0 ? (
                 announcements.map((ann) => (
-                  <div key={ann.announcement_id} className="ann-history-item">
+                  <div 
+                    key={ann.announcement_id} 
+                    className={`ann-history-item ${currentEditingId === ann.announcement_id ? 'editing' : ''}`}
+                  >
                     <div className="ann-status-top">
                       <div className="ann-status-badge live small"><span className="ann-live-dot" /> Live</div>
                       <span className="ann-date-small">{new Date(ann.created_at).toLocaleDateString()}</span>
@@ -291,8 +321,11 @@ export default function PostAnnouncement() {
                       <p className="ann-current-msg">{ann.message}</p>
                     </div>
                     <div className="ann-status-actions">
-                      <button className="ann-status-btn ann-edit-btn" onClick={() => handleEditStart(ann)}>
-                        <Type size={12} /> Edit
+                      <button 
+                        className={`ann-status-btn ann-edit-btn ${currentEditingId === ann.announcement_id ? 'active' : ''}`} 
+                        onClick={() => handleEditStart(ann)}
+                      >
+                        <Type size={12} /> {currentEditingId === ann.announcement_id ? "Currently Editing" : "Edit"}
                       </button>
                       <button className="ann-status-btn ann-delete-btn" onClick={() => handleRemove(ann.announcement_id)} disabled={removing}>
                         {removing ? <span className="ann-spinner ann-spinner-red" /> : <Clock size={12} />}

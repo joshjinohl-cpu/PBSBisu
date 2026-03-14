@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
-import { Search, Plus, Minus, Send, X, Info } from "lucide-react"; // Dagdag icons
+import { Search, Plus, Minus, Send, X, Info } from "lucide-react"; // Added icons
 import "./catalog.styles.css";
 import Navbar from "@/components/navbar";
 import Sidebar from "@/components/sidebar";
@@ -20,7 +20,7 @@ export default function Catalog() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  // --- NEW: Inquiry States ---
+  // --- Inquiry States ---
   const [isInquiryOpen, setIsInquiryOpen] = useState(false);
   const [selectedService, setSelectedService] = useState(null);
   const [inquiryMsg, setInquiryMsg] = useState("");
@@ -41,7 +41,7 @@ export default function Catalog() {
     fetchData();
   }, []);
 
-  // --- NEW: Handle Inquiry Submission ---
+  // --- Handle Inquiry Submission ---
   const handleInquirySubmit = async (e) => {
     e.preventDefault();
     const userStr = localStorage.getItem("user");
@@ -168,7 +168,7 @@ export default function Catalog() {
                       onClick={() => {
                         const userStr = localStorage.getItem("user");
                         if (!userStr) {
-                          alert("Paki-login muna bago mag-inquire. Salamat!");
+                          alert("Please login first before inquiring. Thank you!");
                           router.push("/signin"); 
                           return;
                         }
@@ -186,7 +186,7 @@ export default function Catalog() {
         </section>
       </main>
 
-      {/* --- NEW: Inquiry Modal UI --- */}
+      {/* --- Inquiry Modal UI --- */}
       {isInquiryOpen && selectedService && (
         <div className="modal-overlay" onClick={() => setIsInquiryOpen(false)}>
           <div className="inquiry-modal" onClick={(e) => e.stopPropagation()}>

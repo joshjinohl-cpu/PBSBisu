@@ -73,7 +73,7 @@ export default function SignUp() {
       }));
 
       setTimeout(() => {
-        router.push("/catalog"); // lahat ng bagong account → catalog
+        router.push("/dashboard?tab=Home"); // redirect all new accounts to dashboard home
       }, 1500);
 
     } catch (err) {
@@ -167,7 +167,7 @@ export default function SignUp() {
                 </div>
               </div>
 
-              {/* ✅ Faculty option, walang Staff */}
+              {/* Faculty option, no Staff */}
               <div className="form-group">
                 <label htmlFor="userType">Account Type</label>
                 <select

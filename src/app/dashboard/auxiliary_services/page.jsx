@@ -226,42 +226,20 @@ export default function AuxiliaryServices() {
 
       {/* Header section */}
       <div className="table-header-container">
-        <div>
-          <h2 className="text-xl font-bold text-gray-800">Auxiliary Services</h2>
-          <p className="text-sm text-gray-500">Manage printing, binding, and other services</p>
+        <div className="header-title-section">
+          <h2 className="header-main-title">Auxiliary Services</h2>
+          <p className="header-sub-desc">Manage printing, binding, and other campus services</p>
         </div>
-        <div className="tab-switcher" style={{ display: 'flex', background: '#f1f5f9', padding: '4px', borderRadius: '10px' }}>
+        <div className="modern-tab-switcher">
           <button 
-            className={`tab-btn ${activeTab === "services" ? "active" : ""}`}
+            className={`modern-tab-btn ${activeTab === "services" ? "active" : ""}`}
             onClick={() => setActiveTab("services")}
-            style={{ 
-              padding: '8px 16px', 
-              borderRadius: '8px', 
-              border: 'none', 
-              cursor: 'pointer',
-              fontSize: '14px',
-              fontWeight: '600',
-              background: activeTab === "services" ? 'white' : 'transparent',
-              color: activeTab === "services" ? '#2563eb' : '#64748b',
-              boxShadow: activeTab === "services" ? '0 2px 4px rgba(0,0,0,0.05)' : 'none'
-            }}
           >
             Manage Services
           </button>
           <button 
-            className={`tab-btn ${activeTab === "inquiries" ? "active" : ""}`}
+            className={`modern-tab-btn ${activeTab === "inquiries" ? "active" : ""}`}
             onClick={() => setActiveTab("inquiries")}
-            style={{ 
-              padding: '8px 16px', 
-              borderRadius: '8px', 
-              border: 'none', 
-              cursor: 'pointer',
-              fontSize: '14px',
-              fontWeight: '600',
-              background: activeTab === "inquiries" ? 'white' : 'transparent',
-              color: activeTab === "inquiries" ? '#2563eb' : '#64748b',
-              boxShadow: activeTab === "inquiries" ? '0 2px 4px rgba(0,0,0,0.05)' : 'none'
-            }}
           >
             Customer Inquiries
           </button>
@@ -328,22 +306,22 @@ export default function AuxiliaryServices() {
         )
       ) : (
         /* Inquiries Tab View */
-        <div className="inquiries-container" style={{ background: 'white', borderRadius: '16px', border: '1px solid #e2e8f0', overflow: 'hidden' }}>
+        <div className="modern-table-card">
           {inquiryLoading ? (
-            <div style={{ padding: '60px', textAlign: 'center' }}>
-              <div className="om-spinner" style={{ margin: '0 auto 16px' }} />
+            <div className="loading-container">
+              <div className="om-spinner" />
               <p>Loading inquiries...</p>
             </div>
           ) : (
-            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+            <table className="modern-table">
               <thead>
-                <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
-                  <th style={{ padding: '16px', fontSize: '12px', fontWeight: '600', color: '#64748b', textTransform: 'uppercase' }}>Customer</th>
-                  <th style={{ padding: '16px', fontSize: '12px', fontWeight: '600', color: '#64748b', textTransform: 'uppercase' }}>Service</th>
-                  <th style={{ padding: '16px', fontSize: '12px', fontWeight: '600', color: '#64748b', textTransform: 'uppercase' }}>Message</th>
-                  <th style={{ padding: '16px', fontSize: '12px', fontWeight: '600', color: '#64748b', textTransform: 'uppercase' }}>Date</th>
-                  <th style={{ padding: '16px', fontSize: '12px', fontWeight: '600', color: '#64748b', textTransform: 'uppercase' }}>Status</th>
-                  <th style={{ padding: '16px', fontSize: '12px', fontWeight: '600', color: '#64748b', textTransform: 'uppercase' }}>Action</th>
+                <tr>
+                  <th>Customer</th>
+                  <th>Service</th>
+                  <th>Message</th>
+                  <th>Date</th>
+                  <th>Status</th>
+                  <th>Action</th>
                 </tr>
               </thead>
               <tbody>
@@ -368,16 +346,8 @@ export default function AuxiliaryServices() {
                       <td style={{ padding: '16px', fontSize: '13px', color: '#64748b' }}>
                         {new Date(inq.created_at).toLocaleDateString()}
                       </td>
-                      <td style={{ padding: '16px' }}>
-                        <span style={{ 
-                          padding: '4px 10px', 
-                          borderRadius: '20px', 
-                          fontSize: '11px', 
-                          fontWeight: '700',
-                          textTransform: 'uppercase',
-                          background: inq.status === 'pending' ? '#fef3c7' : inq.status === 'processing' ? '#dbeafe' : '#dcfce7',
-                          color: inq.status === 'pending' ? '#92400e' : inq.status === 'processing' ? '#1e40af' : '#166534'
-                        }}>
+                      <td className="status-cell">
+                        <span className={`status-badge st-${inq.status}`}>
                           {inq.status}
                         </span>
                       </td>

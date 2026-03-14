@@ -4,7 +4,7 @@ import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation"; 
 import "./dashboard.styles.css";
 
-// Mga Tab Components
+// Tab Components
 import Overview from "./overview/page";
 import Customers from "./customers/page";
 import Inventory from "./inventory/page";
@@ -68,7 +68,7 @@ function Dashboard() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [userData, setUserData] = useState(null);
-  const [activeTab, setActiveTab] = useState("Overview");
+  const [activeTab, setActiveTab] = useState("Home");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -84,6 +84,8 @@ function Dashboard() {
     }
   }, [searchParams]);
 
+  const [newCustomerCount, setNewCustomerCount] = useState(0);
+
   useEffect(() => {
     const token = localStorage.getItem("token");
     const storedUser = localStorage.getItem("user");
@@ -97,14 +99,35 @@ function Dashboard() {
       try { 
         const user = JSON.parse(storedUser);
         setUserData(user); 
-        // Set default tab for staff if no query param is present
-        if (user.role === "staff" && !searchParams.get("tab")) {
+        // Set default tab if no query param is present
+        if (!searchParams.get("tab")) {
           setActiveTab("Home");
+        }
+
+        // Fetch new customer count for admin/staff
+        if (user.role === "admin" || user.role === "staff") {
+          fetchNewCustomerCount();
         }
       } 
       catch (e) { setUserData({ name: "Admin" }); }
     }
   }, [router]);
+
+  const fetchNewCustomerCount = async () => {
+    try {
+      // Logic: Count users who are not yet 'active' (e.g. status is null or pending)
+      // or simply count all users to show 'registered' but typically badges show things needing attention.
+      // Let's count users who were created in the last 24 hours OR status is not active.
+      // For now, let's count status != 'active' to be safe.
+      const { count, error } = await supabase
+        .from('users')
+        .select('*', { count: 'exact', head: true })
+        .not('status', 'eq', 'active')
+        .neq('role', 'admin');
+
+      if (!error) setNewCustomerCount(count || 0);
+    } catch (e) {}
+  };
   
   // Sync cart with localStorage
   useEffect(() => {
@@ -195,7 +218,14 @@ function Dashboard() {
               }}
             >
               <span className="db-nav-icon"><Icon size={19} /></span>
-              {!sidebarCollapsed && <span className="db-nav-text">{label}</span>}
+              {!sidebarCollapsed && (
+                <>
+                  <span className="db-nav-text">{label}</span>
+                  {key === "Customers" && newCustomerCount > 0 && (
+                    <span className="db-sidebar-badge db-badge-new">{newCustomerCount}</span>
+                  )}
+                </>
+              )}
             </button>
           ))}
           

@@ -86,7 +86,7 @@ export default function AnnouncementsBanner() {
 
     const userStr = localStorage.getItem("user");
     if (!userStr) {
-      alert("Mangyaring mag-sign in muna para makapag-reserve.");
+      alert("Please sign in first to make a reservation.");
       setSubmitting(false);
       return;
     }
@@ -113,7 +113,7 @@ export default function AnnouncementsBanner() {
         throw new Error(result.error || "Failed to submit reservation.");
       }
 
-      alert("Reservation submitted! Hintayin ang approval sa iyong dashboard.");
+      alert("Reservation submitted! Wait for approval in your dashboard.");
       setShowModal(false);
       setQty(1);
       fetchAnnouncements(); // Refresh counts
@@ -130,7 +130,7 @@ export default function AnnouncementsBanner() {
   return (
     <section className="ann-section">
       <div className="ann-container">
-        {/* Header katulad ng nasa screenshot mo */}
+        {/* Header similar to your screenshot */}
         <div className="ann-header">
           <div className="ann-header-left">
             <div className="ann-header-icon-wrap"><Bell size={20} /></div>
@@ -237,7 +237,7 @@ export default function AnnouncementsBanner() {
               </div>
               
               <div className="res-field">
-                <label>Ilang kilo ang iyong kukunin?</label>
+                <label>How many kilos will you take?</label>
                 <input 
                   type="number" 
                   min="1" 
