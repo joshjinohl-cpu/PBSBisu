@@ -3,11 +3,11 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import {
-  Store, Lock, Bell,Shield,
+  Store, Lock, Bell, Shield,
   Save, Eye, EyeOff, CheckCircle, AlertCircle,
   FileText, RefreshCw, Mail,
   Phone, MapPin, Globe, Palette,
-  X, Loader2, ChevronRight
+  X, Loader2, ChevronRight, User
 } from "lucide-react";
 import "./settings.styles.css";
 
@@ -86,6 +86,99 @@ export default function SystemSettings() {
   const [activeSection, setActiveSection] = useState("store");
   const [saving, setSaving] = useState(false);
 
+  // ── Detect role ──────────────────────────────────────────────────────────
+  const [currentUser, setCurrentUser] = useState(null);
+  const [isCustomer, setIsCustomer] = useState(false);
+
+  useEffect(() => {
+    const userStr = localStorage.getItem("user");
+    if (userStr) {
+      try {
+        const u = JSON.parse(userStr);
+        setCurrentUser(u);
+        const role = (u.role || "").toLowerCase();
+        const customerRoles = ["student", "faculty", "external"];
+        if (customerRoles.includes(role)) {
+          setIsCustomer(true);
+          setActiveSection("profile"); // customers land on profile first
+        }
+      } catch {}
+    }
+  }, []);
+
+  // ── Profile (customer) ────────────────────────────────────────────────────
+  const [profile, setProfile] = useState({
+    contact_number: "",
+    address: "",
+  });
+  const [profileLoading, setProfileLoading] = useState(false);
+
+  useEffect(() => {
+    if (currentUser) loadProfile();
+  }, [currentUser]);
+
+  async function loadProfile() {
+    if (!currentUser) return;
+    const userId = currentUser.user_id || currentUser.id;
+    if (!userId) return;
+    setProfileLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from("users")
+        .select("contact_number, address")
+        .eq("user_id", userId)
+        .single();
+      if (!error && data) {
+        setProfile({
+          contact_number: data.contact_number || "",
+          address: data.address || "",
+        });
+      }
+    } catch {}
+    setProfileLoading(false);
+  }
+
+  async function saveProfile() {
+    const userId = currentUser?.user_id || currentUser?.id;
+    if (!userId) { show("User not found. Please log in again.", "error"); return; }
+
+    if (!profile.contact_number.trim()) {
+      show("Please enter your contact number.", "error"); return;
+    }
+    if (!profile.address.trim()) {
+      show("Please enter your complete address.", "error"); return;
+    }
+
+    setSaving(true);
+    try {
+      const { error } = await supabase
+        .from("users")
+        .update({
+          contact_number: profile.contact_number.trim(),
+          address: profile.address.trim(),
+        })
+        .eq("user_id", userId);
+
+      if (error) throw error;
+
+      // Update localStorage so checkout can read it immediately
+      const updatedUser = {
+        ...currentUser,
+        contact_number: profile.contact_number.trim(),
+        address: profile.address.trim(),
+      };
+      localStorage.setItem("user", JSON.stringify(updatedUser));
+      setCurrentUser(updatedUser);
+
+      show("Profile updated successfully!", "success");
+    } catch (err) {
+      show("Error saving profile: " + err.message, "error");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  // ── Store Info ────────────────────────────────────────────────────────────
   const [store, setStore] = useState({
     store_name: "PBS BISU Candijay",
     tagline: "Production and Business Services",
@@ -100,18 +193,12 @@ export default function SystemSettings() {
   const [pwStrength, setPwStrength] = useState(0);
 
   const [notifs, setNotifs] = useState({
-    new_order: true,
-    low_stock: true,
-    new_customer: false,
-    daily_report: true,
-    system_alerts: true,
-    email_notifs: false,
+    new_order: true, low_stock: true, new_customer: false,
+    daily_report: true, system_alerts: true, email_notifs: false,
   });
 
   const [appearance, setAppearance] = useState({
-    theme: "light",
-    accent_color: "#2563eb",
-    compact_mode: false,
+    theme: "light", accent_color: "#2563eb", compact_mode: false,
   });
 
   useEffect(() => { loadSettings(); }, []);
@@ -120,13 +207,8 @@ export default function SystemSettings() {
   async function loadSettings() {
     try {
       const { data, error } = await supabase
-        .from("settings")
-        .select("*")
-        .eq("id", 1)
-        .single();
-
+        .from("settings").select("*").eq("id", 1).single();
       if (error || !data) return;
-
       if (data.store_info)    setStore(prev => ({ ...prev, ...data.store_info }));
       if (data.notifications) setNotifs(prev => ({ ...prev, ...data.notifications }));
       if (data.appearance) {
@@ -145,7 +227,6 @@ export default function SystemSettings() {
       const { error } = await supabase
         .from("settings")
         .upsert({ id: 1, [section]: payload, updated_at: new Date().toISOString() });
-
       if (error) throw error;
       if (section === "appearance") applyAppearance(payload);
       show(`${sectionLabel(section)} saved!`, "success");
@@ -157,12 +238,7 @@ export default function SystemSettings() {
   }
 
   function sectionLabel(key) {
-    const map = {
-      store_info: "Store Info",
-      notifications: "Notifications",
-      appearance: "Appearance",
-    };
-    return map[key] || "Settings";
+    return { store_info: "Store Info", notifications: "Notifications", appearance: "Appearance" }[key] || "Settings";
   }
 
   function checkStrength(val) {
@@ -176,7 +252,6 @@ export default function SystemSettings() {
 
   async function handleChangePassword(e) {
     e.preventDefault();
-
     if (!passwords.current) { show("Please enter your current password.", "error"); return; }
     if (passwords.newPass !== passwords.confirm) { show("New passwords do not match.", "error"); return; }
     if (passwords.newPass.length < 8) { show("Password must be at least 8 characters.", "error"); return; }
@@ -184,11 +259,9 @@ export default function SystemSettings() {
     setSaving(true);
     try {
       const { data: sessionData } = await supabase.auth.getSession();
-
       if (sessionData?.session) {
         const { error: signInError } = await supabase.auth.signInWithPassword({
-          email: sessionData.session.user.email,
-          password: passwords.current,
+          email: sessionData.session.user.email, password: passwords.current,
         });
         if (signInError) { show("Current password is incorrect.", "error"); setSaving(false); return; }
         const { error } = await supabase.auth.updateUser({ password: passwords.newPass });
@@ -197,24 +270,14 @@ export default function SystemSettings() {
         const storedUser = JSON.parse(localStorage.getItem("user") || "{}");
         const userEmail = storedUser?.email;
         if (!userEmail) { show("Could not find user info. Please log in again.", "error"); setSaving(false); return; }
-
         const { data: userRow, error: fetchErr } = await supabase
-          .from("users")
-          .select("user_id, password")
-          .eq("email", userEmail)
-          .single();
-
+          .from("users").select("user_id, password").eq("email", userEmail).single();
         if (fetchErr || !userRow) { show("User not found.", "error"); setSaving(false); return; }
         if (userRow.password !== passwords.current) { show("Current password is incorrect.", "error"); setSaving(false); return; }
-
         const { error: updateErr } = await supabase
-          .from("users")
-          .update({ password: passwords.newPass })
-          .eq("user_id", userRow.user_id);
-
+          .from("users").update({ password: passwords.newPass }).eq("user_id", userRow.user_id);
         if (updateErr) throw updateErr;
       }
-
       setPasswords({ current: "", newPass: "", confirm: "" });
       setPwStrength(0);
       show("Password updated successfully!", "success");
@@ -225,8 +288,8 @@ export default function SystemSettings() {
     }
   }
 
-  // ── Nav — Backup & Export removed ─────────────────────────────────────────
-  const navItems = [
+  // ── Nav — customers only see Profile + Password ───────────────────────────
+  const adminNavItems = [
     { key: "store",      icon: <Store size={17} />,   label: "Store Info" },
     { key: "password",   icon: <Lock size={17} />,    label: "Change Password" },
     { key: "notifs",     icon: <Bell size={17} />,    label: "Notifications" },
@@ -234,6 +297,15 @@ export default function SystemSettings() {
     { key: "system",     icon: <Shield size={17} />,  label: "System Info" },
   ];
 
+  const customerNavItems = [
+    { key: "profile",    icon: <User size={17} />,    label: "My Profile" },
+    { key: "password",   icon: <Lock size={17} />,    label: "Change Password" },
+    { key: "notifs",     icon: <Bell size={17} />,    label: "Notifications" },
+    { key: "appearance", icon: <Palette size={17} />, label: "Appearance" },
+    { key: "system",     icon: <Shield size={17} />,  label: "System Info" },
+  ];
+
+  const navItems = isCustomer ? customerNavItems : adminNavItems;
   const strengthLabels = ["", "Weak", "Fair", "Good", "Strong"];
   const strengthColors = ["", "#ef4444", "#f59e0b", "#3b82f6", "#10b981"];
 
@@ -260,7 +332,95 @@ export default function SystemSettings() {
       {/* ── Main Panel ── */}
       <div className="ss-main">
 
-        {/* STORE INFO */}
+        {/* MY PROFILE (customers only) */}
+        {activeSection === "profile" && (
+          <Section
+            icon={<User size={20} />}
+            title="My Profile"
+            description="Keep your contact number and address updated so we can reach you and deliver your orders correctly."
+          >
+            {profileLoading ? (
+              <div className="ss-profile-loading">
+                <Loader2 size={20} className="ss-spin" />
+                <span>Loading profile...</span>
+              </div>
+            ) : (
+              <div className="ss-form-stack">
+                {/* Profile completion status */}
+                {(!profile.contact_number || !profile.address) && (
+                  <div className="ss-profile-alert">
+                    <AlertCircle size={16} />
+                    <div>
+                      <strong>Complete your profile to checkout.</strong>
+                      <p>You need a contact number and address before placing orders.</p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Contact Number */}
+                <div className="ss-field">
+                  <label>
+                    Contact Number
+                    <span className="ss-required">*</span>
+                  </label>
+                  <div className="ss-input-icon">
+                    <Phone size={15} />
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      value={profile.contact_number}
+                      onChange={e => setProfile({ ...profile, contact_number: e.target.value })}
+                      placeholder="09XX XXX XXXX"
+                      maxLength={11}
+                    />
+                  </div>
+                  <p className="ss-field-hint">Used to contact you about your order.</p>
+                </div>
+
+                {/* Address */}
+                <div className="ss-field">
+                  <label>
+                    Complete Address
+                    <span className="ss-required">*</span>
+                  </label>
+                  <div className="ss-input-icon ss-input-textarea">
+                    <MapPin size={15} className="ss-textarea-icon" />
+                    <textarea
+                      value={profile.address}
+                      onChange={e => setProfile({ ...profile, address: e.target.value })}
+                      placeholder="House No., Street, Barangay, Municipality, Province"
+                      rows={3}
+                    />
+                  </div>
+                  <p className="ss-field-hint">Provide your complete delivery address.</p>
+                </div>
+
+                {/* Completion indicator */}
+                <div className="ss-profile-checklist">
+                  <div className={`ss-profile-check ${profile.contact_number ? "check-done" : ""}`}>
+                    <CheckCircle size={14} />
+                    <span>Contact number {profile.contact_number ? "added ✓" : "missing"}</span>
+                  </div>
+                  <div className={`ss-profile-check ${profile.address ? "check-done" : ""}`}>
+                    <CheckCircle size={14} />
+                    <span>Address {profile.address ? "added ✓" : "missing"}</span>
+                  </div>
+                </div>
+
+                <div className="ss-actions">
+                  <button className="ss-btn-primary" onClick={saveProfile} disabled={saving}>
+                    {saving
+                      ? <><Loader2 size={15} className="ss-spin" /> Saving...</>
+                      : <><Save size={15} /> Save Profile</>
+                    }
+                  </button>
+                </div>
+              </div>
+            )}
+          </Section>
+        )}
+
+        {/* STORE INFO (admin/staff only) */}
         {activeSection === "store" && (
           <Section icon={<Store size={20} />} title="Store Information" description="Basic details about your PBS branch shown on receipts and public pages.">
             <div className="ss-form-grid">
@@ -306,7 +466,7 @@ export default function SystemSettings() {
 
         {/* CHANGE PASSWORD */}
         {activeSection === "password" && (
-          <Section icon={<Lock size={20} />} title="Change Password" description="Update your admin account password. Works with both Supabase Auth and custom login.">
+          <Section icon={<Lock size={20} />} title="Change Password" description="Update your account password.">
             <form onSubmit={handleChangePassword} className="ss-form-stack">
               {[
                 { key: "current", label: "Current Password", placeholder: "Enter current password" },
@@ -371,7 +531,7 @@ export default function SystemSettings() {
 
         {/* NOTIFICATIONS */}
         {activeSection === "notifs" && (
-          <Section icon={<Bell size={20} />} title="Notification Preferences" description="Choose which alerts and updates you want to receive in the dashboard.">
+          <Section icon={<Bell size={20} />} title="Notification Preferences" description="Choose which alerts and updates you want to receive.">
             <div className="ss-toggles">
               <Toggle checked={notifs.new_order}     onChange={v => setNotifs({ ...notifs, new_order: v })}     label="New Order Alert"            sublabel="Play sound and show banner when a new order arrives" />
               <Toggle checked={notifs.low_stock}     onChange={v => setNotifs({ ...notifs, low_stock: v })}     label="Low Stock Warning"          sublabel="Alert when any product falls below 10 units" />
@@ -390,7 +550,7 @@ export default function SystemSettings() {
 
         {/* APPEARANCE */}
         {activeSection === "appearance" && (
-          <Section icon={<Palette size={20} />} title="Appearance" description="Changes apply live as you adjust. Click Save to keep them after reload.">
+          <Section icon={<Palette size={20} />} title="Appearance" description="Changes apply live as you adjust.">
             <div className="ss-form-stack">
               <div className="ss-field">
                 <label>Theme</label>
@@ -405,7 +565,6 @@ export default function SystemSettings() {
                   ))}
                 </div>
               </div>
-
               <div className="ss-field">
                 <label>Accent Color</label>
                 <div className="ss-color-row">
@@ -421,9 +580,7 @@ export default function SystemSettings() {
                     className="ss-color-input" title="Custom color"
                   />
                 </div>
-                <p className="ss-field-hint">Changes buttons, links, and active states across the dashboard.</p>
               </div>
-
               <Toggle
                 checked={appearance.compact_mode}
                 onChange={v => setAppearance({ ...appearance, compact_mode: v })}
@@ -431,7 +588,6 @@ export default function SystemSettings() {
                 sublabel="Reduce padding and spacing for a denser layout"
               />
             </div>
-
             <div className="ss-actions">
               <button className="ss-btn-primary" onClick={() => saveSettings("appearance", appearance)} disabled={saving}>
                 {saving ? <><Loader2 size={15} className="ss-spin" /> Saving...</> : <><Save size={15} /> Save Appearance</>}
@@ -439,9 +595,7 @@ export default function SystemSettings() {
               <button type="button" className="ss-btn-secondary" onClick={() => {
                 const def = { theme: "light", accent_color: "#2563eb", compact_mode: false };
                 setAppearance(def);
-              }}>
-                Reset to Default
-              </button>
+              }}>Reset to Default</button>
             </div>
           </Section>
         )}

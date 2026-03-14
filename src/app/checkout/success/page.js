@@ -1,67 +1,79 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle } from "lucide-react";
+import { CheckCircle, ShoppingBag, ArrowLeft } from "lucide-react";
+import "./success.styles.css"; // Make sure success.styles.css is in src/app/checkout/success/
 
 export default function SuccessPage() {
   const [orderItems, setOrderItems] = useState([]);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     try {
       const data = localStorage.getItem("lastOrderItems");
-      if (data) {
-        const items = JSON.parse(data);
-        setOrderItems(items);
-      }
+      if (data) setOrderItems(JSON.parse(data));
     } catch (e) {
       console.error("Error reading last order items", e);
     }
+    setMounted(true);
   }, []);
 
-  const orderName = orderItems.map((i) => i.product_name).filter(Boolean).join(", ");
+  const total = orderItems.reduce((sum, i) => sum + i.price * i.qty, 0);
 
   return (
-    <div style={{ textAlign: "center", padding: "100px 20px" }}>
-      <CheckCircle size={80} color="#22c55e" style={{ margin: "0 auto" }} />
-      <h1 style={{ fontSize: "2rem", marginTop: "20px" }}>Thank you for your Order!</h1>
-      <p>We are now preparing your fresh fish.</p>
+    <div className="suc-page">
+      <div className="suc-card">
 
-      {orderName && (
-        <div
-          style={{
-            marginTop: "16px",
-            padding: "12px 20px",
-            background: "#f0fdf4",
-            border: "1px solid #bbf7d0",
-            borderRadius: "8px",
-            display: "inline-block",
-            maxWidth: "500px",
-          }}
-        >
-          <p style={{ margin: 0, fontSize: "0.9rem", color: "#166534", fontWeight: 500 }}>
-            🛒 Items Ordered: <span style={{ fontWeight: 400 }}>{orderName}</span>
-          </p>
+        {/* Icon */}
+        <div className="suc-icon-wrap">
+          <div className="suc-icon-ring" />
+          <CheckCircle size={52} className="suc-check-icon" />
         </div>
-      )}
 
-      <div style={{ marginTop: "30px" }}>
-        <Link
-          href="/dashboard/orders"
-          style={{
-            padding: "10px 20px",
-            background: "#3b82f6",
-            color: "white",
-            borderRadius: "8px",
-            textDecoration: "none",
-            marginRight: "15px",
-          }}
-        >
-          View Orders
+        {/* Heading */}
+        <h1 className="suc-title">Order Placed!</h1>
+        <p className="suc-subtitle">
+          Thank you for your order. We're now preparing your items.
+        </p>
+
+        {/* Order Items */}
+        {mounted && orderItems.length > 0 && (
+          <div className="suc-items-box">
+            <div className="suc-items-header">
+              <ShoppingBag size={14} />
+              <span>Items Ordered</span>
+            </div>
+            <div className="suc-items-list">
+              {orderItems.map((item, i) => (
+                <div key={i} className="suc-item-row">
+                  {item.image_url && (
+                    <img
+                      src={item.image_url}
+                      alt={item.product_name}
+                      className="suc-item-img"
+                    />
+                  )}
+                  <span className="suc-item-name">{item.product_name}</span>
+                  <span className="suc-item-qty">×{item.qty}</span>
+                  <span className="suc-item-price">
+                    ₱{(item.price * item.qty).toLocaleString()}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="suc-total-row">
+              <span>Total Paid</span>
+              <span className="suc-total-amount">₱{total.toLocaleString()}</span>
+            </div>
+          </div>
+        )}
+
+        {/* Back to Catalog only */}
+        <Link href="/catalog" className="suc-catalog-btn">
+          <ArrowLeft size={16} />
+          Back to Catalog
         </Link>
 
-        <Link href="/catalog" style={{ color: "#3b82f6" }}>
-          Back to Store
-        </Link>
       </div>
     </div>
   );

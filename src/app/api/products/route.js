@@ -1,14 +1,12 @@
-import { supabase } from '@/lib/supabase';
+import { supabase } from "@/lib/supabase";
+import { NextResponse } from "next/server";
 
 export async function GET() {
-  try {
-    const { data, error } = await supabase
-      .from('products') // Siguraduhing 'products' ang name sa Supabase
-      .select('*');
+  const { data, error } = await supabase
+    .from("products")
+    .select("product_id, product_name, stock_quantity, unit")
+    .order("product_name");
 
-    if (error) throw error;
-    return Response.json(data, { status: 200 });
-  } catch (error) {
-    return Response.json({ message: error.message }, { status: 500 });
-  }
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json(data);
 }

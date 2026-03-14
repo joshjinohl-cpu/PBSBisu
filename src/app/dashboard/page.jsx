@@ -1,143 +1,294 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation"; 
 import "./dashboard.styles.css";
+
+// Mga Tab Components
 import Overview from "./overview/page";
-import Customers from "./customers/page"; 
+import Customers from "./customers/page";
 import Inventory from "./inventory/page";
 import OrdersPage from "./orders/page";
 import ReportsPage from "./reports/page";
 import SystemSettings from "./settings/page";
-import { User, Bell, ShoppingCart, LogOut, Settings, X } from "lucide-react"; 
+import PostAnnouncement from "./CRT_announcements/page";
+import MyReservations from "./reservation/page";
+import AdminReservations from "./admin_reservations/page";
+import HomeView from "@/components/dashboard-views/home-view";
+import CatalogView from "@/components/dashboard-views/catalog-view";
+import AuxiliaryServices from "./auxiliary_services/page";
+import Sidebar from "@/components/sidebar";
 
-export default function Dashboard() {
+import {
+  LogOut, Settings, X,
+  LayoutDashboard, Package, ShoppingCart,
+  Users, BarChart3, ChevronLeft, ChevronRight, Menu,
+  Megaphone, CalendarCheck, Home, BookOpen, Printer, ShoppingBag
+} from "lucide-react";
+
+const ADMIN_NAV_ITEMS = [
+  { key: "Home",         label: "Home",               icon: Home },
+  { key: "Catalog",      label: "Catalog",            icon: BookOpen },
+  { key: "Overview",      label: "Overview",          icon: LayoutDashboard },
+  { key: "Announcements", label: "Post Announcement",  icon: Megaphone }, 
+  { key: "Inventory",     label: "Inventory",          icon: Package },
+  { key: "Orders",        label: "Orders",             icon: ShoppingBag },
+  { key: "Services",      label: "Services",           icon: Printer },
+  { key: "Reservations",  label: "Reservations",       icon: CalendarCheck },
+  { key: "Customers",     label: "Customers",          icon: Users },
+  { key: "Reports",       label: "Reports",            icon: BarChart3 },
+];
+
+const CUSTOMER_NAV_ITEMS = [
+  { key: "Home",         label: "Home",               icon: Home },
+  { key: "Catalog",      label: "Catalog",            icon: BookOpen },
+  { key: "Orders",        label: "My Orders",          icon: ShoppingBag },
+  { key: "Reservations",  label: "My Reservations",    icon: CalendarCheck },
+];
+
+const STAFF_NAV_ITEMS = [
+  { key: "Home",         label: "Home",               icon: Home },
+  { key: "Inventory",     label: "Inventory",          icon: Package },
+  { key: "Orders",        label: "Orders",             icon: ShoppingBag },
+  { key: "Announcements", label: "Post Announcement",  icon: Megaphone },
+  { key: "Services",      label: "Services",           icon: Printer },
+  { key: "Reservations",  label: "Reservations",       icon: CalendarCheck },
+  { key: "Reports",       label: "Reports",            icon: BarChart3 },
+];
+
+export default function DashboardPage() {
+  return (
+    <Suspense fallback={<div>Loading Dashboard...</div>}>
+      <Dashboard />
+    </Suspense>
+  );
+}
+
+function Dashboard() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [userData, setUserData] = useState(null);
   const [activeTab, setActiveTab] = useState("Overview");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [cart, setCart] = useState([]);
+
+  // Set active tab from query param
+  useEffect(() => {
+    const tab = searchParams.get("tab");
+    if (tab) {
+      // Normalize to match keys in NAV_ITEMS (e.g. "Reservations")
+      setActiveTab(tab);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     const token = localStorage.getItem("token");
     const storedUser = localStorage.getItem("user");
 
-    if (!token) {
-      router.push("/signin");
-      return;
+    if (!token) { 
+      router.push("/signin"); 
+      return; 
     }
-
+    
     if (storedUser) {
-      try {
-        setUserData(JSON.parse(storedUser));
-      } catch (error) {
-        setUserData({ name: "Admin Staff" });
-      }
+      try { 
+        const user = JSON.parse(storedUser);
+        setUserData(user); 
+        // Set default tab for staff if no query param is present
+        if (user.role === "staff" && !searchParams.get("tab")) {
+          setActiveTab("Home");
+        }
+      } 
+      catch (e) { setUserData({ name: "Admin" }); }
     }
   }, [router]);
+  
+  // Sync cart with localStorage
+  useEffect(() => {
+    const syncCart = () => {
+      const saved = localStorage.getItem("pendingOrder");
+      if (saved) {
+        try { setCart(JSON.parse(saved)); } catch (e) {}
+      } else {
+        setCart([]);
+      }
+    };
+    syncCart();
+    window.addEventListener("storage", syncCart);
+    return () => window.removeEventListener("storage", syncCart);
+  }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("userRole");
-    localStorage.removeItem("user");
-    router.push("/");
+    localStorage.clear();
+    window.location.href = "/";
+  };
+
+  const renderContent = () => {
+    if (userData?.role !== "admin" && userData?.role !== "staff") {
+      switch (activeTab) {
+        case "Home": return <HomeView />;
+        case "Catalog": return <CatalogView />;
+        case "Orders": return <OrdersPage />;
+        case "Reservations": return <MyReservations />;
+        default: return <HomeView />; // Default for customers
+      }
+    }
+
+    switch (activeTab) {
+      case "Home":          return <HomeView />;
+      case "Catalog":       return <CatalogView />;
+      case "Overview":      return <Overview />;
+      case "Announcements": return <PostAnnouncement />;
+      case "Inventory":     return <Inventory />;
+      case "Orders":        return <OrdersPage />;
+      case "Services":      return <AuxiliaryServices />;
+      case "Reservations":  return <AdminReservations />;
+      case "Customers":     return <Customers />;
+      case "Reports":       return <ReportsPage />;
+      default:              return <Overview />;
+    }
   };
 
   return (
-    <div className="dashboard-container">
-
-      {/* ── Navigation Bar ──────────────────────────────────────────────── */}
-      <nav className="dashboard-nav">
-        <div className="nav-content">
-          <div className="nav-left">
-            <div className="logo-container">
-              <div className="logo-text">PBS</div>
-              <div className="logo-subtitle">BISU Candijay</div>
-            </div>
-            <div className="nav-links">
-              {/* ✅ Home at Catalog lang — walang Track Order */}
-              <a href="/" className="nav-link">Home</a>
-              <a href="/catalog" className="nav-link">Catalog</a>
-              <a href="#" className="nav-link active">Admin Dashboard</a>
-            </div>
+    <div className={`db-layout ${sidebarCollapsed ? "db-collapsed" : ""}`}>
+      
+      {/* ── Sidebar ── */}
+      <aside className={`db-sidebar ${mobileSidebarOpen ? "db-sidebar-mobile-open" : ""}`}>
+        <div className="db-sidebar-brand">
+          <div className="db-brand-logo">
+            <span className="db-brand-icon">P</span>
+            {!sidebarCollapsed && (
+              <span className="db-brand-text">
+                PBS <span className="db-brand-sub">BISU</span>
+              </span>
+            )}
           </div>
-
-          <div className="nav-right">
-            <button className="nav-button user-profile">
-              <span className="icon"><User size={20} /></span>
-              <span className="text">{userData?.name || "Admin Staff"}</span>
-            </button>
-
-            <button className="nav-button logout-btn" onClick={handleLogout} title="Logout">
-              <span className="icon"><LogOut size={20} /></span>
-            </button>
-
-            <button className="nav-button" title="Notifications">
-              <span className="icon"><Bell size={20} /></span>
-            </button>
-
-            <button className="nav-button" title="Cart">
-              <span className="icon"><ShoppingCart size={20} /></span>
-            </button>
-          </div>
+          <button
+            className="db-collapse-btn db-desktop-only"
+            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+          >
+            {sidebarCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+          </button>
         </div>
-      </nav>
 
-      {/* ── Dashboard Header ────────────────────────────────────────────── */}
-      <header className="dashboard-header">
-        <div className="header-content">
-          <div className="header-top">
-            <div>
-              <h1 className="dashboard-title">Admin Dashboard</h1>
-              <p className="dashboard-subtitle">Welcome back, {userData?.name || "Administrator"}</p>
-            </div>
-            <div className="header-actions">
-              <button className="btn-primary btn-settings" onClick={() => setSettingsOpen(true)}>
-                <Settings size={16} />
-                System Settings
-              </button>
-            </div>
+        <nav className="db-sidebar-nav">
+          <div className="db-nav-label">{!sidebarCollapsed && "MAIN MENU"}</div>
+          {(() => {
+            const role = userData?.role?.toLowerCase();
+            if (role === "admin") return ADMIN_NAV_ITEMS;
+            if (role === "staff") return STAFF_NAV_ITEMS;
+            return CUSTOMER_NAV_ITEMS;
+          })().map(({ key, label, icon: Icon, href }) => (
+            <button
+              key={key}
+              className={`db-nav-item ${activeTab === key ? "db-nav-active" : ""}`}
+              onClick={() => { 
+                if (href) {
+                  router.push(href);
+                } else {
+                  setActiveTab(key); 
+                }
+                setMobileSidebarOpen(false); 
+              }}
+            >
+              <span className="db-nav-icon"><Icon size={19} /></span>
+              {!sidebarCollapsed && <span className="db-nav-text">{label}</span>}
+            </button>
+          ))}
+          
+          {/* Specific Cart Action for non-admin/staff */}
+          {userData?.role !== "admin" && userData?.role !== "staff" && (
+            <button
+              className="db-nav-item db-nav-cart-btn"
+              onClick={() => { setIsCartOpen(true); setMobileSidebarOpen(false); }}
+            >
+              <span className="db-nav-icon"><ShoppingCart size={19} /></span>
+              {!sidebarCollapsed && (
+                <>
+                  <span className="db-nav-text">Shopping Cart</span>
+                  {cart.length > 0 && <span className="db-sidebar-badge">{cart.length}</span>}
+                </>
+              )}
+            </button>
+          )}
+        </nav>
+
+        <div className="db-sidebar-footer">
+          <button className="db-nav-item" onClick={() => setSettingsOpen(true)}>
+            <span className="db-nav-icon"><Settings size={19} /></span>
+            {!sidebarCollapsed && <span className="db-nav-text">Settings</span>}
+          </button>
+          <button className="db-nav-item db-nav-logout" onClick={handleLogout}>
+            <span className="db-nav-icon"><LogOut size={19} /></span>
+            {!sidebarCollapsed && <span className="db-nav-text">Logout</span>}
+          </button>
+        </div>
+      </aside>
+
+      {/* ── Mobile Overlay ── */}
+      {mobileSidebarOpen && (
+        <div
+          className="db-mobile-overlay"
+          onClick={() => setMobileSidebarOpen(false)}
+        />
+      )}
+
+      {/* ── Main Content ── */}
+      <div className="db-main-area">
+        <header className="db-topbar">
+          <div className="db-topbar-left">
+            <button
+              className="db-mobile-menu-btn"
+              onClick={() => setMobileSidebarOpen(true)}
+            >
+              <Menu size={20} />
+            </button>
+            <h1 className="db-page-title">
+              {(() => {
+                const role = userData?.role?.toLowerCase();
+                const items = role === "admin" ? ADMIN_NAV_ITEMS : (role === "staff" ? STAFF_NAV_ITEMS : CUSTOMER_NAV_ITEMS);
+                return items.find(n => n.key === activeTab)?.label || activeTab;
+              })()}
+            </h1>
           </div>
-
-          <div className="tabs-container">
-            {["Overview", "Inventory", "Orders", "Customers", "Reports"].map((tabName) => (
-              <button
-                key={tabName}
-                className={`tab ${activeTab === tabName ? "tab-active" : ""}`}
-                onClick={() => setActiveTab(tabName)}
+          <div className="db-topbar-right">
+            {userData?.role !== "admin" && userData?.role !== "staff" && (
+              <button 
+                className="db-topbar-btn cart-trigger" 
+                onClick={() => setIsCartOpen(true)}
+                title="View Cart"
               >
-                {tabName}
+                <ShoppingCart size={19} />
+                {cart.length > 0 && <span className="db-cart-badge">{cart.length}</span>}
               </button>
-            ))}
-          </div>
-        </div>
-      </header>
-
-      {/* ── Main Content ─────────────────────────────────────────────────── */}
-      <main className="dashboard-main">
-        {(() => {
-          switch (activeTab) {
-            case "Overview":  return <Overview />;
-            case "Customers": return <Customers />;
-            case "Inventory": return <Inventory />;
-            case "Orders":    return <OrdersPage />;
-            case "Reports":   return <ReportsPage />;
-            default:          return <Overview />;
-          }
-        })()}
-      </main>
-
-      {/* ── System Settings Modal ────────────────────────────────────────── */}
-      {settingsOpen && (
-        <div className="settings-modal-overlay" onClick={(e) => {
-          if (e.target === e.currentTarget) setSettingsOpen(false);
-        }}>
-          <div className="settings-modal">
-            <div className="settings-modal-topbar">
-              <div className="settings-modal-title">
-                <Settings size={18} />
-                <span>System Settings</span>
+            )}
+            <div className="db-topbar-user">
+              <div className="db-topbar-avatar">
+                {userData?.fullname?.charAt(0) || userData?.name?.charAt(0) || "U"}
               </div>
-              <button className="settings-modal-close" onClick={() => setSettingsOpen(false)}>
+              <span className="db-topbar-username">{userData?.fullname || userData?.name || "User"}</span>
+            </div>
+          </div>
+        </header>
+
+        <main className="db-content">
+          {renderContent()}
+        </main>
+      </div>
+
+      {/* ── Settings Modal ── */}
+      {settingsOpen && (
+        <div
+          className="settings-modal-overlay"
+          onClick={() => setSettingsOpen(false)}
+        >
+          <div className="settings-modal" onClick={e => e.stopPropagation()}>
+            <div className="settings-modal-topbar">
+              <span>System Settings</span>
+              <button onClick={() => setSettingsOpen(false)}>
                 <X size={20} />
               </button>
             </div>
@@ -148,14 +299,13 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* ── Footer ──────────────────────────────────────────────────────── */}
-      <footer className="dashboard-footer">
-        <div className="footer-content">
-          <div className="footer-bottom">
-            <p>&copy; 2026 Production and Business Services - BISU Candijay</p>
-          </div>
-        </div>
-      </footer>
+      {/* ── Cart Sidebar ── */}
+      <Sidebar 
+        isOpen={isCartOpen} 
+        onClose={() => setIsCartOpen(false)} 
+        cart={cart} 
+        onUpdateCart={setCart} 
+      />
     </div>
   );
 }

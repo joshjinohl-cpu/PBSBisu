@@ -739,3 +739,110 @@
     width: 120px;
   }
 }
+/* ══════════════════════════════════════════════════════════
+   ADD THESE STYLES TO THE BOTTOM OF settings.styles.css
+   ══════════════════════════════════════════════════════════ */
+
+/* ── Profile Section ─────────────────────────────────────────────────────── */
+.ss-required {
+  color: #ef4444;
+  margin-left: 3px;
+}
+
+.ss-profile-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 40px;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.ss-profile-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-radius: 10px;
+  padding: 14px 16px;
+  color: #92400e;
+}
+
+.ss-profile-alert svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: #ea580c;
+}
+
+.ss-profile-alert strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.ss-profile-alert p {
+  font-size: 12px;
+  margin: 0;
+  color: #b45309;
+}
+
+/* Textarea inside ss-input-icon */
+.ss-input-textarea {
+  align-items: flex-start !important;
+  padding-top: 10px;
+}
+
+.ss-textarea-icon {
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.ss-input-textarea textarea {
+  flex: 1;
+  border: none;
+  background: transparent;
+  padding: 0 12px 10px;
+  font-size: 14px;
+  color: #1e293b;
+  outline: none;
+  font-family: inherit;
+  resize: vertical;
+  min-height: 72px;
+  line-height: 1.5;
+}
+
+.ss-input-textarea textarea::placeholder {
+  color: #94a3b8;
+}
+
+/* Completion checklist pills */
+.ss-profile-checklist {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ss-profile-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #94a3b8;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 99px;
+  padding: 5px 12px;
+  transition: all 0.2s;
+}
+
+.ss-profile-check svg { flex-shrink: 0; }
+
+.check-done {
+  color: #16a34a;
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}

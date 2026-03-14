@@ -1,0 +1,513 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Announcements Banner — Homepage
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.ann-section {
+  padding: 48px 20px 32px;
+  background: linear-gradient(180deg, #f8fafc 0%, #ffffff 100%);
+}
+
+.ann-container {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+/* ── Header ─────────────────────────────────────────────────────────────── */
+.ann-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 28px;
+}
+
+.ann-header-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.ann-header-icon-wrap {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+}
+
+.ann-header-title {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #1e293b;
+  line-height: 1.2;
+}
+
+.ann-header-sub {
+  font-size: 0.88rem;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.ann-count {
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: #e0e7ff;
+  color: #4338ca;
+  padding: 4px 12px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+/* ── Card Grid ──────────────────────────────────────────────────────────── */
+.ann-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 18px;
+}
+
+/* ── Card ────────────────────────────────────────────────────────────────── */
+.ann-card {
+  position: relative;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 22px 22px 18px;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s;
+}
+
+.ann-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
+  border-color: #cbd5e1;
+}
+
+.ann-card-expanded {
+  border-color: #93c5fd;
+  box-shadow: 0 8px 28px rgba(37, 99, 235, 0.1);
+}
+
+/* Dismiss */
+.ann-dismiss {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: none;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+  line-height: 1;
+  transition: color 0.15s, background 0.15s;
+}
+
+.ann-dismiss:hover {
+  color: #ef4444;
+  background: #fee2e2;
+}
+
+/* Card Top */
+.ann-card-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.ann-card-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ann-card-type {
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Title */
+.ann-card-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 8px;
+  line-height: 1.35;
+  padding-right: 20px;
+}
+
+/* Message */
+.ann-card-msg {
+  font-size: 0.9rem;
+  color: #475569;
+  line-height: 1.6;
+  margin-bottom: 14px;
+}
+
+.ann-card-msg-clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Meta */
+.ann-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+.ann-meta-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ann-meta-time {
+  margin-left: auto;
+  color: #94a3b8;
+  font-size: 0.75rem;
+}
+
+.ann-badge-harvest {
+  background: #f0fdf4;
+  color: #16a34a;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-weight: 600;
+  border: 1px solid #dcfce7;
+}
+
+.ann-badge-stock {
+  background: #fff7ed;
+  color: #c2410c;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-weight: 600;
+  border: 1px solid #ffedd5;
+}
+
+.ann-badge-limit {
+  background: #fef2f2;
+  color: #b91c1c;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-weight: 600;
+  border: 1px solid #fee2e2;
+}
+
+.ann-badge-deadline {
+  background: #f0f9ff;
+  color: #0369a1;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-weight: 600;
+  border: 1px solid #e0f2fe;
+}
+
+/* Availability Progress Bar */
+.ann-item-progress-wrap {
+  width: 100%;
+  margin: 12px 0 4px;
+}
+
+.ann-progress-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.ann-remaining-text {
+  color: #1e293b;
+}
+
+.ann-percent-text {
+  color: #6366f1;
+}
+
+.ann-progress-bar {
+  width: 100%;
+  height: 6px;
+  background: #f1f5f9;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.ann-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #6366f1 0%, #a855f7 100%);
+  border-radius: 10px;
+  transition: width 0.4s ease;
+}
+
+.ann-countdown {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: #fef2f2;
+  color: #dc2626;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-weight: 700;
+  border: 1px solid #fee2e2;
+  animation: ann-pulse 2s infinite;
+}
+
+.ann-ended {
+  color: #94a3b8;
+  font-style: italic;
+  font-weight: 500;
+}
+
+@keyframes ann-pulse {
+  0% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.7;
+  }
+
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Read more */
+.ann-read-more {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #3b82f6;
+  margin-top: 8px;
+}
+
+/* ── Responsive ─────────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .ann-section {
+    padding: 36px 16px 24px;
+  }
+
+  .ann-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .ann-header-title {
+    font-size: 1.2rem;
+  }
+
+  .ann-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .ann-card {
+    padding: 18px 16px 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .ann-header-icon-wrap {
+    width: 36px;
+    height: 36px;
+  }
+
+  .ann-header-title {
+    font-size: 1.1rem;
+  }
+
+  .ann-card-title {
+    font-size: 0.98rem;
+  }
+
+  .ann-card-msg {
+    font-size: 0.85rem;
+  }
+}
+
+/* Reservation Button sa Card */
+.ann-reserve-btn {
+  margin-top: 12px;
+  width: 100%;
+  padding: 10px;
+  background: #4f46e5;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.ann-reserve-btn:hover {
+  background: #4338ca;
+}
+
+/* Modal Styles */
+.res-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  backdrop-filter: blur(4px);
+}
+
+.res-modal {
+  background: white;
+  width: 90%;
+  max-width: 400px;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+}
+
+.res-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.res-info-box {
+  background: #eff6ff;
+  padding: 12px;
+  border-radius: 8px;
+  display: flex;
+  gap: 10px;
+  color: #1e40af;
+  font-size: 0.85rem;
+  margin-bottom: 20px;
+}
+
+.res-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.res-field input {
+  padding: 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 1rem;
+}
+
+.res-submit-btn {
+  width: 100%;
+  padding: 14px;
+  background: #10b981;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+/* Reserve Button inside card */
+.ann-reserve-btn {
+  margin-top: 15px;
+  width: 100%;
+  padding: 12px;
+  background: #3b82f6;
+  /* Blue katulad ng Browse Catalog button mo */
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.ann-reserve-btn:hover {
+  background: #2563eb;
+  transform: translateY(-2px);
+}
+
+/* Modal Styling */
+.res-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(15, 23, 42, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  backdrop-filter: blur(4px);
+}
+
+.res-modal {
+  background: white;
+  width: 90%;
+  max-width: 400px;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+}
+
+.res-modal-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.res-submit-btn {
+  width: 100%;
+  padding: 14px;
+  background: #10b981;
+  /* Green for confirm */
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  margin-top: 10px;
+}

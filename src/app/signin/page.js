@@ -63,10 +63,8 @@ export default function SignIn() {
 
       const role = (data.role || "").toLowerCase();
 
-      if (role === "admin") {
+      if (role === "admin" || role === "staff") {
         router.push("/dashboard");
-      } else if (role === "staff") {
-        router.push("/staff");        // ✅ staff → staff portal
       } else {
         router.push("/catalog");      // student, external, faculty → catalog
       }

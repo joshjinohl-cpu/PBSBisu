@@ -86,7 +86,7 @@ export default function Inventory() {
         image_url = await uploadImage(imageFile, fileName);
       }
 
-      const { error } = await supabase.from("products").insert([
+      const { data: insertedProduct, error } = await supabase.from("products").insert([
         {
           product_name: newProduct.product_name,
           stock_quantity: parseInt(newProduct.stock_quantity),
@@ -98,9 +98,18 @@ export default function Inventory() {
           harvest_date: newProduct.harvest_date || null,
           image_url,
         },
-      ]);
+      ]).select().single();
 
       if (error) throw error;
+
+      // Log the addition
+      if (insertedProduct) {
+        await supabase.from("inventory_log").insert([{
+          product_id: insertedProduct.product_id,
+          quantity_change: parseInt(newProduct.stock_quantity),
+          action: "Product Added (Admin)",
+        }]);
+      }
 
       setIsModalOpen(false);
       setNewProduct({ product_name: "", stock_quantity: 0, price: 0, category: "Fish", unit: "", status: "Active", description: "", harvest_date: "" });
@@ -156,11 +165,16 @@ export default function Inventory() {
         image_url = await uploadImage(editImageFile, fileName);
       }
 
+      // Calculate stock difference for logging
+      const originalStock = products.find(p => p.product_id === editingProduct.product_id)?.stock_quantity || 0;
+      const newStockVal = parseInt(editingProduct.stock_quantity);
+      const stockDiff = newStockVal - originalStock;
+
       const { error } = await supabase
         .from("products")
         .update({
           product_name: editingProduct.product_name,
-          stock_quantity: parseInt(editingProduct.stock_quantity),
+          stock_quantity: newStockVal,
           price: parseFloat(editingProduct.price),
           category: editingProduct.category,
           unit: editingProduct.unit,
@@ -172,6 +186,15 @@ export default function Inventory() {
         .eq("product_id", editingProduct.product_id);
 
       if (error) throw error;
+
+      // Log if stock changed
+      if (stockDiff !== 0) {
+        await supabase.from("inventory_log").insert([{
+          product_id: editingProduct.product_id,
+          quantity_change: stockDiff,
+          action: "Admin Stock Adjustment",
+        }]);
+      }
 
       setIsEditModalOpen(false);
       fetchProducts();
@@ -307,8 +330,22 @@ export default function Inventory() {
                         />
                       </td>
                       <td data-label="Name" className="font-semibold">{item.product_name}</td>
-                      <td data-label="Stock">{item.stock_quantity}</td>
-                      <td data-label="Price">₱{parseFloat(item.price).toFixed(2)}</td>
+                      <td data-label="Stock">
+                        <div className="stock-cell">
+                          <span className="stock-val">{item.stock_quantity}</span>
+                          {item.stock_quantity <= 10 && item.stock_quantity > 0 && <span className="status-badge status-low">Low</span>}
+                          {item.stock_quantity <= 0 && <span className="status-badge status-out">Out</span>}
+                        </div>
+                      </td>
+                      <td data-label="Price">
+                        <span className="price-badge">₱{parseFloat(item.price).toFixed(2)}</span>
+                      </td>
+                      <td data-label="Status">
+                         <span className={`status-badge ${item.status === 'Active' ? 'status-active' : 'status-inactive'}`}>
+                           {item.status === 'Active' ? <CheckCircle size={12} /> : <X size={12} />}
+                           {item.status}
+                         </span>
+                      </td>
                       <td data-label="Action" className="action-cell">
                         <button className="edit-icon-btn" onClick={() => openEditModal(item)}>
                           <Edit size={18} />

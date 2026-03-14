@@ -1,189 +1,474 @@
-/* ── Faculty Portal Layout ───────────────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════════════════
+   PBS BISU — Staff Portal Styles (Sidebar Layout)
+   Theme: Deep Navy Sidebar
+═══════════════════════════════════════════════════════════════ */
 
-.fac-page {
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    background: #f8fafc;
-  }
-  
-  /* ── Faculty Header ──────────────────────────────────────────────────────── */
-  .fac-header {
-    background: white;
-    border-bottom: 1px solid #e2e8f0;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
-  }
-  
-  .fac-header-inner {
-    max-width: 1400px;
-    margin: 0 auto;
-    padding: 20px 24px 0;
-  }
-  
-  .fac-header-top {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 16px;
-    margin-bottom: 16px;
-  }
-  
-  .fac-title {
-    font-size: 1.5rem;
-    font-weight: 800;
-    color: #1e293b;
-    margin: 0 0 4px;
-  }
-  
-  .fac-subtitle {
-    font-size: 13px;
-    color: #64748b;
-    margin: 0;
-  }
-  
-  /* ── Settings Button ─────────────────────────────────────────────────────── */
-  .fac-settings-btn {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    padding: 9px 18px;
-    background: var(--accent, #2563eb);
-    color: white;
-    border: none;
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.2s, transform 0.15s;
-    font-family: inherit;
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-  
-  .fac-settings-btn:hover {
-    background: var(--accent-hover, #1d4ed8);
-    transform: translateY(-1px);
-  }
-  
-  /* ── Tabs ────────────────────────────────────────────────────────────────── */
-  .fac-tabs {
-    display: flex;
-    gap: 4px;
-    border-bottom: none;
-  }
-  
-  .fac-tab {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    padding: 10px 18px;
-    border: none;
-    background: none;
-    font-size: 14px;
-    font-weight: 500;
-    color: #64748b;
-    cursor: pointer;
-    border-bottom: 2px solid transparent;
-    transition: color 0.2s, border-color 0.2s;
-    font-family: inherit;
-    margin-bottom: -1px;
-  }
-  
-  .fac-tab:hover {
-    color: #1e293b;
-  }
-  
-  .fac-tab-active {
-    color: var(--accent, #2563eb);
-    border-bottom-color: var(--accent, #2563eb);
-    font-weight: 600;
-  }
-  
-  /* ── Main Content ────────────────────────────────────────────────────────── */
-  .fac-main {
-    flex: 1;
-    padding: 24px;
-    max-width: 1400px;
-    width: 100%;
-    margin: 0 auto;
-    box-sizing: border-box;
-  }
-  
-  /* ── Dark Mode ───────────────────────────────────────────────────────────── */
-  .dashboard-dark .fac-page {
-    background: #0f172a;
-  }
-  
-  .dashboard-dark .fac-header {
-    background: #1e293b;
-    border-color: #334155;
-  }
-  
-  .dashboard-dark .fac-title   { color: #f1f5f9; }
-  .dashboard-dark .fac-subtitle { color: #94a3b8; }
-  
-  .dashboard-dark .fac-tab { color: #94a3b8; }
-  .dashboard-dark .fac-tab:hover { color: #f1f5f9; }
-  .dashboard-dark .fac-tab-active { color: #93c5fd; border-bottom-color: #93c5fd; }
-  
-  /* ── Responsive: ≤768px ──────────────────────────────────────────────────── */
-  @media (max-width: 768px) {
-    .fac-header-inner {
-      padding: 16px 16px 0;
-    }
-  
-    .fac-header-top {
-      flex-direction: column;
-      gap: 12px;
-    }
-  
-    .fac-settings-btn {
-      width: 100%;
-      justify-content: center;
-    }
-  
-    .fac-tabs {
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
-    }
-  
-    .fac-tabs::-webkit-scrollbar { display: none; }
-  
-    .fac-tab {
-      white-space: nowrap;
-      flex-shrink: 0;
-      padding: 10px 14px;
-    }
-  
-    .fac-main {
-      padding: 16px;
-    }
-  }
-  
-  /* ── Responsive: ≤480px ──────────────────────────────────────────────────── */
-  @media (max-width: 480px) {
-    .fac-title    { font-size: 1.2rem !important; }
-    .fac-subtitle { font-size: 12px !important; }
-  
-    .fac-tab {
-      font-size: 13px;
-      padding: 8px 12px;
-    }
-  
-    .fac-main {
-      padding: 12px;
-    }
-  
-    /* Settings modal slides up from bottom on mobile */
-    .settings-modal-overlay {
-      padding: 0 !important;
-      align-items: flex-end !important;
-    }
-  
-    .settings-modal {
-      max-height: 92vh !important;
-      border-radius: 16px 16px 0 0 !important;
-      max-width: 100% !important;
-    }
-  }
+/* ── Page Shell ──────────────────────────────────────────────── */
+.staff-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #f8fafc;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   TOP HEADER BAR
+═══════════════════════════════════════════════════════════════ */
+.staff-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 800;
+  background: white;
+  border-bottom: 1px solid #e2e8f0;
+  height: 58px;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 14px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+
+.staff-menu-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1.5px solid #e2e8f0;
+  background: #f8fafc;
+  color: #475569;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+.staff-menu-btn:hover {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #2563eb;
+}
+
+.staff-topbar-title { flex: 1; }
+
+.staff-topbar-label {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1e293b;
+  letter-spacing: -0.2px;
+}
+
+.staff-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+/* ── User Chip ───────────────────────────────────────────────── */
+.staff-user-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 50px;
+  padding: 4px 12px 4px 4px;
+}
+
+.staff-chip-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #dbeafe;
+  color: #2563eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.staff-chip-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: #334155;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SIDEBAR — Deep Navy Theme
+═══════════════════════════════════════════════════════════════ */
+
+/* ── Overlay ─────────────────────────────────────────────────── */
+.staff-sidebar-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(3px);
+  z-index: 1000;
+  animation: staff-overlay-fade 0.2s ease;
+}
+
+@keyframes staff-overlay-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* ── Sidebar Panel ───────────────────────────────────────────── */
+.staff-sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 100dvh;
+  width: 272px;
+  background: #1e2a4a;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 4px 0 40px rgba(0, 0, 0, 0.35);
+  transform: translateX(-100%);
+  transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
+}
+
+.staff-sidebar-open {
+  transform: translateX(0);
+}
+
+/* ── Sidebar Header ──────────────────────────────────────────── */
+.staff-sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 18px 16px;
+  border-bottom: 1px solid #2a3a5c;
+  flex-shrink: 0;
+}
+
+.staff-sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.staff-brand-pbs {
+  font-weight: 800;
+  font-size: 17px;
+  color: #ffffff;
+  letter-spacing: -0.3px;
+}
+
+.staff-brand-sub {
+  font-size: 12px;
+  font-weight: 500;
+  color: #6b85b5;
+}
+
+.staff-sidebar-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  border: 1px solid #2a3a5c;
+  background: #253352;
+  color: #8aa4cc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.staff-sidebar-close:hover {
+  background: #3a2030;
+  color: #f87171;
+  border-color: #5a2a3a;
+}
+
+/* ── User Info Strip ─────────────────────────────────────────── */
+.staff-sidebar-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  background: #253352;
+  border-bottom: 1px solid #2a3a5c;
+  flex-shrink: 0;
+}
+
+.staff-sidebar-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #3b82f6;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.4);
+}
+
+.staff-sidebar-userinfo {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.staff-sidebar-username {
+  font-size: 14px;
+  font-weight: 600;
+  color: #e8eef8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.staff-sidebar-role {
+  font-size: 11px;
+  font-weight: 600;
+  color: #7eb3f8;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+/* ── Nav Section ─────────────────────────────────────────────── */
+.staff-sidebar-nav {
+  flex: 1;
+  padding: 16px 12px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+}
+
+.staff-nav-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: #4a6490;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 0 8px;
+  margin: 0 0 6px;
+}
+
+/* ── Nav Item ────────────────────────────────────────────────── */
+.staff-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: 10px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: #8aa4cc;
+  width: 100%;
+  text-align: left;
+  transition: background 0.18s, color 0.18s;
+}
+
+.staff-nav-item:hover {
+  background: #253352;
+  color: #d0dff5;
+}
+
+.staff-nav-active {
+  background: #2d4070 !important;
+  color: #ffffff !important;
+  font-weight: 600;
+}
+
+.staff-nav-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: #253352;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #6b85b5;
+  flex-shrink: 0;
+  transition: background 0.18s, color 0.18s;
+}
+
+.staff-nav-active .staff-nav-icon,
+.staff-nav-item:hover .staff-nav-icon {
+  background: #2d4070;
+  color: #a9c4e8;
+}
+
+.staff-nav-active .staff-nav-icon {
+  background: #3b82f6 !important;
+  color: #ffffff !important;
+}
+
+.staff-nav-label-text { flex: 1; }
+
+.staff-nav-chevron {
+  color: #3a5080;
+  transition: transform 0.2s, color 0.2s;
+}
+
+.staff-nav-item:hover .staff-nav-chevron,
+.staff-nav-active .staff-nav-chevron {
+  color: #6b9fd4;
+  transform: translateX(2px);
+}
+
+/* ── Sidebar Footer (Logout) ─────────────────────────────────── */
+.staff-sidebar-footer {
+  padding: 12px 12px 20px;
+  border-top: 1px solid #2a3a5c;
+  flex-shrink: 0;
+}
+
+.staff-logout-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: 10px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  color: #f87171;
+  width: 100%;
+  text-align: left;
+  transition: background 0.18s;
+}
+
+.staff-logout-btn:hover {
+  background: #3a2020;
+}
+
+.staff-logout-btn .staff-nav-icon {
+  background: #2d1a1a;
+  color: #f87171;
+}
+
+.staff-logout-btn:hover .staff-nav-icon {
+  background: #4a2828;
+  color: #f87171;
+}
+
+/* Scrollbar */
+.staff-sidebar-nav::-webkit-scrollbar { width: 4px; }
+.staff-sidebar-nav::-webkit-scrollbar-track { background: transparent; }
+.staff-sidebar-nav::-webkit-scrollbar-thumb { background: #2d4070; border-radius: 4px; }
+.staff-sidebar-nav::-webkit-scrollbar-thumb:hover { background: #3a5080; }
+
+/* ═══════════════════════════════════════════════════════════════
+   MAIN CONTENT AREA
+═══════════════════════════════════════════════════════════════ */
+.staff-main {
+  flex: 1;
+  padding: 24px;
+  max-width: 1400px;
+  width: 100%;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SETTINGS MODAL
+═══════════════════════════════════════════════════════════════ */
+.staff-settings-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  z-index: 5000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: staff-modal-fade 0.2s ease;
+}
+
+@keyframes staff-modal-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.staff-settings-modal {
+  background: white;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 940px;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.2);
+  animation: staff-modal-slide 0.25s ease;
+  overflow: hidden;
+}
+
+@keyframes staff-modal-slide {
+  from { opacity: 0; transform: scale(0.94) translateY(12px); }
+  to   { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.staff-settings-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 24px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #fafbfc;
+  flex-shrink: 0;
+}
+
+.staff-settings-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.staff-settings-close {
+  background: #f1f5f9;
+  border: none;
+  border-radius: 8px;
+  padding: 7px;
+  cursor: pointer;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  transition: background 0.2s, color 0.2s;
+}
+.staff-settings-close:hover { background: #fee2e2; color: #ef4444; }
+
+.staff-settings-body { overflow-y: auto; flex: 1; }
+
+/* ═══════════════════════════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+  .staff-main { padding: 16px; }
+}
+
+@media (max-width: 480px) {
+  .staff-topbar { padding: 0 14px; gap: 10px; }
+  .staff-topbar-label { font-size: 14px; }
+  .staff-chip-name { display: none; }
+  .staff-user-chip { padding: 4px; }
+  .staff-main { padding: 12px; }
+
+  .staff-settings-overlay { align-items: flex-end; padding: 0; }
+  .staff-settings-modal { border-radius: 16px 16px 0 0; max-height: 92vh; max-width: 100%; }
+}
+
+@media (max-width: 360px) {
+  .staff-topbar { padding: 0 10px; }
+  .staff-topbar-label { font-size: 13px; }
+}

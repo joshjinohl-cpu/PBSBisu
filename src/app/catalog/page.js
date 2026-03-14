@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
-import { Search, Plus, Minus } from "lucide-react";
+import { Search, Plus, Minus, Send, X, Info } from "lucide-react"; // Dagdag icons
 import "./catalog.styles.css";
 import Navbar from "@/components/navbar";
 import Sidebar from "@/components/sidebar";
@@ -11,127 +11,118 @@ import Sidebar from "@/components/sidebar";
 export default function Catalog() {
   const router = useRouter();
   const [products, setProducts] = useState([]);
+  const [services, setServices] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [filter, setFilter] = useState("All");
+  const [activeType, setActiveType] = useState("Products");
   const [quantities, setQuantities] = useState({});
   const [cart, setCart] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
+  // --- NEW: Inquiry States ---
+  const [isInquiryOpen, setIsInquiryOpen] = useState(false);
+  const [selectedService, setSelectedService] = useState(null);
+  const [inquiryMsg, setInquiryMsg] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
   useEffect(() => {
-    async function fetchCatalog() {
+    async function fetchData() {
       setLoading(true);
-      const { data, error } = await supabase.from("products").select("*");
-      if (!error) {
-        setProducts(data);
-      } else {
-        console.error("Error fetching catalog:", error.message);
-      }
+      const [prodRes, servRes] = await Promise.all([
+        supabase.from("products").select("*"),
+        supabase.from("auxiliary_services").select("*")
+      ]);
+
+      if (!prodRes.error) setProducts(prodRes.data);
+      if (!servRes.error) setServices(servRes.data);
       setLoading(false);
     }
-    fetchCatalog();
+    fetchData();
   }, []);
 
-  useEffect(() => {
-    const savedCart = localStorage.getItem("pendingOrder");
-    if (savedCart) {
-      try {
-        setCart(JSON.parse(savedCart));
-      } catch (e) {
-        console.error("Error parsing cart from localStorage", e);
-      }
+  // --- NEW: Handle Inquiry Submission ---
+  const handleInquirySubmit = async (e) => {
+    e.preventDefault();
+    const userStr = localStorage.getItem("user");
+    if (!userStr) {
+      alert("Please login first to send an inquiry.");
+      return;
     }
-  }, []);
+    const user = JSON.parse(userStr);
+    setSubmitting(true);
 
-  useEffect(() => {
-    if (cart.length > 0) {
-      localStorage.setItem("pendingOrder", JSON.stringify(cart));
-    } else {
-      localStorage.removeItem("pendingOrder");
+    try {
+      const { error } = await supabase.from("service_inquiries").insert([{
+        user_id: user.user_id || user.id,
+        service_id: selectedService.id,
+        notes: inquiryMsg,
+        status: "pending"
+      }]);
+
+      if (error) throw error;
+
+      alert("Inquiry sent successfully! Admin will contact you soon.");
+      setIsInquiryOpen(false);
+      setInquiryMsg("");
+    } catch (err) {
+      alert("Error sending inquiry: " + err.message);
+    } finally {
+      setSubmitting(false);
     }
-  }, [cart]);
+  };
 
-  const filteredProducts = products.filter((product) => {
-    const matchesCategory = filter === "All" || product.category === filter;
-    const matchesSearch = product.product_name
-      .toLowerCase()
-      .includes(searchTerm.toLowerCase());
+  // ... (keep existing updateQuantity and handleAddToCart functions) ...
+
+  const filteredItems = (activeType === "Products" ? products : services).filter((item) => {
+    const matchesCategory = filter === "All" || item.category === filter;
+    const itemName = activeType === "Products" ? item.product_name : item.name;
+    const matchesSearch = itemName.toLowerCase().includes(searchTerm.toLowerCase());
     return matchesCategory && matchesSearch;
   });
 
-  function updateQuantity(id, delta) {
-    setQuantities((prev) => {
-      const current = prev[id] || 1;
-      let next = current + delta;
-      if (next < 1) next = 1;
-      const product = products.find((p) => p.product_id === id);
-      if (next > product?.stock_quantity) next = product.stock_quantity;
-      return { ...prev, [id]: next };
-    });
-  }
-
-  function handleAddToCart(product) {
-    const qty = quantities[product.product_id] || 1;
-    setCart((prevCart) => {
-      const existingItem = prevCart.find(
-        (item) => item.product_id === product.product_id
-      );
-      if (existingItem) {
-        return prevCart.map((item) =>
-          item.product_id === product.product_id
-            ? { ...item, qty: item.qty + qty }
-            : item
-        );
-      }
-      return [...prevCart, { ...product, qty }];
-    });
-    setQuantities((prev) => ({ ...prev, [product.product_id]: 1 }));
-  }
-
-  const totalItemsCount = cart.reduce((total, item) => total + item.qty, 0);
-
-  if (loading) {
-    return (
-      <div className="spinner-overlay">
-        <div className="spinner" />
-      </div>
-    );
-  }
+  if (loading) return <div className="spinner-overlay"><div className="spinner" /></div>;
 
   return (
     <div className="catalog-wrapper">
-      <Navbar
-        cartCount={totalItemsCount}
-        onCartClick={() => setIsCartOpen(true)}
-      />
+      <Navbar cartCount={cart.reduce((t, i) => t + i.qty, 0)} onCartClick={() => setIsCartOpen(true)} />
 
       <main className="catalog-container">
+        {/* ... (keep existing header part) ... */}
+        
         <header className="catalog-header">
           <div className="header-left">
-            <h1 className="catalog-title">Product & Services Catalog</h1>
-            <p className="catalog-subtitle">
-              Browse our fresh produce and auxiliary services.
-            </p>
+            <h1 className="catalog-title">Products and Services</h1>
+            <p className="catalog-subtitle">Browse our fresh produce and auxiliary services.</p>
           </div>
-
           <div className="header-right">
-            <div className="search-box">
-              <Search className="search-icon" size={18} />
-              <input
-                type="text"
-                placeholder="Search products..."
-                className="search-input"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
+             {/* Search and Tabs (Keep your existing JSX here) */}
+             <div className="header-right-top">
+              <div className="search-box">
+                <Search className="search-icon" size={18} />
+                <input
+                  type="text"
+                  placeholder="Search..."
+                  className="search-input"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
+              <div className="type-tabs">
+                {["Products", "Services"].map(type => (
+                  <button 
+                    key={type} 
+                    className={`type-tab ${activeType === type ? 'active' : ''}`}
+                    onClick={() => { setActiveType(type); setFilter("All"); }}
+                  >
+                    {type}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="filter-group">
-              {["All", "Fish", "Auxiliary"].map((cat) => (
-                <button
-                  key={cat}
-                  className={`filter-tab ${filter === cat ? "active" : ""}`}
-                  onClick={() => setFilter(cat)}
-                >
+            <div className="cat-tabs">
+              {["All", ...(activeType === "Products" ? ["Fish", "Auxiliary"] : ["Printing", "Binding", "School Supplies"])].map((cat) => (
+                <button key={cat} className={`filter-tab ${filter === cat ? "active" : ""}`} onClick={() => setFilter(cat)}>
                   {cat}
                 </button>
               ))}
@@ -140,85 +131,90 @@ export default function Catalog() {
         </header>
 
         <section className="products-grid">
-          {filteredProducts.map((product) => (
-            <article key={product.product_id} className="product-card">
+          {filteredItems.map((item) => (
+            <article key={activeType === "Products" ? item.product_id : item.id} className="product-card">
               <div className="product-image-wrapper">
-                <img
-                  src={product.image_url || "/image/placeholder.png"}
-                  alt={product.product_name}
-                  className="product-image"
-                />
-                <span
-                  className={`product-badge ${product.category?.toLowerCase()}`}
-                >
-                  {product.category}
-                </span>
-                {product.harvest_date && (
-                  <div className="harvest-tag">
-                    Harvest: {product.harvest_date}
-                  </div>
-                )}
+                <img src={item.image_url || "/image/placeholder.png"} alt={activeType === "Products" ? item.product_name : item.name} className="product-image" />
+                <span className={`product-badge ${item.category?.toLowerCase().replace(/\s+/g, '-')}`}>{item.category}</span>
               </div>
 
               <div className="product-info">
                 <div className="info-top">
-                  <h2 className="product-name">{product.product_name}</h2>
+                  <h2 className="product-name">{activeType === "Products" ? item.product_name : item.name}</h2>
                   <div className="price-tag">
-                    <span className="price-amount">₱{product.price}</span>
-                    <span className="price-unit">
-                      per {product.category === "Fish" ? "kg" : "pc"}
-                    </span>
+                    <span className="price-amount">₱{item.price}</span>
+                    <span className="price-unit">per {activeType === "Products" ? (item.category === "Fish" ? "kg" : "pc") : "unit"}</span>
                   </div>
                 </div>
 
-                <p className="product-description">
-                  {product.description || "Fresh produce from BISU."}
-                </p>
-                <p className="stock-info">
-                  Stock: <span>{product.stock_quantity}</span>
-                </p>
-
-                <div className="product-actions">
-                  <div className="quantity-control">
-                    <button
-                      onClick={() => updateQuantity(product.product_id, -1)}
-                    >
-                      <Minus size={14} />
-                    </button>
-                    <span>{quantities[product.product_id] || 1}</span>
-                    <button
-                      onClick={() => updateQuantity(product.product_id, 1)}
-                    >
-                      <Plus size={14} />
+                <p className="product-description">{item.description || "BISU Services/Produce."}</p>
+                
+                {activeType === "Products" ? (
+                  <div className="product-actions">
+                    <div className="quantity-control">
+                      <button onClick={() => updateQuantity(item.product_id, -1)}><Minus size={14} /></button>
+                      <span>{quantities[item.product_id] || 1}</span>
+                      <button onClick={() => updateQuantity(item.product_id, 1)}><Plus size={14} /></button>
+                    </div>
+                    <button className="add-to-cart-btn" onClick={() => handleAddToCart(item)} disabled={item.stock_quantity <= 0}>
+                      <Plus size={16} /> Add to Cart
                     </button>
                   </div>
-                  <button
-                    className="add-to-cart-btn"
-                    onClick={() => handleAddToCart(product)}
-                    disabled={product.stock_quantity <= 0}
-                  >
-                    <Plus size={16} /> Add to Cart
-                  </button>
-                </div>
+                ) : (
+                  <div className="product-actions" style={{ marginTop: 'auto' }}>
+                    <button 
+                      className="add-to-cart-btn" 
+                      style={{ width: '100%', background: '#6366f1' }}
+                      onClick={() => {
+                        const userStr = localStorage.getItem("user");
+                        if (!userStr) {
+                          alert("Paki-login muna bago mag-inquire. Salamat!");
+                          router.push("/signin"); 
+                          return;
+                        }
+                        setSelectedService(item);
+                        setIsInquiryOpen(true);
+                      }}
+                    >
+                      <Send size={16} /> Inquire Now
+                    </button>
+                  </div>
+                )}
               </div>
             </article>
           ))}
         </section>
       </main>
 
-      <Sidebar
-        isOpen={isCartOpen}
-        onClose={() => setIsCartOpen(false)}
-        cart={cart}
-        onUpdateCart={(updatedCart) => {
-          setCart(updatedCart);
-          if (updatedCart.length > 0) {
-            localStorage.setItem("pendingOrder", JSON.stringify(updatedCart));
-          } else {
-            localStorage.removeItem("pendingOrder");
-          }
-        }}
-      />
+      {/* --- NEW: Inquiry Modal UI --- */}
+      {isInquiryOpen && selectedService && (
+        <div className="modal-overlay" onClick={() => setIsInquiryOpen(false)}>
+          <div className="inquiry-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2>Service Inquiry</h2>
+              <button className="close-btn" onClick={() => setIsInquiryOpen(false)}><X size={20} /></button>
+            </div>
+            <form onSubmit={handleInquirySubmit} className="modal-body">
+              <div className="service-preview">
+                <Info size={18} color="#6366f1" />
+                <span>You are inquiring about: <strong>{selectedService.name}</strong></span>
+              </div>
+              <label>Message / Specifications</label>
+              <textarea 
+                placeholder="Ex: I want to print 50 pages of my thesis, black and white..."
+                value={inquiryMsg}
+                onChange={(e) => setInquiryMsg(e.target.value)}
+                required
+              />
+              <button type="submit" className="submit-inquiry-btn" disabled={submitting}>
+                {submitting ? "Sending..." : "Send Inquiry"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      <Sidebar isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} cart={cart} onUpdateCart={setCart} />
     </div>
   );
 }

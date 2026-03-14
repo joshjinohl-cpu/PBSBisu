@@ -39,6 +39,11 @@ export default function TrackOrderPage() {
 
   useEffect(() => {
     const token = localStorage.getItem("token");
+    if (token) {
+      router.replace("/dashboard?tab=Orders");
+      return;
+    }
+
     const userStr = localStorage.getItem("user");
     setIsLoggedIn(!!token);
 
