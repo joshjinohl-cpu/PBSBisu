@@ -671,3 +671,133 @@
     flex: unset;
   }
 }
+
+/* ── ADD STAFF BUTTON ── */
+.btn-add-staff {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 9px 18px;
+  font-family: var(--font);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: var(--transition);
+  white-space: nowrap;
+  box-shadow: 0 2px 10px rgba(99, 102, 241, 0.25);
+}
+
+.btn-add-staff:hover {
+  background: #4f46e5;
+  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.35);
+}
+
+/* ── ADD STAFF MODAL ENHANCEMENTS ── */
+.modal-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 20px;
+  text-align: left;
+}
+
+.modal-header-row .modal-title {
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+}
+
+.modal-header-row .modal-subtitle {
+  margin-bottom: 0;
+  font-size: 0.8rem;
+  color: var(--text-3);
+}
+
+.modal-close-x {
+  background: none;
+  border: none;
+  font-size: 1.1rem;
+  color: var(--text-3);
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  transition: var(--transition);
+  line-height: 1;
+}
+
+.modal-close-x:hover {
+  background: var(--surface-3);
+  color: var(--text-1);
+}
+
+.modal-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 18px;
+  margin-bottom: 18px;
+}
+
+.modal-form-grid .modal-field {
+  margin-bottom: 0;
+}
+
+.modal-input {
+  width: 100%;
+  padding: 10px 13px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  font-family: var(--font);
+  font-size: 0.88rem;
+  color: var(--text-1);
+  background: var(--surface-2);
+  outline: none;
+  transition: var(--transition);
+}
+
+.modal-input::placeholder {
+  color: var(--text-3);
+}
+
+.modal-input:focus {
+  border-color: var(--border-focus);
+  background: var(--surface);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+}
+
+.modal-note {
+  background: #eef0ff;
+  border: 1px solid rgba(99, 102, 241, 0.2);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  font-size: 0.78rem;
+  color: var(--accent);
+  text-align: left;
+  margin-bottom: 20px;
+  line-height: 1.5;
+}
+
+.modal-note strong {
+  font-weight: 700;
+}
+
+.btn-add-confirm {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  justify-content: center;
+}
+
+/* Wider modal for add staff form */
+.modal-overlay .modal-box:has(.modal-form-grid) {
+  max-width: 520px;
+}
+
+@media (max-width: 520px) {
+  .modal-form-grid {
+    grid-template-columns: 1fr;
+  }
+}

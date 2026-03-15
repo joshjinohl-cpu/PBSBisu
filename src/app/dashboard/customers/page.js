@@ -27,6 +27,7 @@ export default function Customers() {
         .from("users")
         .select("user_id, fullname, email, role, status, created_at")
         .neq("role", "admin")
+        .neq("role", "staff")
         .not("fullname", "is", null)
         .not("email", "is", null);
       if (error) throw error;

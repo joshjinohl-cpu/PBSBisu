@@ -156,7 +156,7 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
 
   const navLinks = [
     { href: (mounted && isLoggedIn) ? "/dashboard?tab=Home" : "/", label: "Home", icon: Home },
-    { href: (mounted && isLoggedIn) ? "/dashboard?tab=Catalog" : "/catalog", label: "Catalog", icon: BookOpen },
+    { href: (mounted && isLoggedIn) ? "/dashboard?tab=Catalog" : "/catalog", label: "Product & Services", icon: BookOpen },
     ...(!isAdminOrStaff
       ? [
           {

@@ -191,7 +191,8 @@ export default function PostAnnouncement() {
         </div>
       </div>
 
-      <div className="ann-grid">
+      <div className="ann-layout-landscape">
+        {/* ── COMPOSE CARD (Full Width, Landscape) ── */}
         <div className="ann-card compose-card">
           <div className="ann-card-header">
             <div className="ann-card-title-row">
@@ -204,29 +205,31 @@ export default function PostAnnouncement() {
           </div>
           
           <div className="ann-card-body">
-            <div className="ann-field">
-              <label className="ann-label"><Type size={13} /> Title <span className="ann-label-optional">(optional)</span></label>
-              <input type="text" className="ann-input" placeholder="e.g. Fresh Harvest Available!" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
+            {/* Row 1: Title + Product */}
+            <div className="ann-form-row">
+              <div className="ann-field">
+                <label className="ann-label"><Type size={13} /> Title <span className="ann-label-optional">(optional)</span></label>
+                <input type="text" className="ann-input" placeholder="e.g. Fresh Harvest Available!" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
+              </div>
+              <div className="ann-field">
+                <label className="ann-label"><Tag size={13}/> Link to Product</label>
+                <select 
+                  className="ann-input" 
+                  value={selectedProduct} 
+                  onChange={(e) => setSelectedProduct(e.target.value)}
+                >
+                  <option value="">-- Select Product (Optional) --</option>
+                  {products.map(p => (
+                    <option key={p.product_id} value={p.product_id}>
+                      {p.product_name} (Current Stock: {p.stock_quantity})
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
-            {/* PRODUCT SELECTION */}
-            <div className="ann-field">
-              <label className="ann-label"><Tag size={13}/> Link to Product</label>
-              <select 
-                className="ann-input" 
-                value={selectedProduct} 
-                onChange={(e) => setSelectedProduct(e.target.value)}
-              >
-                <option value="">-- Select Product (Optional) --</option>
-                {products.map(p => (
-                  <option key={p.product_id} value={p.product_id}>
-                    {p.product_name} (Current Stock: {p.stock_quantity})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="ann-grid-small">
+            {/* Row 2: Harvest Date + Kilos + Toggle */}
+            <div className="ann-form-row ann-form-row-3">
               <div className="ann-field">
                 <label className="ann-label"><Calendar size={13}/> Harvest Date</label>
                 <input type="date" className="ann-input" value={harvestDate} onChange={(e)=>setHarvestDate(e.target.value)} />
@@ -235,22 +238,22 @@ export default function PostAnnouncement() {
                 <label className="ann-label"><Package size={13}/> Available Kilos/Units</label>
                 <input type="number" className="ann-input" placeholder="e.g. 50" value={kilos} onChange={(e)=>setKilos(e.target.value)} />
               </div>
+              <div className="ann-field">
+                <label className="ann-label" style={{ visibility: 'hidden' }}>Toggle</label>
+                <label className="ann-toggle-field">
+                  <input 
+                    type="checkbox" 
+                    checked={isReservationEnabled}
+                    onChange={(e) => setIsReservationEnabled(e.target.checked)} 
+                  />
+                  <span className="ann-toggle-label">Enable Reservation</span>
+                </label>
+              </div>
             </div>
 
-            {/* RESERVATION TOGGLE & LIMITS */}
-            <div className="ann-field">
-              <label className="ann-toggle-field">
-                <input 
-                  type="checkbox" 
-                  checked={isReservationEnabled}
-                  onChange={(e) => setIsReservationEnabled(e.target.checked)} 
-                />
-                <span className="ann-toggle-label">Enable Reservation (Customers can pre-order)</span>
-              </label>
-            </div>
-
+            {/* Row 2.5: Reservation fields (conditional) */}
             {isReservationEnabled && (
-              <div className="ann-grid-small" style={{ marginTop: '10px' }}>
+              <div className="ann-form-row">
                 <div className="ann-field">
                   <label className="ann-label"><Package size={13}/> Max Reservation Limit</label>
                   <input 
@@ -273,74 +276,75 @@ export default function PostAnnouncement() {
               </div>
             )}
 
-            <div className="ann-field">
-              <label className="ann-label"><Type size={13}/> Message <span className="ann-label-required">*</span></label>
-              <textarea 
-                className="ann-textarea" 
-                placeholder="Ex: Magha-harvest kami ng Bangus bukas! 50kg lang available."
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-              />
-            </div>
-
-            <div className="ann-actions">
-              <button 
-                className={`ann-btn ${isEditing ? 'ann-btn-update' : 'ann-btn-publish'}`} 
-                onClick={handlePublish} 
-                disabled={loading}
-              >
-                {loading ? <span className="ann-spinner" /> : (isEditing ? <Clock size={15} /> : <Send size={15} />)}
-                {loading ? (isEditing ? "Saving..." : "Publishing...") : (isEditing ? "Update Announcement" : "Publish Announcement")}
-              </button>
+            {/* Row 3: Message + Publish */}
+            <div className="ann-form-row ann-form-row-msg">
+              <div className="ann-field" style={{ flex: 1 }}>
+                <label className="ann-label"><Type size={13}/> Message <span className="ann-label-required">*</span></label>
+                <textarea 
+                  className="ann-textarea" 
+                  placeholder="Ex: Magha-harvest kami ng Bangus bukas! 50kg lang available."
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                />
+              </div>
+              <div className="ann-field ann-publish-col">
+                <button 
+                  className={`ann-btn ${isEditing ? 'ann-btn-update' : 'ann-btn-publish'}`} 
+                  onClick={handlePublish} 
+                  disabled={loading}
+                >
+                  {loading ? <span className="ann-spinner" /> : (isEditing ? <Clock size={15} /> : <Send size={15} />)}
+                  {loading ? (isEditing ? "Saving..." : "Publishing...") : (isEditing ? "Update" : "Publish")}
+                </button>
+              </div>
             </div>
           </div>
         </div>
 
-        <div className="ann-right-col">
-          <div className="ann-card status-card">
-            <div className="ann-card-header">
-              <div className="ann-card-title-row">
-                <div className="ann-card-icon"><Clock size={15} /></div>
-                <span className="ann-card-title">Active Announcements</span>
-              </div>
-              <span className="ann-count-badge">{announcements.length}</span>
+        {/* ── ACTIVE ANNOUNCEMENTS (Horizontal Cards Row) ── */}
+        <div className="ann-card status-card">
+          <div className="ann-card-header">
+            <div className="ann-card-title-row">
+              <div className="ann-card-icon"><Clock size={15} /></div>
+              <span className="ann-card-title">Active Announcements</span>
             </div>
-            <div className="ann-card-body ann-history-list">
-              {announcements.length > 0 ? (
-                announcements.map((ann) => (
-                  <div 
-                    key={ann.announcement_id} 
-                    className={`ann-history-item ${currentEditingId === ann.announcement_id ? 'editing' : ''}`}
-                  >
-                    <div className="ann-status-top">
-                      <div className="ann-status-badge live small"><span className="ann-live-dot" /> Live</div>
-                      <span className="ann-date-small">{new Date(ann.created_at).toLocaleDateString()}</span>
-                    </div>
-                    <div className="ann-current-preview mini">
-                      {ann.title && <p className="ann-current-title">{ann.title}</p>}
-                      <p className="ann-current-msg">{ann.message}</p>
-                    </div>
-                    <div className="ann-status-actions">
-                      <button 
-                        className={`ann-status-btn ann-edit-btn ${currentEditingId === ann.announcement_id ? 'active' : ''}`} 
-                        onClick={() => handleEditStart(ann)}
-                      >
-                        <Type size={12} /> {currentEditingId === ann.announcement_id ? "Currently Editing" : "Edit"}
-                      </button>
-                      <button className="ann-status-btn ann-delete-btn" onClick={() => handleRemove(ann.announcement_id)} disabled={removing}>
-                        {removing ? <span className="ann-spinner ann-spinner-red" /> : <Clock size={12} />}
-                        Delete
-                      </button>
-                    </div>
+            <span className="ann-count-badge">{announcements.length}</span>
+          </div>
+          <div className="ann-card-body ann-history-horizontal">
+            {announcements.length > 0 ? (
+              announcements.map((ann) => (
+                <div 
+                  key={ann.announcement_id} 
+                  className={`ann-history-card ${currentEditingId === ann.announcement_id ? 'editing' : ''}`}
+                >
+                  <div className="ann-status-top">
+                    <div className="ann-status-badge live small"><span className="ann-live-dot" /> Live</div>
+                    <span className="ann-date-small">{new Date(ann.created_at).toLocaleDateString()}</span>
                   </div>
-                ))
-              ) : (
-                <div className="ann-status-empty">
-                  <div className="ann-status-badge offline">No Active Announcement</div>
-                  <p className="ann-status-note">Publish an announcement to see it here and on the homepage.</p>
+                  <div className="ann-current-preview mini">
+                    {ann.title && <p className="ann-current-title">{ann.title}</p>}
+                    <p className="ann-current-msg">{ann.message}</p>
+                  </div>
+                  <div className="ann-status-actions">
+                    <button 
+                      className={`ann-status-btn ann-edit-btn ${currentEditingId === ann.announcement_id ? 'active' : ''}`} 
+                      onClick={() => handleEditStart(ann)}
+                    >
+                      <Type size={12} /> {currentEditingId === ann.announcement_id ? "Editing" : "Edit"}
+                    </button>
+                    <button className="ann-status-btn ann-delete-btn" onClick={() => handleRemove(ann.announcement_id)} disabled={removing}>
+                      {removing ? <span className="ann-spinner ann-spinner-red" /> : <Clock size={12} />}
+                      Delete
+                    </button>
+                  </div>
                 </div>
-              )}
-            </div>
+              ))
+            ) : (
+              <div className="ann-status-empty">
+                <div className="ann-status-badge offline">No Active Announcement</div>
+                <p className="ann-status-note">Publish an announcement to see it here and on the homepage.</p>
+              </div>
+            )}
           </div>
         </div>
       </div>

@@ -1,0 +1,411 @@
+"use client";
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
+import { Plus } from "lucide-react";
+import "../customers/customers.styles.css";
+
+export default function StaffPage() {
+  const [staffList, setStaffList] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
+
+  const [editModal, setEditModal] = useState(false);
+  const [editStaff, setEditStaff] = useState(null);
+  const [editRole, setEditRole] = useState("");
+  const [editLoading, setEditLoading] = useState(false);
+
+  const [deleteModal, setDeleteModal] = useState(false);
+  const [deleteStaff, setDeleteStaff] = useState(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+
+  // Add Staff modal state
+  const [addModal, setAddModal] = useState(false);
+  const [addLoading, setAddLoading] = useState(false);
+  const [addForm, setAddForm] = useState({
+    fullname: "",
+    email: "",
+    password: "",
+    role: "staff",
+    status: "active",
+    phone: "",
+  });
+
+  useEffect(() => { fetchStaff(); }, []);
+
+  async function fetchStaff() {
+    try {
+      setLoading(true);
+      const { data, error } = await supabase
+        .from("users")
+        .select("user_id, fullname, email, role, status, created_at")
+        .eq("role", "staff")
+        .not("fullname", "is", null)
+        .not("email", "is", null);
+      if (error) throw error;
+      setStaffList(data || []);
+    } catch (error) {
+      console.error("Error fetching staff:", error.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function openEditModal(staff) {
+    setEditStaff(staff);
+    setEditRole(staff.role || "staff");
+    setEditModal(true);
+  }
+
+  async function handleEditSave() {
+    setEditLoading(true);
+    try {
+      const { error } = await supabase
+        .from("users")
+        .update({ role: editRole })
+        .eq("user_id", editStaff.user_id);
+      if (error) throw error;
+
+      if (editRole !== "staff") {
+        setStaffList((prev) => prev.filter((s) => s.user_id !== editStaff.user_id));
+      } else {
+        setStaffList((prev) =>
+          prev.map((s) =>
+            s.user_id === editStaff.user_id ? { ...s, role: editRole } : s
+          )
+        );
+      }
+      setEditModal(false);
+    } catch (error) {
+      alert("Error updating role: " + error.message);
+    } finally {
+      setEditLoading(false);
+    }
+  }
+
+  function openDeleteModal(staff) {
+    setDeleteStaff(staff);
+    setDeleteModal(true);
+  }
+
+  async function handleDelete() {
+    setDeleteLoading(true);
+    try {
+      const { error } = await supabase
+        .from("users")
+        .delete()
+        .eq("user_id", deleteStaff.user_id);
+      if (error) throw error;
+      setStaffList((prev) => prev.filter((s) => s.user_id !== deleteStaff.user_id));
+      setDeleteModal(false);
+    } catch (error) {
+      alert("Error deleting staff: " + error.message);
+    } finally {
+      setDeleteLoading(false);
+    }
+  }
+
+  // Add Staff handler
+  function openAddModal() {
+    setAddForm({ fullname: "", email: "", password: "", role: "staff", status: "active", phone: "" });
+    setAddModal(true);
+  }
+
+  async function handleAddStaff() {
+    if (!addForm.fullname || !addForm.email || !addForm.password) {
+      alert("Please fill in Full Name, Email, and Password.");
+      return;
+    }
+    setAddLoading(true);
+    try {
+      const res = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: addForm.fullname,
+          email: addForm.email,
+          password: addForm.password,
+          userType: addForm.role,
+        }),
+      });
+      const result = await res.json();
+
+      if (!res.ok) {
+        alert(result.message || "Failed to create staff account.");
+        return;
+      }
+
+      // If status needs to be updated (the signup defaults to 'active')
+      // Update phone if provided
+      if (addForm.phone && result.user?.id) {
+        await supabase
+          .from("users")
+          .update({ phone: addForm.phone, status: addForm.status })
+          .eq("user_id", result.user.id);
+      } else if (addForm.status !== "active" && result.user?.id) {
+        await supabase
+          .from("users")
+          .update({ status: addForm.status })
+          .eq("user_id", result.user.id);
+      }
+
+      // Refresh staff list
+      await fetchStaff();
+      setAddModal(false);
+    } catch (error) {
+      alert("Error creating staff: " + error.message);
+    } finally {
+      setAddLoading(false);
+    }
+  }
+
+  const filteredStaff = staffList.filter((staff) => {
+    return (
+      staff.fullname?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      staff.email?.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  });
+
+  if (loading)
+    return (
+      <div className="loading-state">
+        <div className="spinner" />
+        <p>Loading staff records…</p>
+      </div>
+    );
+
+  return (
+    <div className="customers-section">
+      <div className="table-card">
+
+        {/* HEADER */}
+        <div className="table-header-top">
+          <h2>
+            Staff Members
+            <span className="count-pill">{filteredStaff.length}</span>
+          </h2>
+          <div className="header-controls">
+            <div className="search-box">
+              <svg className="search-icon" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+              </svg>
+              <input
+                type="text"
+                placeholder="Search by name or email…"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="search-input"
+              />
+            </div>
+            <button className="btn-add-staff" onClick={openAddModal}>
+              <Plus size={16} /> Add Staff
+            </button>
+          </div>
+        </div>
+
+        {/* TABLE */}
+        <div className="table-container">
+          <table className="custom-table">
+            <thead>
+              <tr>
+                <th>Full Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Joined</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredStaff.length === 0 ? (
+                <tr>
+                  <td colSpan="6" className="empty-row">
+                    No staff members found.
+                  </td>
+                </tr>
+              ) : (
+                filteredStaff.map((staff) => (
+                  <tr key={staff.user_id}>
+                    <td data-label="Full Name" className="font-semibold">
+                      {staff.fullname}
+                    </td>
+                    <td data-label="Email" className="text-secondary">
+                      {staff.email}
+                    </td>
+                    <td data-label="Role" className="role-cell">
+                      <span className={`role-badge role-${staff.role?.toLowerCase()}`}>
+                        {staff.role}
+                      </span>
+                    </td>
+                    <td data-label="Status">
+                      <span className={`badge ${
+                        staff.status === "active" || !staff.status
+                          ? "badge-active"
+                          : "badge-inactive"
+                      }`}>
+                        {staff.status || "active"}
+                      </span>
+                    </td>
+                    <td data-label="Joined" className="text-secondary">
+                      {staff.created_at
+                        ? new Date(staff.created_at).toLocaleDateString("en-US", {
+                            year: "numeric", month: "short", day: "numeric",
+                          })
+                        : "—"}
+                    </td>
+                    <td data-label="Actions">
+                      <div className="action-buttons">
+                        <button className="btn-edit" onClick={() => openEditModal(staff)}>Edit</button>
+                        <button className="btn-delete" onClick={() => openDeleteModal(staff)}>Delete</button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* ADD STAFF MODAL */}
+      {addModal && (
+        <div className="modal-overlay">
+          <div className="modal-box">
+            <div className="modal-header-row">
+              <div>
+                <h3 className="modal-title"><Plus size={18} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 6 }} />Add PBS Staff</h3>
+                <p className="modal-subtitle">Add a new staff</p>
+              </div>
+              <button className="modal-close-x" onClick={() => setAddModal(false)}>✕</button>
+            </div>
+
+            <div className="modal-form-grid">
+              <div className="modal-field">
+                <label>Full Name</label>
+                <input
+                  type="text"
+                  placeholder="Enter full name"
+                  value={addForm.fullname}
+                  onChange={(e) => setAddForm({ ...addForm, fullname: e.target.value })}
+                  className="modal-input"
+                />
+              </div>
+              <div className="modal-field">
+                <label>Select Role</label>
+                <select
+                  value={addForm.role}
+                  onChange={(e) => setAddForm({ ...addForm, role: e.target.value })}
+                  className="modal-select"
+                >
+                  <option value="staff">Staff</option>
+                </select>
+              </div>
+              <div className="modal-field">
+                <label>Email</label>
+                <input
+                  type="email"
+                  placeholder="Enter email address"
+                  value={addForm.email}
+                  onChange={(e) => setAddForm({ ...addForm, email: e.target.value })}
+                  className="modal-input"
+                />
+              </div>
+              <div className="modal-field">
+                <label>Password</label>
+                <input
+                  type="password"
+                  placeholder="Enter password"
+                  value={addForm.password}
+                  onChange={(e) => setAddForm({ ...addForm, password: e.target.value })}
+                  className="modal-input"
+                />
+              </div>
+              <div className="modal-field">
+                <label>Status</label>
+                <select
+                  value={addForm.status}
+                  onChange={(e) => setAddForm({ ...addForm, status: e.target.value })}
+                  className="modal-select"
+                >
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                </select>
+              </div>
+              <div className="modal-field">
+                <label>Phone Number</label>
+                <input
+                  type="text"
+                  placeholder="Enter phone number"
+                  value={addForm.phone}
+                  onChange={(e) => setAddForm({ ...addForm, phone: e.target.value })}
+                  className="modal-input"
+                />
+              </div>
+            </div>
+
+            <div className="modal-note">
+              <strong>Note:</strong> Please ensure all staff information is correct before adding.
+            </div>
+
+            <div className="modal-actions">
+              <button className="btn-cancel" onClick={() => setAddModal(false)}>Cancel</button>
+              <button className="btn-save btn-add-confirm" onClick={handleAddStaff} disabled={addLoading}>
+                {addLoading ? "Adding…" : <><Plus size={14} /> Add Staff</>}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* EDIT MODAL */}
+      {editModal && (
+        <div className="modal-overlay">
+          <div className="modal-box">
+            <h3 className="modal-title">Edit Staff Role</h3>
+            <p className="modal-subtitle">
+              Updating role for <strong>{editStaff?.fullname}</strong>
+            </p>
+            <div className="modal-field">
+              <label>Select Role</label>
+              <select
+                value={editRole}
+                onChange={(e) => setEditRole(e.target.value)}
+                className="modal-select"
+              >
+                <option value="staff">Staff</option>
+                <option value="student">Student</option>
+                <option value="faculty">Faculty</option>
+                <option value="external">External Customer</option>
+              </select>
+            </div>
+            <div className="modal-actions">
+              <button className="btn-cancel" onClick={() => setEditModal(false)}>Cancel</button>
+              <button className="btn-save" onClick={handleEditSave} disabled={editLoading}>
+                {editLoading ? "Saving…" : "Save Changes"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* DELETE MODAL */}
+      {deleteModal && (
+        <div className="modal-overlay">
+          <div className="modal-box modal-danger">
+            <span className="delete-icon">🗑️</span>
+            <h3 className="modal-title">Delete Staff Member</h3>
+            <p className="modal-subtitle">
+              You're about to permanently remove{" "}
+              <strong>{deleteStaff?.fullname}</strong>. This cannot be undone.
+            </p>
+            <div className="modal-actions">
+              <button className="btn-cancel" onClick={() => setDeleteModal(false)}>Cancel</button>
+              <button className="btn-confirm-delete" onClick={handleDelete} disabled={deleteLoading}>
+                {deleteLoading ? "Deleting…" : "Yes, Delete"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

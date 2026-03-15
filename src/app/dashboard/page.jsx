@@ -17,18 +17,19 @@ import AdminReservations from "./admin_reservations/page";
 import HomeView from "@/components/dashboard-views/home-view";
 import CatalogView from "@/components/dashboard-views/catalog-view";
 import AuxiliaryServices from "./auxiliary_services/page";
+import StaffPage from "./staff/page";
 import Sidebar from "@/components/sidebar";
 
 import {
   LogOut, Settings, X,
   LayoutDashboard, Package, ShoppingCart,
   Users, BarChart3, ChevronLeft, ChevronRight, Menu,
-  Megaphone, CalendarCheck, Home, BookOpen, Printer, ShoppingBag
+  Megaphone, CalendarCheck, Home, BookOpen, Printer, ShoppingBag, UserCog
 } from "lucide-react";
 
 const ADMIN_NAV_ITEMS = [
   { key: "Home",         label: "Home",               icon: Home },
-  { key: "Catalog",      label: "Catalog",            icon: BookOpen },
+  { key: "Catalog",      label: "Product & Services", icon: BookOpen },
   { key: "Overview",      label: "Overview",          icon: LayoutDashboard },
   { key: "Announcements", label: "Post Announcement",  icon: Megaphone }, 
   { key: "Inventory",     label: "Inventory",          icon: Package },
@@ -36,12 +37,13 @@ const ADMIN_NAV_ITEMS = [
   { key: "Services",      label: "Services",           icon: Printer },
   { key: "Reservations",  label: "Reservations",       icon: CalendarCheck },
   { key: "Customers",     label: "Customers",          icon: Users },
+  { key: "Staff",          label: "Staff",              icon: UserCog },
   { key: "Reports",       label: "Reports",            icon: BarChart3 },
 ];
 
 const CUSTOMER_NAV_ITEMS = [
   { key: "Home",         label: "Home",               icon: Home },
-  { key: "Catalog",      label: "Catalog",            icon: BookOpen },
+  { key: "Catalog",      label: "Product & Services", icon: BookOpen },
   { key: "Orders",        label: "My Orders",          icon: ShoppingBag },
   { key: "Reservations",  label: "My Reservations",    icon: CalendarCheck },
 ];
@@ -170,6 +172,7 @@ function Dashboard() {
       case "Services":      return <AuxiliaryServices />;
       case "Reservations":  return <AdminReservations />;
       case "Customers":     return <Customers />;
+      case "Staff":          return <StaffPage />;
       case "Reports":       return <ReportsPage />;
       default:              return <Overview />;
     }

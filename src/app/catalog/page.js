@@ -84,7 +84,7 @@ export default function Catalog() {
   if (loading) return <div className="spinner-overlay"><div className="spinner" /></div>;
 
   return (
-    <div className="catalog-wrapper">
+    <div className="Product & Services-wrapper">
       <Navbar cartCount={cart.reduce((t, i) => t + i.qty, 0)} onCartClick={() => setIsCartOpen(true)} />
 
       <main className="catalog-container">

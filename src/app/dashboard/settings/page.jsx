@@ -180,7 +180,7 @@ export default function SystemSettings() {
 
   // ── Store Info ────────────────────────────────────────────────────────────
   const [store, setStore] = useState({
-    store_name: "PBS BISU Candijay",
+    store_name: "PBS BISU Candijay ",
     tagline: "Production and Business Services",
     email: "pbs@bisu.edu.ph",
     phone: "+63 912 345 6789",
@@ -605,7 +605,7 @@ export default function SystemSettings() {
           <Section icon={<Shield size={20} />} title="System Information" description="Technical details about your PBS dashboard setup.">
             <div className="ss-sysinfo">
               {[
-                { label: "Application",  value: "PBS BISU Dashboard" },
+                { label: "Application",  value: "PBS BISU Candijay" },
                 { label: "Version",      value: "v1.0.0" },
                 { label: "Framework",    value: "Next.js (App Router)" },
                 { label: "Database",     value: "Supabase (PostgreSQL)" },
