@@ -7,6 +7,7 @@ import {
   Settings, Save, Upload, AlertCircle, 
   CheckCircle, FileText, Printer, Book, MoreHorizontal
 } from "lucide-react";
+import { uploadToCloudinary } from "@/lib/cloudinary";
 import "./auxiliary_services.styles.css";
 
 export default function AuxiliaryServices() {
@@ -17,7 +18,7 @@ export default function AuxiliaryServices() {
   const [editingService, setEditingService] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [toast, setToast] = useState(null);
-  const [activeTab, setActiveTab] = useState("services"); // "services" or "inquiries"
+  const [activeTab, setActiveTab] = useState("services");
   const [inquiries, setInquiries] = useState([]);
   const [inquiryLoading, setInquiryLoading] = useState(false);
 
@@ -43,12 +44,9 @@ export default function AuxiliaryServices() {
     try {
       const res = await fetch("/api/service-inquiries");
       const data = await res.json();
-      
       if (!res.ok) throw new Error(data.error || "Failed to fetch inquiries");
-      
       setInquiries(data || []);
     } catch (err) {
-      console.error("Error fetching inquiries:", err.message || err);
       showToast("Error loading inquiries: " + (err.message || "Unknown error"), "error");
     } finally {
       setInquiryLoading(false);
@@ -62,16 +60,13 @@ export default function AuxiliaryServices() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: newStatus })
       });
-
       if (!res.ok) {
         const data = await res.json();
         throw new Error(data.error || "Failed to update status");
       }
-
       showToast("Inquiry status updated");
       fetchInquiries();
     } catch (err) {
-      console.error("Error updating inquiry status:", err);
       showToast("Error updating status: " + err.message, "error");
     }
   };
@@ -83,7 +78,6 @@ export default function AuxiliaryServices() {
         .from("auxiliary_services")
         .select("*")
         .order("created_at", { ascending: false });
-
       if (error) throw error;
       setServices(data || []);
     } catch (err) {
@@ -97,6 +91,9 @@ export default function AuxiliaryServices() {
     setToast({ message, type });
     setTimeout(() => setToast(null), 3000);
   };
+
+  // ── CLOUDINARY UPLOAD ──
+  // Replaced with shared helper from @/lib/cloudinary
 
   const handleOpenModal = (service = null) => {
     if (service) {
@@ -126,29 +123,17 @@ export default function AuxiliaryServices() {
 
   const handleImageChange = (e) => {
     const file = e.target.files[0];
-    if (file) {
-      if (file.size > 2 * 1024 * 1024) {
-        showToast("Image size must be less than 2MB", "error");
-        return;
-      }
-      setImageFile(file);
-      setImagePreview(URL.createObjectURL(file));
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      showToast("Image size must be less than 5MB", "error");
+      return;
     }
-  };
-
-  const uploadImage = async (file) => {
-    const fileName = `${Date.now()}_${file.name.replace(/\s+/g, "_")}`;
-    const { data, error } = await supabase.storage
-      .from("product-images")
-      .upload(`services/${fileName}`, file);
-
-    if (error) throw error;
-
-    const { data: { publicUrl } } = supabase.storage
-      .from("product-images")
-      .getPublicUrl(`services/${fileName}`);
-
-    return publicUrl;
+    if (!file.type.startsWith("image/")) {
+      showToast("Please select a valid image file.", "error");
+      return;
+    }
+    setImageFile(file);
+    setImagePreview(URL.createObjectURL(file));
   };
 
   const handleSubmit = async (e) => {
@@ -157,8 +142,9 @@ export default function AuxiliaryServices() {
     try {
       let finalImageUrl = formData.image_url;
 
+      // ── Use Cloudinary shared helper ──
       if (imageFile) {
-        finalImageUrl = await uploadImage(imageFile);
+        finalImageUrl = await uploadToCloudinary(imageFile);
       }
 
       const payload = {
@@ -185,6 +171,8 @@ export default function AuxiliaryServices() {
       }
 
       setIsModalOpen(false);
+      setImageFile(null);
+      setImagePreview(null);
       fetchServices();
     } catch (err) {
       showToast(err.message, "error");
@@ -193,9 +181,18 @@ export default function AuxiliaryServices() {
     }
   };
 
-  const handleDelete = async (id, name) => {
+  const handleDelete = async (id, name, imageUrl) => {
     if (!confirm(`Are you sure you want to delete "${name}"?`)) return;
     try {
+      // Delete image from Cloudinary if it exists
+      if (imageUrl && !imageUrl.includes("placeholder")) {
+        await fetch("/api/cloudinary/delete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ imageUrl })
+        });
+      }
+
       const { error } = await supabase
         .from("auxiliary_services")
         .delete()
@@ -294,7 +291,8 @@ export default function AuxiliaryServices() {
                       <button className="icon-btn" onClick={() => handleOpenModal(service)}>
                         <Edit size={16} />
                       </button>
-                      <button className="icon-btn delete" onClick={() => handleDelete(service.id, service.name)}>
+                      {/* Pass imageUrl to handleDelete for Cloudinary cleanup */}
+                      <button className="icon-btn delete" onClick={() => handleDelete(service.id, service.name, service.image_url)}>
                         <Trash2 size={16} />
                       </button>
                     </div>
@@ -305,7 +303,7 @@ export default function AuxiliaryServices() {
           </div>
         )
       ) : (
-        /* Inquiries Tab View */
+        /* Inquiries Tab */
         <div className="modern-table-card">
           {inquiryLoading ? (
             <div className="loading-container">
@@ -375,7 +373,7 @@ export default function AuxiliaryServices() {
       {/* Add/Edit Modal */}
       {isModalOpen && (
         <div className="modal-overlay">
-          <div className="modal-content">
+          <div className="modal-content modal-lg">
             <div className="modal-header">
               <div className="modal-title-group">
                 <Settings size={18} className="modal-title-icon" />
@@ -454,7 +452,11 @@ export default function AuxiliaryServices() {
                       <button 
                         type="button" 
                         className="dropzone-remove"
-                        onClick={(e) => { e.stopPropagation(); setImageFile(null); setImagePreview(null); }}
+                        onClick={(e) => { 
+                          e.stopPropagation(); 
+                          setImageFile(null); 
+                          setImagePreview(null); 
+                        }}
                       >
                         <X size={14} />
                       </button>
@@ -463,6 +465,7 @@ export default function AuxiliaryServices() {
                     <div className="dropzone-placeholder">
                       <Upload size={24} className="dropzone-icon" />
                       <p>Click to upload service image</p>
+                      <p style={{ fontSize: '12px', color: '#94a3b8' }}>PNG, JPG or WEBP (MAX. 5MB)</p>
                     </div>
                   )}
                 </div>
