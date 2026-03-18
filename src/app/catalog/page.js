@@ -72,7 +72,41 @@ export default function Catalog() {
     }
   };
 
-  // ... (keep existing updateQuantity and handleAddToCart functions) ...
+  // --- Quantity Control ---
+  const updateQuantity = (id, delta) => {
+    setQuantities(prev => {
+      const current = prev[id] || 1;
+      const next = current + delta;
+      return { ...prev, [id]: next > 0 ? next : 1 };
+    });
+  };
+
+  // --- Add to Cart ---
+  const handleAddToCart = (product) => {
+    const qty = quantities[product.product_id] || 1;
+    
+    // Check if item is out of stock (quick check)
+    if (product.stock_quantity <= 0) {
+      alert("This product is currently out of stock.");
+      return;
+    }
+
+    setCart(prev => {
+      const existing = prev.find(item => item.product_id === product.product_id);
+      if (existing) {
+        return prev.map(item => 
+          item.product_id === product.product_id 
+            ? { ...item, qty: item.qty + qty } 
+            : item
+        );
+      }
+      return [...prev, { ...product, qty }];
+    });
+
+    // Reset quantity for this product
+    setQuantities(prev => ({ ...prev, [product.product_id]: 1 }));
+    alert(`${product.product_name} added to cart!`);
+  };
 
   const filteredItems = (activeType === "Products" ? products : services).filter((item) => {
     const matchesCategory = filter === "All" || item.category === filter;
@@ -88,7 +122,6 @@ export default function Catalog() {
       <Navbar cartCount={cart.reduce((t, i) => t + i.qty, 0)} onCartClick={() => setIsCartOpen(true)} />
 
       <main className="catalog-container">
-        {/* ... (keep existing header part) ... */}
         
         <header className="catalog-header">
           <div className="header-left">
