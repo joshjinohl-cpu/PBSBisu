@@ -12,6 +12,7 @@ import {
   Upload,
   Calendar,
 } from "lucide-react";
+import { uploadToCloudinary } from "@/lib/cloudinary";
 import "./inventory.styles.css";
 
 export default function Inventory() {
@@ -68,41 +69,8 @@ export default function Inventory() {
     setLoading(false);
   }
 
-  // Palitan ang dating uploadImage function ng ito:
-  async function uploadImageToCloudinary(file) {
-    const formData = new FormData();
-    formData.append("file", file);
-    formData.append(
-      "upload_preset",
-      process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET
-    );
-
-    try {
-      const response = await fetch(
-        `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/image/upload`,
-        {
-          method: "POST",
-          body: formData,
-        }
-      );
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        console.error("Cloudinary Error Detail:", errorData);
-        throw new Error(
-          `Cloudinary upload failed: ${
-            errorData.error?.message || response.statusText
-          }`
-        );
-      }
-
-      const data = await response.json();
-      return data.secure_url; // Ito ang ibabalik na URL
-    } catch (error) {
-      console.error("Cloudinary Error:", error);
-      throw error;
-    }
-  }
+  // --- CLOUDINARY UPLOAD ---
+  // Replaced with shared helper from @/lib/cloudinary
 
   const handleAddProduct = async (e) => {
     e.preventDefault();
@@ -111,8 +79,8 @@ export default function Inventory() {
       let image_url = null;
 
       if (imageFile) {
-        // Dito na tatawagin ang Cloudinary helper
-        image_url = await uploadImageToCloudinary(imageFile);
+        // Use shared helper
+        image_url = await uploadToCloudinary(imageFile);
       }
 
       const { data: insertedProduct, error } = await supabase
@@ -196,8 +164,8 @@ export default function Inventory() {
       let image_url = editingProduct.image_url;
 
       if (editImageFile) {
-        // Kung may bagong file, upload sa Cloudinary
-        image_url = await uploadImageToCloudinary(editImageFile);
+        // Kung may bagong file, upload sa Cloudinary gamit ang shared helper
+        image_url = await uploadToCloudinary(editImageFile);
       }
 
       const { error } = await supabase
