@@ -3,11 +3,13 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { 
-  Bell, Calendar, X, ChevronRight, Clock, 
-  Package, CalendarCheck, Send, Info, Megaphone 
+  Bell, Calendar, X, Clock, 
+  CalendarCheck, Send, Info, Megaphone 
 } from "lucide-react";
 import "./announcements.styles.css";
+import { useModal } from "@/context/ModalContext";
 
+// Configuration for each announcement type (icon, label, color, background)
 const TYPE_CONFIG = {
   product_availability: {
     icon: X,
@@ -36,13 +38,15 @@ const TYPE_CONFIG = {
 };
 
 export default function AnnouncementsBanner() {
+  const { showModal } = useModal();
   const [announcements, setAnnouncements] = useState([]);
   const [loading, setLoading] = useState(true);
   const [dismissed, setDismissed] = useState([]);
-  
-  // Reservation States
-  const [showModal, setShowModal] = useState(false);
+
+  // Reservation modal states
+  const [isResModalOpen, setIsResModalOpen] = useState(false);
   const [selectedAnn, setSelectedAnn] = useState(null);
+  const [selectedProduct, setSelectedProduct] = useState(null);
   const [qty, setQty] = useState(1);
   const [submitting, setSubmitting] = useState(false);
 
@@ -52,23 +56,40 @@ export default function AnnouncementsBanner() {
 
   const fetchAnnouncements = async () => {
     try {
+      // Trigger auto-archive before fetching to remove old/out-of-stock announcements
+      await fetch("/api/announcements/auto-archive");
+
+      // Fetch active announcements with their linked product stock details
       const { data, error } = await supabase
         .from("announcements")
-        .select("*")
+        .select(`
+          *,
+          products (
+            product_id,
+            product_name,
+            stock_quantity,
+            status
+          )
+        `)
         .eq("status", "active")
         .order("created_at", { ascending: false })
         .limit(6);
 
       if (error) throw error;
 
-      // Fetch reservation counts for each announcement
+      // For each announcement, count total pending reservations based on product_id
       const annWithCounts = await Promise.all((data || []).map(async (ann) => {
-        const { data: resData, error: resError } = await supabase
+        if (!ann.product_id) return { ...ann, totalReserved: 0 };
+
+        const { data: resData } = await supabase
           .from("reservations")
           .select("quantity")
-          .eq("announcement_id", ann.announcement_id);
-        
-        const totalReserved = (resData || []).reduce((sum, r) => sum + (r.quantity || 0), 0);
+          .eq("product_id", ann.product_id)
+          .eq("status", "pending");
+
+        const totalReserved = (resData || []).reduce(
+          (sum, r) => sum + (r.quantity || 0), 0
+        );
         return { ...ann, totalReserved };
       }));
 
@@ -80,13 +101,26 @@ export default function AnnouncementsBanner() {
     }
   };
 
+  // Open reservation modal and set selected announcement and product
+  const handleReserveClick = (item) => {
+    setSelectedAnn(item);
+    setSelectedProduct(item.products);
+    setIsResModalOpen(true);
+  };
+
+  // Handle reservation form submission
   const handleReserveSubmit = async (e) => {
     e.preventDefault();
     setSubmitting(true);
 
+    // Check if user is logged in
     const userStr = localStorage.getItem("user");
     if (!userStr) {
-      alert("Please sign in first to make a reservation.");
+      showModal({
+        title: "Sign in Required",
+        message: "Please sign in first to make a reservation.",
+        type: "warning"
+      });
       setSubmitting(false);
       return;
     }
@@ -95,12 +129,12 @@ export default function AnnouncementsBanner() {
     const userId = user.user_id || user.id;
 
     try {
+      // Send reservation request to API using product_id only (no announcement_id)
       const res = await fetch("/api/reservations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           user_id: userId,
-          announcement_id: selectedAnn.announcement_id,
           product_id: selectedAnn.product_id,
           quantity: parseInt(qty),
           pickup_date: selectedAnn.available_date,
@@ -113,98 +147,137 @@ export default function AnnouncementsBanner() {
         throw new Error(result.error || "Failed to submit reservation.");
       }
 
-      alert("Reservation submitted! Wait for approval in your dashboard.");
-      setShowModal(false);
+      showModal({
+        title: "Reservation Submitted!",
+        message: "Wait for approval in your dashboard.",
+        type: "success"
+      });
+      setIsResModalOpen(false);
       setQty(1);
-      fetchAnnouncements(); // Refresh counts
+
+      // Refresh announcements to update stock counts
+      fetchAnnouncements();
     } catch (err) {
-      alert("Error: " + err.message);
+      showModal({
+        title: "Submission Error",
+        message: err.message,
+        type: "error"
+      });
     } finally {
       setSubmitting(false);
     }
   };
 
+  // Filter out dismissed announcements
   const visible = announcements.filter((a) => !dismissed.includes(a.announcement_id));
   if (loading || visible.length === 0) return null;
 
   return (
     <section className="ann-section">
       <div className="ann-container">
-        {/* Header similar to your screenshot */}
+        {/* Section Header */}
         <div className="ann-header">
           <div className="ann-header-left">
             <div className="ann-header-icon-wrap"><Bell size={20} /></div>
             <div>
               <h2 className="ann-header-title">Latest Updates</h2>
-              <p className="ann-header-sub">Stay updated with harvest schedules and product availability</p>
+              <p className="ann-header-sub">
+                Stay updated with harvest schedules and product availability
+              </p>
             </div>
           </div>
         </div>
 
+        {/* Announcement Cards Grid */}
         <div className="ann-grid">
           {visible.map((item) => {
             const config = TYPE_CONFIG[item.announcement_type] || TYPE_CONFIG.general;
             const IconComp = config.icon;
 
+            // Calculate stock values from product (not from announcement)
+            const productStock = item.products?.stock_quantity || 0;
+            const totalReserved = item.totalReserved || 0;
+            const remainingStock = Math.max(0, productStock - totalReserved);
+            const percentReserved = productStock > 0
+              ? Math.round((totalReserved / productStock) * 100)
+              : 0;
+
+            // Check if deadline has passed
+            const isDeadlinePassed = item.preorder_deadline && 
+              new Date() > new Date(item.preorder_deadline);
+
             return (
               <div key={item.announcement_id} className="ann-card">
+                {/* Card Type Icon and Label */}
                 <div className="ann-card-top">
-                  <div className="ann-card-icon" style={{ background: config.bg, color: config.color }}><IconComp size={18} /></div>
-                  <span className="ann-card-type" style={{ color: config.color }}>{config.label}</span>
+                  <div 
+                    className="ann-card-icon" 
+                    style={{ background: config.bg, color: config.color }}
+                  >
+                    <IconComp size={18} />
+                  </div>
+                  <span className="ann-card-type" style={{ color: config.color }}>
+                    {config.label}
+                  </span>
                 </div>
 
+                {/* Card Title and Message */}
                 <h3 className="ann-card-title">{item.title}</h3>
                 <p className="ann-card-msg">{item.message}</p>
 
                 <div className="ann-card-meta">
+                  {/* Harvest/Available Date */}
                   {item.available_date && (
                     <div className="ann-meta-item ann-badge-harvest">
                       <Calendar size={13} />
-                      <span>Harvest: {new Date(item.available_date).toLocaleDateString("en-PH", { month: "short", day: "numeric" })}</span>
+                      <span>
+                        Harvest: {new Date(item.available_date).toLocaleDateString("en-PH", { 
+                          month: "short", day: "numeric" 
+                        })}
+                      </span>
                     </div>
                   )}
-                  {item.max_reservation_limit && (
+
+                  {/* Stock Progress Bar based on product stock */}
+                  {productStock > 0 && (
                     <div className="ann-item-progress-wrap">
                       <div className="ann-progress-top">
-                        <span className="ann-remaining-text">
-                          {Math.max(0, item.max_reservation_limit - (item.totalReserved || 0))}kg left
-                        </span>
-                        <span className="ann-percent-text">
-                          {Math.round(((item.totalReserved || 0) / item.max_reservation_limit) * 100)}% reserved
-                        </span>
+                        <span className="ann-remaining-text">{remainingStock}kg left</span>
+                        <span className="ann-percent-text">{percentReserved}% reserved</span>
                       </div>
                       <div className="ann-progress-bar">
-                        <div 
-                          className="ann-progress-fill" 
-                          style={{ width: `${Math.min(100, ((item.totalReserved || 0) / item.max_reservation_limit) * 100)}%` }}
+                        <div
+                          className="ann-progress-fill"
+                          style={{ width: `${Math.min(100, percentReserved)}%` }}
                         />
                       </div>
                     </div>
                   )}
+
+                  {/* Pre-order Deadline */}
                   {item.preorder_deadline && (
                     <div className="ann-meta-item ann-badge-deadline">
                       <Clock size={13} />
-                      <span>{new Date() > new Date(item.preorder_deadline) ? "Pre-order Closed" : `Deadline: ${new Date(item.preorder_deadline).toLocaleDateString()}`}</span>
+                      <span>
+                        {isDeadlinePassed
+                          ? "Pre-order Closed"
+                          : `Deadline: ${new Date(item.preorder_deadline).toLocaleDateString()}`}
+                      </span>
                     </div>
                   )}
                 </div>
 
+                {/* Reserve Button - shown only if reservation is enabled */}
                 {item.is_reservation_enabled && (
-                  <button 
+                  <button
                     className="ann-reserve-btn"
-                    disabled={
-                      (item.max_reservation_limit && (item.totalReserved || 0) >= item.max_reservation_limit) ||
-                      (item.preorder_deadline && new Date() > new Date(item.preorder_deadline))
-                    }
-                    onClick={() => {
-                      setSelectedAnn(item);
-                      setShowModal(true);
-                    }}
+                    disabled={remainingStock <= 0 || isDeadlinePassed}
+                    onClick={() => handleReserveClick(item)}
                   >
-                    <CalendarCheck size={14} /> 
-                    {(item.max_reservation_limit && (item.totalReserved || 0) >= item.max_reservation_limit) 
-                      ? "Fully Reserved" 
-                      : (item.preorder_deadline && new Date() > new Date(item.preorder_deadline))
+                    <CalendarCheck size={14} />
+                    {remainingStock <= 0
+                      ? "Fully Reserved"
+                      : isDeadlinePassed
                         ? "Deadline Passed"
                         : "Reserve Now"}
                   </button>
@@ -215,42 +288,81 @@ export default function AnnouncementsBanner() {
         </div>
       </div>
 
-      {/* --- Reservation Modal Pop-up --- */}
-      {showModal && selectedAnn && (
-        <div className="res-modal-overlay" onClick={() => setShowModal(false)}>
-          <div className="res-modal" onClick={(e) => e.stopPropagation()}>
+      {/* Reservation Modal */}
+      {isResModalOpen && selectedAnn && (
+        <div className="res-modal-overlay" onClick={() => setIsResModalOpen(false)}>
+          <div className="res-modal premium-modal" onClick={(e) => e.stopPropagation()}>
+            {/* Modal Header */}
             <div className="res-modal-header">
-              <h3>Reserve {selectedAnn.title}</h3>
-              <button onClick={() => setShowModal(false)}><X size={18} /></button>
-            </div>
-            <form onSubmit={handleReserveSubmit} className="res-modal-body">
-              <div className="res-info-box">
-                <Info size={16} />
+              <div className="modal-header-info">
+                <div className="modal-icon-badge">
+                  <CalendarCheck size={20} />
+                </div>
                 <div>
-                  <p>Pickup Date: <strong>{new Date(selectedAnn.available_date).toLocaleDateString()}</strong></p>
-                  {selectedAnn.preorder_deadline && (
-                    <p style={{ fontSize: '0.8rem', marginTop: '4px' }}>
-                      Deadline: <span style={{ color: '#ef4444' }}>{new Date(selectedAnn.preorder_deadline).toLocaleString()}</span>
-                    </p>
-                  )}
+                  <h3>Reserve {selectedAnn.title}</h3>
+                  <p className="modal-subtitle">Secure your harvest reservation</p>
                 </div>
               </div>
-              
-              <div className="res-field">
-                <label>How many kilos will you take?</label>
-                <input 
-                  type="number" 
-                  min="1" 
-                  max={selectedAnn.estimated_stock}
-                  value={qty}
-                  onChange={(e) => setQty(e.target.value)}
-                  required
-                />
+              <button className="modal-close-icon" onClick={() => setIsResModalOpen(false)}>
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Modal Form */}
+            <form onSubmit={handleReserveSubmit} className="res-modal-body">
+              {/* Reservation Info Box */}
+              <div className="res-info-pill-container">
+                <div className="res-info-pill">
+                  <Calendar size={14} />
+                  <span>Pickup: <strong>{new Date(selectedAnn.available_date).toLocaleDateString()}</strong></span>
+                </div>
+                {selectedProduct && (
+                  <div className="res-info-pill stock">
+                    <Info size={14} />
+                    <span>Stock: <strong>{selectedProduct.stock_quantity}kg</strong></span>
+                  </div>
+                )}
               </div>
 
-              <button type="submit" className="res-submit-btn" disabled={submitting}>
-                {submitting ? "Submitting..." : <><Send size={16} /> Confirm Reservation</>}
+              {selectedAnn.preorder_deadline && (
+                <div className="res-deadline-box">
+                  <Clock size={14} />
+                  <span>Deadline: <strong>{new Date(selectedAnn.preorder_deadline).toLocaleString()}</strong></span>
+                </div>
+              )}
+
+              {/* Quantity Input */}
+              <div className="res-field-group">
+                <div className="res-field-header">
+                  <label>Quantity (kg)</label>
+                  <span className="res-field-limit">Max {selectedProduct?.stock_quantity || 999}kg</span>
+                </div>
+                <div className="res-input-wrapper">
+                  <input
+                    type="number"
+                    min="1"
+                    max={selectedProduct?.stock_quantity || 999}
+                    value={qty}
+                    onChange={(e) => setQty(e.target.value)}
+                    required
+                    placeholder="Enter amount..."
+                  />
+                  <div className="input-unit">KG</div>
+                </div>
+              </div>
+
+              {/* Submit Button */}
+              <button type="submit" className="res-submit-btn-premium" disabled={submitting}>
+                {submitting ? (
+                  <div className="loader-inner">Submitting...</div>
+                ) : (
+                  <><Send size={18} /> Confirm Reservation</>
+                )}
               </button>
+              
+              <p className="res-disclaimer">
+                By confirming, you agree to pick up your order on the specified date.
+              </p>
             </form>
           </div>
         </div>

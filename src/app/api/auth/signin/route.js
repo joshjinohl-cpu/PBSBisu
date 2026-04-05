@@ -2,6 +2,7 @@ import { compare } from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { supabase } from "@/lib/supabase";
 
+
 export async function POST(req) {
   try {
     const { email, password } = await req.json();

@@ -100,8 +100,8 @@ export default function SystemSettings() {
         const customerRoles = ["student", "faculty", "external"];
         if (customerRoles.includes(role)) {
           setIsCustomer(true);
-          setActiveSection("profile"); // customers land on profile first
         }
+        setActiveSection("profile"); // Everyone lands on profile first now
       } catch {}
     }
   }, []);
@@ -288,8 +288,9 @@ export default function SystemSettings() {
     }
   }
 
-  // ── Nav — customers only see Profile + Password ───────────────────────────
+  // ── Nav — Everyone sees Profile + Password ──────────────────────────────
   const adminNavItems = [
+    { key: "profile",    icon: <User size={17} />,    label: "My Profile" },
     { key: "store",      icon: <Store size={17} />,   label: "Store Info" },
     { key: "password",   icon: <Lock size={17} />,    label: "Change Password" },
     { key: "notifs",     icon: <Bell size={17} />,    label: "Notifications" },

@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { uploadToCloudinary } from "@/lib/cloudinary";
 import "./inventory.styles.css";
+import NiceModal from "@/components/ui/nice-modal";
 
 export default function Inventory() {
   const [products, setProducts] = useState([]);
@@ -45,6 +46,28 @@ export default function Inventory() {
 
   const [toast, setToast] = useState(null);
 
+  // Modal State
+  const [modalConfig, setModalConfig] = useState({ 
+    isOpen: false, 
+    title: "", 
+    message: "", 
+    type: "info", 
+    onConfirm: null,
+    onCancel: null
+  });
+
+  const closeModal = () => setModalConfig(prev => ({ ...prev, isOpen: false }));
+  const openConfirmModal = (title, message, onConfirm) => {
+    setModalConfig({
+      isOpen: true,
+      title,
+      message,
+      type: "warning",
+      onConfirm,
+      onCancel: () => {}
+    });
+  };
+
   const showToast = (message, type = "error") => {
     setToast({ message, type });
     setTimeout(() => setToast(null), 4000);
@@ -59,6 +82,7 @@ export default function Inventory() {
     const { data, error } = await supabase
       .from("products")
       .select("*")
+      .eq("is_deleted", false)
       .order("product_id", { ascending: false });
 
     if (error) {
@@ -117,31 +141,31 @@ export default function Inventory() {
   };
 
   const handleDelete = async (id, name, imageUrl) => {
-    const confirmDelete = confirm(`Are you sure you want to delete "${name}"?`);
-    if (!confirmDelete) return;
+    openConfirmModal(
+      "Move to Trash",
+      `Are you sure you want to move "${name}" to the trash? You can restore it later from the Trash & Archive section.`,
+      async () => {
+        try {
+          // Soft delete: update is_deleted flag
+          const { error } = await supabase
+            .from("products")
+            .update({ 
+              is_deleted: true, 
+              deleted_at: new Date().toISOString(),
+              status: "Archived" 
+            })
+            .eq("product_id", id);
 
-    try {
-      // 1. Burahin ang image sa Cloudinary (kung may image)
-      if (imageUrl && !imageUrl.includes("placeholder")) {
-        await fetch("/api/cloudinary/delete", {
-          method: "POST",
-          body: JSON.stringify({ imageUrl }),
-        });
+          if (error) throw error;
+
+          // Remove from local state
+          setProducts(products.filter((p) => p.product_id !== id));
+          showToast(`"${name}" moved to trash.`, "success");
+        } catch (err) {
+          showToast("Error moving to trash: " + err.message, "error");
+        }
       }
-
-      // 2. Burahin ang record sa Supabase
-      const { error } = await supabase
-        .from("products")
-        .delete()
-        .eq("product_id", id);
-
-      if (error) throw error;
-
-      setProducts(products.filter((p) => p.product_id !== id));
-      showToast(`"${name}" and its image deleted successfully.`, "success");
-    } catch (err) {
-      showToast("Error deleting: " + err.message, "error");
-    }
+    );
   };
 
   const openEditModal = (product) => {
@@ -891,6 +915,11 @@ export default function Inventory() {
           </div>
         </div>
       )}
+      <NiceModal
+        {...modalConfig}
+        onClose={closeModal}
+      />
     </div>
   );
 }
+

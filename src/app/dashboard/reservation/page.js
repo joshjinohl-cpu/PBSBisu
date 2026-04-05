@@ -2,14 +2,35 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import {
-  Clock, CheckCircle2, XCircle, Package,
-  Calendar, ShoppingBag, AlertCircle, Banknote
+import { 
+  Package, Calendar, Clock, 
+  CheckCircle, XCircle, AlertCircle,
+  CreditCard, MapPin, ShoppingBag
 } from "lucide-react";
-import "./reservation.styles.css";
+import "./reservation.styles.css"; // keep your existing CSS
 
-export default function MyReservations() {
-  const [myRes, setMyRes] = useState([]);
+// Helper function to get status pill style
+const getStatusClass = (status) => {
+  switch (status?.toLowerCase()) {
+    case "approved": return "status-approved";
+    case "rejected": return "status-rejected";
+    case "claimed":  return "status-claimed";
+    default:         return "status-pending";
+  }
+};
+
+// Helper function to get status icon
+const getStatusIcon = (status) => {
+  switch (status?.toLowerCase()) {
+    case "approved": return <CheckCircle size={11} />;
+    case "rejected": return <XCircle size={11} />;
+    case "claimed":  return <CheckCircle size={11} />;
+    default:         return <AlertCircle size={11} />;
+  }
+};
+
+export default function ReservationPage() {
+  const [reservations, setReservations] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -17,120 +38,156 @@ export default function MyReservations() {
   }, []);
 
   const fetchMyReservations = async () => {
-    const userStr = localStorage.getItem("user");
-    if (!userStr) return;
-    const user = JSON.parse(userStr);
-
     try {
+      // Get logged in user from localStorage
+      const userStr = localStorage.getItem("user");
+      if (!userStr) return;
+
+      const user = JSON.parse(userStr);
+      const userId = user.user_id || user.id;
+
+      // Fetch reservations with product details for the current user
       const { data, error } = await supabase
         .from("reservations")
         .select(`
           *,
-          products (product_name, unit, price)
+          products (
+            product_id,
+            product_name,
+            price,
+            image_url,
+            unit
+          )
         `)
-        .eq("user_id", user.user_id)
+        .eq("user_id", userId)
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      setMyRes(data || []);
+
+      setReservations(data || []);
     } catch (err) {
-      console.error("Error fetching:", err.message);
+      console.error("Failed to fetch reservations:", err.message);
     } finally {
       setLoading(false);
     }
   };
 
-  const getStatusDetails = (status) => {
-    switch (status) {
-      case "approved":
-        return { icon: <CheckCircle2 size={14} />, className: "status-approved", label: "Confirmed" };
-      case "rejected":
-        return { icon: <XCircle size={14} />, className: "status-rejected", label: "Cancelled" };
-      case "claimed":
-        return { icon: <ShoppingBag size={14} />, className: "status-claimed", label: "Picked Up" };
-      default:
-        return { icon: <Clock size={14} />, className: "status-pending", label: "For Approval" };
-    }
-  };
-
-  if (loading) return <div className="res-loading">Loading your harvest slots…</div>;
+  // Show loading state
+  if (loading) {
+    return <div className="res-loading">Loading your reservations...</div>;
+  }
 
   return (
     <div className="my-res-wrapper">
-
-      {/* HEADER */}
+      {/* Page Header */}
       <div className="my-res-header">
         <div>
-          <h2>My Harvest Reservations</h2>
-          <p>Track the status of your pre-ordered fresh products.</p>
+          <h2>My Reservations</h2>
+          <p>Track your product reservations and pickup schedules</p>
         </div>
-        <div className="res-stat-badge">{myRes.length} Total Slots</div>
+        <span className="res-stat-badge">
+          {reservations.length} Reservation{reservations.length !== 1 ? "s" : ""}
+        </span>
       </div>
 
-      {/* EMPTY */}
-      {myRes.length === 0 ? (
+      {/* Empty State */}
+      {reservations.length === 0 ? (
         <div className="res-empty-state">
-          <AlertCircle size={44} />
+          <ShoppingBag size={48} />
           <h3>No Reservations Yet</h3>
-          <p>Check our latest announcements to reserve fresh harvest!</p>
+          <p>You have not made any reservations. Browse our announcements to reserve a product.</p>
         </div>
       ) : (
+        // Reservations Grid
         <div className="res-grid-list">
-          {myRes.map((res) => {
-            const status = getStatusDetails(res.status);
-            const total = (res.quantity * (res.products?.price || 0)).toLocaleString();
+          {reservations.map((res) => {
+            // Calculate total price based on product price and quantity
+            const totalPrice = (res.products?.price || 0) * (res.quantity || 0);
 
             return (
               <div key={res.reservation_id} className="res-item-card">
-
-                {/* TOP */}
+                {/* Card Top: Product Info and Status */}
                 <div className="res-card-top">
                   <div className="res-product-info">
                     <div className="res-icon-bg">
                       <Package size={20} />
                     </div>
                     <div>
-                      <h4>{res.products?.product_name}</h4>
+                      <h4>{res.products?.product_name || "Unknown Product"}</h4>
                       <span className="res-qty">
-                        {res.quantity} {res.products?.unit || "kg"} reserved
+                        {res.quantity} {res.products?.unit || "kg"}
                       </span>
                     </div>
                   </div>
-                  <div className={`res-status-pill ${status.className}`}>
-                    {status.icon}
-                    <span>{status.label}</span>
-                  </div>
+
+                  {/* Reservation Status Pill */}
+                  <span className={`res-status-pill ${getStatusClass(res.status)}`}>
+                    {getStatusIcon(res.status)}
+                    {res.status || "Pending"}
+                  </span>
                 </div>
 
-                {/* PAYMENT ROW */}
+                {/* Payment Row */}
                 <div className="res-payment-row">
-                  <div className={`res-payment-badge ${res.payment_status === "Paid" ? "paid" : "unpaid"}`}>
-                    <Banknote size={13} />
-                    <span>{res.payment_status || "Pending"}</span>
-                  </div>
-                  <span className="res-total-price">₱{total}</span>
+                  <span className={`res-payment-badge ${
+                    res.payment_status?.toLowerCase() === "paid" ? "paid" : "unpaid"
+                  }`}>
+                    <CreditCard size={12} />
+                    {res.payment_status || "Pending"}
+                  </span>
+                  <span className="res-total-price">
+                    ₱{totalPrice.toLocaleString("en-PH", { minimumFractionDigits: 2 })}
+                  </span>
                 </div>
 
-                {/* DETAILS */}
+                {/* Reservation Details */}
                 <div className="res-card-details">
+                  {/* Pickup Date */}
                   <div className="res-detail">
-                    <Calendar size={13} />
-                    <span>
-                      Pickup: <strong>{new Date(res.pickup_date).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}</strong>
-                    </span>
+                    <Calendar size={14} />
+                    <span>Pickup: <strong>
+                      {res.pickup_date 
+                        ? new Date(res.pickup_date).toLocaleDateString("en-PH", {
+                            year: "numeric", month: "long", day: "numeric"
+                          })
+                        : "Not set"}
+                    </strong></span>
                   </div>
+
+                  {/* Date Reserved */}
                   <div className="res-detail">
-                    <Clock size={13} />
-                    <span>
-                      Reserved on {new Date(res.created_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}
-                    </span>
+                    <Clock size={14} />
+                    <span>Reserved on: <strong>
+                      {new Date(res.created_at).toLocaleDateString("en-PH", {
+                        year: "numeric", month: "short", day: "numeric"
+                      })}
+                    </strong></span>
                   </div>
+
+                  {/* Payment Method */}
+                  {res.payment_method && (
+                    <div className="res-detail">
+                      <CreditCard size={14} />
+                      <span>Payment: <strong>{res.payment_method}</strong></span>
+                    </div>
+                  )}
                 </div>
 
-                {/* APPROVED NOTICE */}
-                {res.status === "approved" && (
+                {/* Approved Notice */}
+                {res.status?.toLowerCase() === "approved" && (
                   <div className="res-notice">
-                    Ready for pickup! Please visit the station on the harvest date.
+                    ✅ Your reservation is approved! Please pick up your order on the scheduled date.
+                  </div>
+                )}
+
+                {/* Rejected Notice */}
+                {res.status?.toLowerCase() === "rejected" && (
+                  <div className="res-notice" style={{ 
+                    background: "var(--danger-light)", 
+                    color: "#991b1b",
+                    borderColor: "var(--danger)" 
+                  }}>
+                    ❌ Your reservation was rejected. Please contact us for more information.
                   </div>
                 )}
               </div>

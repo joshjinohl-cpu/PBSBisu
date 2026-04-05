@@ -1,7 +1,12 @@
 "use client";
 import { useState, useEffect } from "react";
-import { Megaphone, Send, Clock, Type, Calendar, Package, Tag } from "lucide-react";
+import { 
+  Megaphone, Send, Clock, Type, 
+  Calendar, Package, Tag, Trash2, 
+  Edit3, CheckCircle, AlertCircle 
+} from "lucide-react";
 import "./announcements.styles.css";
+import NiceModal from "@/components/ui/nice-modal";
 
 export default function PostAnnouncement() {
   const [products, setProducts] = useState([]);
@@ -9,27 +14,51 @@ export default function PostAnnouncement() {
   const [message, setMessage] = useState("");
   const [selectedProduct, setSelectedProduct] = useState("");
   const [harvestDate, setHarvestDate] = useState("");
-  const [kilos, setKilos] = useState("");
   const [announcements, setAnnouncements] = useState([]);
   const [currentEditingId, setCurrentEditingId] = useState(null);
   const [isReservationEnabled, setIsReservationEnabled] = useState(false);
   const [maxReservationLimit, setMaxReservationLimit] = useState("");
   const [preorderDeadline, setPreorderDeadline] = useState("");
   const [loading, setLoading] = useState(false);
-  const [removing, setRemoving] = useState(false);
+  const [removing, setRemoving] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
   const [toast, setToast] = useState(null);
+
+  // Modal state for confirmation dialogs
+  const [modalConfig, setModalConfig] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+    type: "info",
+    onConfirm: null,
+    onCancel: null
+  });
+
+  const closeModal = () => setModalConfig(prev => ({ ...prev, isOpen: false }));
+
+  const openConfirmModal = (title, message, onConfirm) => {
+    setModalConfig({
+      isOpen: true,
+      title,
+      message,
+      type: "warning",
+      onConfirm,
+      onCancel: () => {}
+    });
+  };
 
   useEffect(() => {
     fetchProducts();
     fetchAnnouncements();
   }, []);
 
+  // Show toast notification for success or error
   const showToast = (type, msg) => {
     setToast({ type, msg });
     setTimeout(() => setToast(null), 3500);
   };
 
+  // Fetch all active products for the product dropdown
   const fetchProducts = async () => {
     try {
       const res = await fetch("/api/products");
@@ -40,18 +69,23 @@ export default function PostAnnouncement() {
     }
   };
 
+  // Fetch only active announcements to display in the table
   const fetchAnnouncements = async () => {
     try {
       const res = await fetch("/api/announcements");
       if (res.ok) {
         const data = await res.json();
-        setAnnouncements(Array.isArray(data) ? data : []);
+        const activeOnly = (Array.isArray(data) ? data : []).filter(
+          ann => ann.status === "active"
+        );
+        setAnnouncements(activeOnly);
       }
     } catch (e) {
       console.error("Failed to fetch announcements", e);
     }
   };
 
+  // Publish or update an announcement
   const handlePublish = async () => {
     if (!message.trim()) {
       showToast("error", "Message is required!");
@@ -59,12 +93,12 @@ export default function PostAnnouncement() {
     }
     setLoading(true);
 
+    // Build payload without estimated_stock — stock is managed by products table
     const payload = {
       title: title.trim() || "Harvest Update",
       message: message.trim(),
       product_id: selectedProduct || null,
       available_date: harvestDate || null,
-      estimated_stock: kilos || null,
       max_reservation_limit: maxReservationLimit || null,
       preorder_deadline: preorderDeadline || null,
       is_reservation_enabled: isReservationEnabled,
@@ -75,10 +109,12 @@ export default function PostAnnouncement() {
     try {
       const id = currentEditingId;
       const method = isEditing && id ? "PATCH" : "POST";
-      const url = isEditing && id ? `/api/announcements/${id}` : "/api/announcements";
+      const url = isEditing && id 
+        ? `/api/announcements/${id}` 
+        : "/api/announcements";
 
       const res = await fetch(url, {
-        method: method,
+        method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
@@ -98,22 +134,20 @@ export default function PostAnnouncement() {
     }
   };
 
+  // Pre-fill the form with existing announcement data for editing
   const handleEditStart = (ann) => {
     setTitle(ann.title || "");
     setMessage(ann.message || "");
     setSelectedProduct(ann.product_id || "");
 
-    // Format Available Date (YYYY-MM-DD)
     if (ann.available_date) {
       setHarvestDate(new Date(ann.available_date).toISOString().split('T')[0]);
     } else {
       setHarvestDate("");
     }
 
-    setKilos(ann.estimated_stock || "");
     setMaxReservationLimit(ann.max_reservation_limit || "");
 
-    // Format Pre-order Deadline (YYYY-MM-DDTHH:mm)
     if (ann.preorder_deadline) {
       const d = new Date(ann.preorder_deadline);
       const year = d.getFullYear();
@@ -130,7 +164,7 @@ export default function PostAnnouncement() {
     setCurrentEditingId(ann.announcement_id);
     setIsEditing(true);
 
-    // Scroll to the compose card
+    // Scroll to compose card smoothly
     const composeCard = document.querySelector('.compose-card');
     if (composeCard) {
       composeCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -139,32 +173,36 @@ export default function PostAnnouncement() {
     }
   };
 
+  // Soft delete announcement — moves to archive instead of permanent delete
   const handleRemove = async (id) => {
-    if (!confirm("Are you sure you want to remove this announcement?")) return;
-    
-    setRemoving(true);
-    try {
-      const res = await fetch(`/api/announcements/${id}`, { method: "DELETE" });
-
-      if (res.ok) {
-        showToast("success", "Announcement removed.");
-        fetchAnnouncements();
-      } else {
-        showToast("error", "Failed to remove.");
+    openConfirmModal(
+      "Archive Announcement",
+      "Are you sure you want to remove this announcement? It will be moved to the Trash & Archive.",
+      async () => {
+        setRemoving(id);
+        try {
+          const res = await fetch(`/api/announcements/${id}`, { method: "DELETE" });
+          if (res.ok) {
+            showToast("success", "Announcement moved to archive.");
+            fetchAnnouncements();
+          } else {
+            showToast("error", "Failed to remove.");
+          }
+        } catch (e) {
+          showToast("error", "Something went wrong.");
+        } finally {
+          setRemoving(null);
+        }
       }
-    } catch (e) {
-      showToast("error", "Something went wrong.");
-    } finally {
-      setRemoving(false);
-    }
+    );
   };
 
+  // Reset all form fields to default
   const resetForm = () => {
     setTitle("");
     setMessage("");
     setSelectedProduct("");
     setHarvestDate("");
-    setKilos("");
     setMaxReservationLimit("");
     setPreorderDeadline("");
     setIsReservationEnabled(false);
@@ -174,13 +212,17 @@ export default function PostAnnouncement() {
 
   return (
     <div className="ann-page">
+      {/* Toast Notification */}
       {toast && (
         <div className={`ann-toast ann-toast-${toast.type}`}>
-          {toast.type === "success" ? <Clock size={16} /> : <Clock size={16} />}
+          {toast.type === "success"
+            ? <CheckCircle size={16} />
+            : <AlertCircle size={16} />}
           <span>{toast.msg}</span>
         </div>
       )}
 
+      {/* Page Header */}
       <div className="ann-page-header">
         <div className="ann-header-icon">
           <Megaphone size={22} />
@@ -192,117 +234,146 @@ export default function PostAnnouncement() {
       </div>
 
       <div className="ann-layout-landscape">
-        {/* ── COMPOSE CARD (Full Width, Landscape) ── */}
+
+        {/* Compose/Edit Announcement Card */}
         <div className="ann-card compose-card">
           <div className="ann-card-header">
             <div className="ann-card-title-row">
               <div className="ann-card-icon"><Type size={15} /></div>
-              <span className="ann-card-title">{isEditing ? "Edit Smart Announcement" : "Compose Smart Announcement"}</span>
+              <span className="ann-card-title">
+                {isEditing ? "Edit Smart Announcement" : "Compose Smart Announcement"}
+              </span>
             </div>
             {isEditing && (
               <button className="ann-cancel-btn" onClick={resetForm}>Cancel</button>
             )}
           </div>
-          
+
           <div className="ann-card-body">
-            {/* Row 1: Title + Product */}
+            {/* Row 1: Title and Product Selection */}
             <div className="ann-form-row">
               <div className="ann-field">
-                <label className="ann-label"><Type size={13} /> Title <span className="ann-label-optional">(optional)</span></label>
-                <input type="text" className="ann-input" placeholder="e.g. Fresh Harvest Available!" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
+                <label className="ann-label">
+                  <Type size={13} /> Title 
+                  <span className="ann-label-optional">(optional)</span>
+                </label>
+                <input
+                  type="text"
+                  className="ann-input"
+                  placeholder="e.g. Fresh Harvest Available!"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  maxLength={80}
+                />
               </div>
               <div className="ann-field">
-                <label className="ann-label"><Tag size={13}/> Link to Product</label>
-                <select 
-                  className="ann-input" 
-                  value={selectedProduct} 
+                <label className="ann-label">
+                  <Tag size={13} /> Link to Product
+                </label>
+                <select
+                  className="ann-input"
+                  value={selectedProduct}
                   onChange={(e) => setSelectedProduct(e.target.value)}
                 >
                   <option value="">-- Select Product (Optional) --</option>
                   {products.map(p => (
                     <option key={p.product_id} value={p.product_id}>
-                      {p.product_name} (Current Stock: {p.stock_quantity})
+                      {p.product_name} (Stock: {p.stock_quantity})
                     </option>
                   ))}
                 </select>
               </div>
             </div>
 
-            {/* Row 2: Harvest Date + Kilos + Toggle */}
+            {/* Row 2: Harvest Date and Reservation Toggle */}
             <div className="ann-form-row ann-form-row-3">
               <div className="ann-field">
-                <label className="ann-label"><Calendar size={13}/> Harvest Date</label>
-                <input type="date" className="ann-input" value={harvestDate} onChange={(e)=>setHarvestDate(e.target.value)} />
-              </div>
-              <div className="ann-field">
-                <label className="ann-label"><Package size={13}/> Available Kilos/Units</label>
-                <input type="number" className="ann-input" placeholder="e.g. 50" value={kilos} onChange={(e)=>setKilos(e.target.value)} />
+                <label className="ann-label">
+                  <Calendar size={13} /> Harvest Date
+                </label>
+                <input
+                  type="date"
+                  className="ann-input"
+                  value={harvestDate}
+                  onChange={(e) => setHarvestDate(e.target.value)}
+                />
               </div>
               <div className="ann-field">
                 <label className="ann-label" style={{ visibility: 'hidden' }}>Toggle</label>
                 <label className="ann-toggle-field">
-                  <input 
-                    type="checkbox" 
+                  <input
+                    type="checkbox"
                     checked={isReservationEnabled}
-                    onChange={(e) => setIsReservationEnabled(e.target.checked)} 
+                    onChange={(e) => setIsReservationEnabled(e.target.checked)}
                   />
                   <span className="ann-toggle-label">Enable Reservation</span>
                 </label>
               </div>
             </div>
 
-            {/* Row 2.5: Reservation fields (conditional) */}
+            {/* Row 3: Reservation Settings — shown only when reservation is enabled */}
             {isReservationEnabled && (
               <div className="ann-form-row">
                 <div className="ann-field">
-                  <label className="ann-label"><Package size={13}/> Max Reservation Limit</label>
-                  <input 
-                    type="number" 
-                    className="ann-input" 
-                    placeholder="e.g. 100" 
-                    value={maxReservationLimit} 
-                    onChange={(e)=>setMaxReservationLimit(e.target.value)} 
+                  <label className="ann-label">
+                    <Package size={13} /> Max Reservation Limit
+                  </label>
+                  <input
+                    type="number"
+                    className="ann-input"
+                    placeholder="e.g. 100"
+                    value={maxReservationLimit}
+                    onChange={(e) => setMaxReservationLimit(e.target.value)}
                   />
                 </div>
                 <div className="ann-field">
-                  <label className="ann-label"><Clock size={13}/> Pre-order Deadline</label>
-                  <input 
-                    type="datetime-local" 
-                    className="ann-input" 
-                    value={preorderDeadline} 
-                    onChange={(e)=>setPreorderDeadline(e.target.value)} 
+                  <label className="ann-label">
+                    <Clock size={13} /> Pre-order Deadline
+                  </label>
+                  <input
+                    type="datetime-local"
+                    className="ann-input"
+                    value={preorderDeadline}
+                    onChange={(e) => setPreorderDeadline(e.target.value)}
                   />
                 </div>
               </div>
             )}
 
-            {/* Row 3: Message + Publish */}
+            {/* Row 4: Message and Publish Button */}
             <div className="ann-form-row ann-form-row-msg">
               <div className="ann-field" style={{ flex: 1 }}>
-                <label className="ann-label"><Type size={13}/> Message <span className="ann-label-required">*</span></label>
-                <textarea 
-                  className="ann-textarea" 
-                  placeholder="Ex: Magha-harvest kami ng Bangus bukas! 50kg lang available."
+                <label className="ann-label">
+                  <Type size={13} /> Message 
+                  <span className="ann-label-required">*</span>
+                </label>
+                <textarea
+                  className="ann-textarea"
+                  placeholder="e.g. Fresh Bangus harvest tomorrow! Limited stocks only."
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                 />
               </div>
               <div className="ann-field ann-publish-col">
-                <button 
-                  className={`ann-btn ${isEditing ? 'ann-btn-update' : 'ann-btn-publish'}`} 
-                  onClick={handlePublish} 
+                <button
+                  className={`ann-btn ${isEditing ? 'ann-btn-update' : 'ann-btn-publish'}`}
+                  onClick={handlePublish}
                   disabled={loading}
                 >
-                  {loading ? <span className="ann-spinner" /> : (isEditing ? <Clock size={15} /> : <Send size={15} />)}
-                  {loading ? (isEditing ? "Saving..." : "Publishing...") : (isEditing ? "Update" : "Publish")}
+                  {loading
+                    ? <span className="ann-spinner" />
+                    : (isEditing ? <Clock size={15} /> : <Send size={15} />)}
+                  {loading
+                    ? (isEditing ? "Saving..." : "Publishing...")
+                    : (isEditing ? "Update" : "Publish")}
                 </button>
               </div>
             </div>
           </div>
         </div>
 
-        {/* ── ACTIVE ANNOUNCEMENTS (Horizontal Cards Row) ── */}
-        <div className="ann-card status-card">
+        {/* Active Announcements Table */}
+        <div className="ann-card">
           <div className="ann-card-header">
             <div className="ann-card-title-row">
               <div className="ann-card-icon"><Clock size={15} /></div>
@@ -310,44 +381,91 @@ export default function PostAnnouncement() {
             </div>
             <span className="ann-count-badge">{announcements.length}</span>
           </div>
-          <div className="ann-card-body ann-history-horizontal">
-            {announcements.length > 0 ? (
-              announcements.map((ann) => (
-                <div 
-                  key={ann.announcement_id} 
-                  className={`ann-history-card ${currentEditingId === ann.announcement_id ? 'editing' : ''}`}
-                >
-                  <div className="ann-status-top">
-                    <div className="ann-status-badge live small"><span className="ann-live-dot" /> Live</div>
-                    <span className="ann-date-small">{new Date(ann.created_at).toLocaleDateString()}</span>
+
+          <div className="ann-table-wrapper">
+            {announcements.length === 0 ? (
+              <div className="ann-table-empty">
+                <div className="ann-table-empty-inner">
+                  <div className="ann-table-empty-icon">
+                    <Megaphone size={20} />
                   </div>
-                  <div className="ann-current-preview mini">
-                    {ann.title && <p className="ann-current-title">{ann.title}</p>}
-                    <p className="ann-current-msg">{ann.message}</p>
-                  </div>
-                  <div className="ann-status-actions">
-                    <button 
-                      className={`ann-status-btn ann-edit-btn ${currentEditingId === ann.announcement_id ? 'active' : ''}`} 
-                      onClick={() => handleEditStart(ann)}
-                    >
-                      <Type size={12} /> {currentEditingId === ann.announcement_id ? "Editing" : "Edit"}
-                    </button>
-                    <button className="ann-status-btn ann-delete-btn" onClick={() => handleRemove(ann.announcement_id)} disabled={removing}>
-                      {removing ? <span className="ann-spinner ann-spinner-red" /> : <Clock size={12} />}
-                      Delete
-                    </button>
-                  </div>
+                  <p className="ann-table-empty-text">No active announcements</p>
+                  <p className="ann-table-empty-sub">Publish an announcement to see it here.</p>
                 </div>
-              ))
-            ) : (
-              <div className="ann-status-empty">
-                <div className="ann-status-badge offline">No Active Announcement</div>
-                <p className="ann-status-note">Publish an announcement to see it here and on the homepage.</p>
               </div>
+            ) : (
+              <table className="ann-table">
+                <thead>
+                  <tr>
+                    <th>Status</th>
+                    <th>Title</th>
+                    <th>Message</th>
+                    <th>Date</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {announcements.map((ann) => (
+                    <tr
+                      key={ann.announcement_id}
+                      className={currentEditingId === ann.announcement_id ? 'editing-row' : ''}
+                    >
+                      <td className="td-status">
+                        <div className="ann-status-badge live">
+                          <span className="ann-live-dot" /> Live
+                        </div>
+                      </td>
+                      <td className="td-title">
+                        {ann.title || (
+                          <span style={{ color: '#c0c7d0', fontStyle: 'italic' }}>
+                            No title
+                          </span>
+                        )}
+                      </td>
+                      <td className="td-message">{ann.message}</td>
+                      <td className="td-date">
+                        {new Date(ann.created_at).toLocaleDateString('en-PH', {
+                          month: 'short', day: 'numeric', year: 'numeric'
+                        })}
+                      </td>
+                      <td className="td-actions">
+                        <div className="ann-table-actions">
+                          {/* Edit Button */}
+                          <button
+                            className={`ann-tbl-edit-btn ${currentEditingId === ann.announcement_id ? 'active' : ''}`}
+                            onClick={() => handleEditStart(ann)}
+                          >
+                            <Edit3 size={12} />
+                            {currentEditingId === ann.announcement_id ? "Editing" : "Edit"}
+                          </button>
+
+                          {/* Delete/Archive Button */}
+                          <button
+                            className="ann-tbl-delete-btn"
+                            onClick={() => handleRemove(ann.announcement_id)}
+                            disabled={removing === ann.announcement_id}
+                          >
+                            {removing === ann.announcement_id
+                              ? <span className="ann-spinner ann-spinner-red" />
+                              : <Trash2 size={12} />}
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             )}
           </div>
         </div>
       </div>
+
+      {/* Confirmation Modal */}
+      <NiceModal
+        {...modalConfig}
+        onClose={closeModal}
+      />
     </div>
   );
 }

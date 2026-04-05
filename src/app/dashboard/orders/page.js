@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import './orders.styles.css';
 
+// Order progress steps shown in the view modal
 const STATUS_STEPS = [
   { key: "pending",   label: "Order Placed",  icon: "📋", desc: "Your order has been received" },
   { key: "confirmed", label: "Confirmed",      icon: "✅", desc: "Order confirmed by PBS staff" },
@@ -19,8 +20,10 @@ const STATUS_STEPS = [
   { key: "delivered", label: "Delivered",      icon: "🎉", desc: "Order successfully delivered" },
 ];
 
+// Only pending orders can be edited by customers
 const EDITABLE_STATUSES = ["pending"];
 
+// Filter options for the status dropdown
 const STATUS_FILTER_OPTIONS = [
   { value: "all",       label: "All Orders" },
   { value: "pending",   label: "Pending" },
@@ -31,8 +34,10 @@ const STATUS_FILTER_OPTIONS = [
   { value: "cancelled", label: "Cancelled" },
 ];
 
+// Status options available for admin to select
 const STATUS_OPTIONS = ["pending", "confirmed", "preparing", "ready", "delivered", "cancelled"];
 
+// Get the current step index based on order status
 function getStepIndex(status) {
   const s = (status || "").toLowerCase();
   if (s === "pending")                           return 0;
@@ -43,10 +48,12 @@ function getStepIndex(status) {
   return 0;
 }
 
+// Check if an order status allows editing
 function canModify(status) {
   return EDITABLE_STATUSES.includes((status || "").toLowerCase());
 }
 
+// Simple credit card SVG icon
 function CreditCardIcon() {
   return (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -81,6 +88,7 @@ export default function OrdersPage() {
 
   useEffect(() => { fetchOrders(); }, []);
 
+  // Fetch all orders based on user role
   const fetchOrders = async () => {
     setLoading(true);
     try {
@@ -89,6 +97,7 @@ export default function OrdersPage() {
       const adminMode = role === "admin" || role === "staff" || role === "faculty";
       setIsAdmin(adminMode);
 
+      // Base query — exclude soft deleted orders
       let query = supabase
         .from('orders')
         .select(`
@@ -97,8 +106,10 @@ export default function OrdersPage() {
           customer_id, delivery_address, contact_number, notes,
           delivery_status
         `)
+        .eq('is_deleted', false)
         .order('order_date', { ascending: false });
 
+      // Customers only see their own orders
       if (!adminMode) {
         if (!loggedUserId) { setOrders([]); setLoading(false); return; }
         query = query.eq('customer_id', loggedUserId);
@@ -107,6 +118,7 @@ export default function OrdersPage() {
       const { data: ordersData, error: ordersError } = await query;
       if (ordersError) throw ordersError;
 
+      // Fetch customer names for all orders
       const customerIds = [...new Set((ordersData || []).map(o => o.customer_id).filter(Boolean))];
       let usersMap = {};
       if (customerIds.length > 0) {
@@ -115,6 +127,7 @@ export default function OrdersPage() {
         if (usersData) usersMap = Object.fromEntries(usersData.map(u => [u.user_id, u.fullname]));
       }
 
+      // Fetch product names for each order
       const orderIds = (ordersData || []).map(o => o.order_id);
       let orderNamesMap = {};
       if (orderIds.length > 0) {
@@ -127,7 +140,9 @@ export default function OrdersPage() {
           if (productIds.length > 0) {
             const { data: productsData } = await supabase
               .from('products').select('product_id, product_name').in('product_id', productIds);
-            if (productsData) productsMap = Object.fromEntries(productsData.map(p => [p.product_id, p.product_name]));
+            if (productsData) productsMap = Object.fromEntries(
+              productsData.map(p => [p.product_id, p.product_name])
+            );
           }
           detailsData.forEach(d => {
             const name = productsMap[d.product_id];
@@ -152,7 +167,7 @@ export default function OrdersPage() {
     }
   };
 
-  // ✅ UPDATED: uses quantity & unit_price from orders_details
+  // Open order details modal and fetch order items
   const openView = async (order) => {
     setSelectedOrder(order);
     setIsViewOpen(true);
@@ -169,12 +184,20 @@ export default function OrdersPage() {
         `)
         .eq("order_id", order.order_id);
       setOrderItems(data || []);
-    } catch { setOrderItems([]); }
-    finally { setItemsLoading(false); }
+    } catch { 
+      setOrderItems([]); 
+    } finally { 
+      setItemsLoading(false); 
+    }
   };
 
-  const closeView = () => { setIsViewOpen(false); setSelectedOrder(null); setOrderItems([]); };
+  const closeView = () => { 
+    setIsViewOpen(false); 
+    setSelectedOrder(null); 
+    setOrderItems([]); 
+  };
 
+  // Update order status (admin only)
   const updateStatus = async (orderId, newStatus) => {
     setStatusLoading(true);
     try {
@@ -182,38 +205,67 @@ export default function OrdersPage() {
         .from('orders').update({ status: newStatus }).eq('order_id', orderId);
       if (error) throw error;
       setOrders(prev => prev.map(o => o.order_id === orderId ? { ...o, status: newStatus } : o));
-      if (selectedOrder?.order_id === orderId) setSelectedOrder(prev => ({ ...prev, status: newStatus }));
-    } catch (err) { console.error("Status update error:", err.message); }
-    finally { setStatusLoading(false); }
+      if (selectedOrder?.order_id === orderId) 
+        setSelectedOrder(prev => ({ ...prev, status: newStatus }));
+    } catch (err) { 
+      console.error("Status update error:", err.message); 
+    } finally { 
+      setStatusLoading(false); 
+    }
   };
 
-  const openCancel = (order, e) => { e?.stopPropagation(); setCancelOrder(order); };
+  const openCancel = (order, e) => { 
+    e?.stopPropagation(); 
+    setCancelOrder(order); 
+  };
 
+  // Handle order cancellation or soft delete
   const confirmCancel = async () => {
     if (!cancelOrder) return;
     setCancelLoading(true);
     try {
       if (isAdmin) {
-        await supabase.from('orders_details').delete().eq('order_id', cancelOrder.order_id);
-        const { error } = await supabase.from('orders').delete().eq('order_id', cancelOrder.order_id);
+        // Admin: soft delete — moves order to Trash & Archive instead of permanent delete
+        const { error } = await supabase
+          .from('orders')
+          .update({ 
+            is_deleted: true, 
+            deleted_at: new Date().toISOString() 
+          })
+          .eq('order_id', cancelOrder.order_id);
+
         if (error) throw error;
+
+        // Remove from current orders list view
         setOrders(prev => prev.filter(o => o.order_id !== cancelOrder.order_id));
         if (selectedOrder?.order_id === cancelOrder.order_id) closeView();
+
       } else {
+        // Customer: mark order as cancelled (not deleted)
         const { error } = await supabase
-          .from('orders').update({ status: 'cancelled' }).eq('order_id', cancelOrder.order_id);
+          .from('orders')
+          .update({ status: 'cancelled' })
+          .eq('order_id', cancelOrder.order_id);
+
         if (error) throw error;
+
         setOrders(prev => prev.map(o =>
           o.order_id === cancelOrder.order_id ? { ...o, status: 'cancelled' } : o
         ));
         if (selectedOrder?.order_id === cancelOrder.order_id)
           setSelectedOrder(prev => ({ ...prev, status: 'cancelled' }));
       }
+
       setCancelOrder(null);
-    } catch (err) { console.error("Delete/Cancel error:", err.message); alert("Error: " + err.message); }
-    finally { setCancelLoading(false); }
+    } catch (err) { 
+      console.error("Delete/Cancel error:", err.message); 
+      alert("Error: " + err.message); 
+    } finally { 
+      setCancelLoading(false); 
+    }
   };
 
+  // Open edit modal with current order data pre-filled
   const openEdit = (order, e) => {
     e?.stopPropagation();
     setEditOrder(order);
@@ -226,6 +278,7 @@ export default function OrdersPage() {
     setEditSuccess(false);
   };
 
+  // Save edited order details
   const saveEdit = async () => {
     if (!editOrder) return;
     setEditLoading(true);
@@ -236,15 +289,25 @@ export default function OrdersPage() {
         payment_method:   editForm.payment_method,
         notes:            editForm.notes,
       }).eq('order_id', editOrder.order_id);
+
       if (error) throw error;
-      setOrders(prev => prev.map(o => o.order_id === editOrder.order_id ? { ...o, ...editForm } : o));
-      if (selectedOrder?.order_id === editOrder.order_id) setSelectedOrder(prev => ({ ...prev, ...editForm }));
+
+      setOrders(prev => prev.map(o => 
+        o.order_id === editOrder.order_id ? { ...o, ...editForm } : o
+      ));
+      if (selectedOrder?.order_id === editOrder.order_id) 
+        setSelectedOrder(prev => ({ ...prev, ...editForm }));
+
       setEditSuccess(true);
       setTimeout(() => { setEditOrder(null); setEditSuccess(false); }, 1200);
-    } catch (err) { console.error("Edit error:", err.message); }
-    finally { setEditLoading(false); }
+    } catch (err) { 
+      console.error("Edit error:", err.message); 
+    } finally { 
+      setEditLoading(false); 
+    }
   };
 
+  // Filter orders by search term and status
   const filtered = orders.filter(o => {
     const matchSearch =
       o.customer.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -258,6 +321,7 @@ export default function OrdersPage() {
 
   const currentStep = selectedOrder ? getStepIndex(selectedOrder.status) : 0;
 
+  // Count orders per status for filter pill badges
   const statusCounts = STATUS_FILTER_OPTIONS.reduce((acc, opt) => {
     acc[opt.value] = opt.value === "all"
       ? orders.length
@@ -268,6 +332,7 @@ export default function OrdersPage() {
   return (
     <div className="om-container">
 
+      {/* Back button for customer view */}
       {!isAdmin && (
         <button className="om-back-btn" onClick={() => router.push('/catalog')}>
           <ArrowLeft size={16} /> Back to Catalog
@@ -278,14 +343,20 @@ export default function OrdersPage() {
         <div className="om-card-header">
           <div className="om-header-left">
             <h2 className="om-title">{isAdmin ? "All Orders" : "My Orders"}</h2>
-            <span className="om-count">{filtered.length} order{filtered.length !== 1 ? 's' : ''}</span>
+            <span className="om-count">
+              {filtered.length} order{filtered.length !== 1 ? 's' : ''}
+            </span>
           </div>
           <div className="om-header-controls">
+            {/* Status filter dropdown — admin only */}
             {isAdmin && (
               <div className="om-filter-wrap">
                 <Filter size={15} className="om-filter-icon" />
-                <select className="om-filter-select" value={statusFilter}
-                  onChange={e => setStatusFilter(e.target.value)}>
+                <select 
+                  className="om-filter-select" 
+                  value={statusFilter}
+                  onChange={e => setStatusFilter(e.target.value)}
+                >
                   {STATUS_FILTER_OPTIONS.map(opt => (
                     <option key={opt.value} value={opt.value}>
                       {opt.label}{statusCounts[opt.value] > 0 ? ` (${statusCounts[opt.value]})` : ''}
@@ -294,25 +365,37 @@ export default function OrdersPage() {
                 </select>
               </div>
             )}
+
+            {/* Search input */}
             <div className="om-search-wrap">
               <Search size={16} className="om-search-icon" />
-              <input type="text"
-                placeholder={isAdmin ? "Search by customer or Order ID..." : "Search by name or Order ID..."}
-                value={searchTerm} onChange={e => setSearchTerm(e.target.value)}
-                className="om-search-input" />
+              <input 
+                type="text"
+                placeholder={isAdmin 
+                  ? "Search by customer or Order ID..." 
+                  : "Search by name or Order ID..."}
+                value={searchTerm} 
+                onChange={e => setSearchTerm(e.target.value)}
+                className="om-search-input" 
+              />
               {searchTerm && (
-                <button className="om-search-clear" onClick={() => setSearchTerm("")}><X size={14} /></button>
+                <button className="om-search-clear" onClick={() => setSearchTerm("")}>
+                  <X size={14} />
+                </button>
               )}
             </div>
           </div>
         </div>
 
+        {/* Status filter pills — admin only */}
         {isAdmin && (
           <div className="om-filter-pills">
             {STATUS_FILTER_OPTIONS.map(opt => (
-              <button key={opt.value}
+              <button 
+                key={opt.value}
                 className={`om-filter-pill ${statusFilter === opt.value ? "om-pill-active" : ""}`}
-                onClick={() => setStatusFilter(opt.value)}>
+                onClick={() => setStatusFilter(opt.value)}
+              >
                 {opt.label}
                 {statusCounts[opt.value] > 0 && (
                   <span className="om-pill-count">{statusCounts[opt.value]}</span>
@@ -322,15 +405,21 @@ export default function OrdersPage() {
           </div>
         )}
 
+        {/* Orders Table */}
         <div className="om-table-wrap">
           {loading ? (
-            <div className="om-empty"><div className="om-spinner" /><p>Loading orders...</p></div>
+            <div className="om-empty">
+              <div className="om-spinner" />
+              <p>Loading orders...</p>
+            </div>
           ) : filtered.length === 0 ? (
             <div className="om-empty">
               <ShoppingBag size={40} className="om-empty-icon" />
               <p>No orders found{statusFilter !== "all" ? ` for "${statusFilter}"` : ""}.</p>
               {statusFilter !== "all" && (
-                <button className="om-clear-filter" onClick={() => setStatusFilter("all")}>Clear filter</button>
+                <button className="om-clear-filter" onClick={() => setStatusFilter("all")}>
+                  Clear filter
+                </button>
               )}
             </div>
           ) : (
@@ -350,12 +439,16 @@ export default function OrdersPage() {
               <tbody>
                 {filtered.map(order => (
                   <tr key={order.order_id} className="om-row">
-                    <td data-label="Order ID" className="om-id-cell">{encodeOrderId(order.order_id)}</td>
+                    <td data-label="Order ID" className="om-id-cell">
+                      {encodeOrderId(order.order_id)}
+                    </td>
                     <td data-label="Customer">
                       <div className="om-customer-name">{order.customer}</div>
                       <div className="om-date-sub">
                         {(order.order_date || order.created_at)
-                          ? new Date(order.order_date || order.created_at).toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "numeric" })
+                          ? new Date(order.order_date || order.created_at).toLocaleDateString("en-PH", { 
+                              year: "numeric", month: "short", day: "numeric" 
+                            })
                           : "N/A"}
                       </div>
                     </td>
@@ -383,9 +476,12 @@ export default function OrdersPage() {
                           className={`om-status-select om-status-${(order.status || "pending").toLowerCase().replace(/\s+/g, "-")}`}
                           value={order.status || "pending"}
                           onChange={e => updateStatus(order.order_id, e.target.value)}
-                          disabled={statusLoading}>
+                          disabled={statusLoading}
+                        >
                           {STATUS_OPTIONS.map(s => (
-                            <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
+                            <option key={s} value={s}>
+                              {s.charAt(0).toUpperCase() + s.slice(1)}
+                            </option>
                           ))}
                         </select>
                       ) : (
@@ -399,14 +495,34 @@ export default function OrdersPage() {
                         <button className="om-view-btn" onClick={() => openView(order)}>
                           View <ChevronRight size={13} />
                         </button>
+                        {/* Edit and cancel buttons for customers on pending orders */}
                         {!isAdmin && canModify(order.status) && (
                           <>
-                            <button className="om-edit-btn" onClick={e => openEdit(order, e)} title="Edit Order"><Pencil size={14} /></button>
-                            <button className="om-cancel-btn-icon" onClick={e => openCancel(order, e)} title="Cancel Order"><Trash2 size={14} /></button>
+                            <button 
+                              className="om-edit-btn" 
+                              onClick={e => openEdit(order, e)} 
+                              title="Edit Order"
+                            >
+                              <Pencil size={14} />
+                            </button>
+                            <button 
+                              className="om-cancel-btn-icon" 
+                              onClick={e => openCancel(order, e)} 
+                              title="Cancel Order"
+                            >
+                              <Trash2 size={14} />
+                            </button>
                           </>
                         )}
+                        {/* Delete button for admin — moves to archive */}
                         {isAdmin && (
-                          <button className="om-cancel-btn-icon" onClick={e => openCancel(order, e)} title="Delete Order"><Trash2 size={14} /></button>
+                          <button 
+                            className="om-cancel-btn-icon" 
+                            onClick={e => openCancel(order, e)} 
+                            title="Move to Archive"
+                          >
+                            <Trash2 size={14} />
+                          </button>
                         )}
                       </div>
                     </td>
@@ -418,7 +534,7 @@ export default function OrdersPage() {
         </div>
       </div>
 
-      {/* VIEW MODAL */}
+      {/* Order View Modal */}
       {isViewOpen && selectedOrder && (
         <div className="om-overlay" onClick={closeView}>
           <div className="om-modal" onClick={e => e.stopPropagation()}>
@@ -427,7 +543,9 @@ export default function OrdersPage() {
                 <div className="om-modal-order-id">{encodeOrderId(selectedOrder.order_id)}</div>
                 <div className="om-modal-date">
                   {(selectedOrder.order_date || selectedOrder.created_at)
-                    ? new Date(selectedOrder.order_date || selectedOrder.created_at).toLocaleDateString("en-PH", { year: "numeric", month: "long", day: "numeric" })
+                    ? new Date(selectedOrder.order_date || selectedOrder.created_at).toLocaleDateString("en-PH", { 
+                        year: "numeric", month: "long", day: "numeric" 
+                      })
                     : "N/A"}
                 </div>
               </div>
@@ -437,9 +555,12 @@ export default function OrdersPage() {
                     className={`om-status-select om-status-${(selectedOrder.status || "pending").toLowerCase().replace(/\s+/g, "-")}`}
                     value={selectedOrder.status || "pending"}
                     onChange={e => updateStatus(selectedOrder.order_id, e.target.value)}
-                    disabled={statusLoading}>
+                    disabled={statusLoading}
+                  >
                     {STATUS_OPTIONS.map(s => (
-                      <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>
+                      <option key={s} value={s}>
+                        {s.charAt(0).toUpperCase() + s.slice(1)}
+                      </option>
                     ))}
                   </select>
                 ) : (
@@ -447,21 +568,31 @@ export default function OrdersPage() {
                     {selectedOrder.status || "Pending"}
                   </span>
                 )}
+                {/* Customer edit and cancel buttons in modal */}
                 {!isAdmin && canModify(selectedOrder.status) && (
                   <>
-                    <button className="om-modal-action-btn edit" onClick={() => { closeView(); openEdit(selectedOrder); }}>
+                    <button 
+                      className="om-modal-action-btn edit" 
+                      onClick={() => { closeView(); openEdit(selectedOrder); }}
+                    >
                       <Pencil size={13} /> Edit
                     </button>
-                    <button className="om-modal-action-btn cancel" onClick={() => { closeView(); openCancel(selectedOrder); }}>
+                    <button 
+                      className="om-modal-action-btn cancel" 
+                      onClick={() => { closeView(); openCancel(selectedOrder); }}
+                    >
                       <Trash2 size={13} /> Cancel
                     </button>
                   </>
                 )}
-                <button className="om-modal-close" onClick={closeView}><X size={18} /></button>
+                <button className="om-modal-close" onClick={closeView}>
+                  <X size={18} />
+                </button>
               </div>
             </div>
 
             <div className="om-modal-body">
+              {/* Order Summary Details */}
               <div className="om-modal-summary">
                 <div className="om-modal-detail">
                   <span className="om-modal-label">Customer</span>
@@ -505,6 +636,7 @@ export default function OrdersPage() {
                 </div>
               </div>
 
+              {/* Order Progress Steps */}
               <div className="om-modal-divider" />
               <h4 className="om-modal-section-title">Order Progress</h4>
               <div className="om-steps">
@@ -512,13 +644,17 @@ export default function OrdersPage() {
                   const isCompleted = i < currentStep;
                   const isCurrent   = i === currentStep;
                   return (
-                    <div key={step.key}
-                      className={`om-step ${isCompleted ? "done" : ""} ${isCurrent ? "current" : ""} ${i > currentStep ? "pending-step" : ""}`}>
+                    <div 
+                      key={step.key}
+                      className={`om-step ${isCompleted ? "done" : ""} ${isCurrent ? "current" : ""} ${i > currentStep ? "pending-step" : ""}`}
+                    >
                       <div className="om-step-left">
                         <div className="om-step-icon">
-                          {isCompleted ? <CheckCircle size={16} />
-                            : isCurrent ? <span className="om-step-emoji">{step.icon}</span>
-                            : <span className="om-step-num">{i + 1}</span>}
+                          {isCompleted 
+                            ? <CheckCircle size={16} />
+                            : isCurrent 
+                              ? <span className="om-step-emoji">{step.icon}</span>
+                              : <span className="om-step-num">{i + 1}</span>}
                         </div>
                         {i < STATUS_STEPS.length - 1 && (
                           <div className={`om-step-line ${isCompleted ? "done" : ""}`} />
@@ -534,18 +670,24 @@ export default function OrdersPage() {
                 })}
               </div>
 
+              {/* Order Items List */}
               {itemsLoading ? (
-                <><div className="om-modal-divider" /><div className="om-items-loading"><div className="om-spinner sm" /> Loading items...</div></>
+                <>
+                  <div className="om-modal-divider" />
+                  <div className="om-items-loading">
+                    <div className="om-spinner sm" /> Loading items...
+                  </div>
+                </>
               ) : orderItems.length > 0 && (
                 <>
                   <div className="om-modal-divider" />
                   <h4 className="om-modal-section-title">Items Ordered</h4>
                   <div className="om-items-list">
                     {orderItems.map((item, i) => {
-                      // ✅ UPDATED: use stored quantity & unit_price (not live product price)
-                      const qty        = item.quantity || 1;
-                      const unitPrice  = item.unit_price || item.products?.price || 0;
-                      const lineTotal  = item.sub_total || (unitPrice * qty);
+                      // Use stored quantity and unit_price from orders_details (not live product price)
+                      const qty       = item.quantity || 1;
+                      const unitPrice = item.unit_price || item.products?.price || 0;
+                      const lineTotal = item.sub_total || (unitPrice * qty);
                       return (
                         <div key={i} className="om-item-row">
                           <div className="om-item-img-wrap">
@@ -556,7 +698,9 @@ export default function OrdersPage() {
                             />
                           </div>
                           <div className="om-item-info">
-                            <div className="om-item-name">{item.products?.product_name || "Product"}</div>
+                            <div className="om-item-name">
+                              {item.products?.product_name || "Product"}
+                            </div>
                             <div className="om-item-qty">
                               Qty: {qty} × ₱{Number(unitPrice).toLocaleString("en-PH", { minimumFractionDigits: 2 })}
                             </div>
@@ -575,82 +719,152 @@ export default function OrdersPage() {
         </div>
       )}
 
-      {/* CANCEL / DELETE MODAL */}
+      {/* Cancel / Delete Confirmation Modal */}
       {cancelOrder && (
         <div className="om-overlay" onClick={() => !cancelLoading && setCancelOrder(null)}>
           <div className="om-confirm-modal" onClick={e => e.stopPropagation()}>
             <div className="om-confirm-icon-wrap"><AlertTriangle size={26} /></div>
-            <h3 className="om-confirm-title">{isAdmin ? "Delete this order?" : "Cancel this order?"}</h3>
+            <h3 className="om-confirm-title">
+              {isAdmin ? "Move to Archive?" : "Cancel this order?"}
+            </h3>
             <p className="om-confirm-desc">
-              You are about to {isAdmin ? "delete" : "cancel"} <strong>{encodeOrderId(cancelOrder.order_id)}</strong>.
-              This action <strong>cannot be undone</strong>.
+              {isAdmin 
+                ? <>You are about to move <strong>{encodeOrderId(cancelOrder.order_id)}</strong> to the archive. You can restore it later from Trash & Archive.</>
+                : <>You are about to cancel <strong>{encodeOrderId(cancelOrder.order_id)}</strong>. This action <strong>cannot be undone</strong>.</>
+              }
             </p>
             <div className="om-confirm-order-info">
-              <div className="om-confirm-row"><span>Customer</span><span>{cancelOrder.customer}</span></div>
-              <div className="om-confirm-row"><span>Total Amount</span><span>₱{Number(cancelOrder.total_amount).toLocaleString("en-PH", { minimumFractionDigits: 2 })}</span></div>
-              <div className="om-confirm-row"><span>Payment</span><span>{cancelOrder.payment_method || "COD"}</span></div>
+              <div className="om-confirm-row">
+                <span>Customer</span>
+                <span>{cancelOrder.customer}</span>
+              </div>
+              <div className="om-confirm-row">
+                <span>Total Amount</span>
+                <span>₱{Number(cancelOrder.total_amount).toLocaleString("en-PH", { minimumFractionDigits: 2 })}</span>
+              </div>
+              <div className="om-confirm-row">
+                <span>Payment</span>
+                <span>{cancelOrder.payment_method || "COD"}</span>
+              </div>
             </div>
             <div className="om-confirm-actions">
-              <button className="om-confirm-no" onClick={() => setCancelOrder(null)} disabled={cancelLoading}>Keep Order</button>
-              <button className="om-confirm-yes" onClick={confirmCancel} disabled={cancelLoading}>
+              <button 
+                className="om-confirm-no" 
+                onClick={() => setCancelOrder(null)} 
+                disabled={cancelLoading}
+              >
+                Keep Order
+              </button>
+              <button 
+                className="om-confirm-yes" 
+                onClick={confirmCancel} 
+                disabled={cancelLoading}
+              >
                 {cancelLoading
                   ? <><div className="om-spinner sm white" /> Processing...</>
-                  : <><Trash2 size={15} /> {isAdmin ? "Yes, Delete" : "Yes, Cancel Order"}</>}
+                  : <><Trash2 size={15} /> {isAdmin ? "Yes, Archive" : "Yes, Cancel Order"}</>}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* EDIT MODAL */}
+      {/* Edit Order Modal — customers only */}
       {editOrder && !isAdmin && (
         <div className="om-overlay" onClick={() => !editLoading && setEditOrder(null)}>
           <div className="om-edit-modal" onClick={e => e.stopPropagation()}>
             <div className="om-edit-header">
               <div>
                 <h3 className="om-edit-title">Edit Order</h3>
-                <p className="om-edit-subtitle">{encodeOrderId(editOrder.order_id)} · Only pending orders can be edited</p>
+                <p className="om-edit-subtitle">
+                  {encodeOrderId(editOrder.order_id)} · Only pending orders can be edited
+                </p>
               </div>
-              <button className="om-modal-close" onClick={() => setEditOrder(null)} disabled={editLoading}><X size={18} /></button>
+              <button 
+                className="om-modal-close" 
+                onClick={() => setEditOrder(null)} 
+                disabled={editLoading}
+              >
+                <X size={18} />
+              </button>
             </div>
             <div className="om-edit-body">
+              {/* Payment Method Selection */}
               <div className="om-edit-field">
                 <label className="om-edit-label"><CreditCardIcon /> Payment Method</label>
                 <div className="om-payment-options">
                   {["COD", "GCASH"].map(m => (
-                    <button key={m} type="button"
+                    <button 
+                      key={m} 
+                      type="button"
                       className={`om-payment-opt ${editForm.payment_method === m ? "selected" : ""}`}
-                      onClick={() => setEditForm(prev => ({ ...prev, payment_method: m }))}>
+                      onClick={() => setEditForm(prev => ({ ...prev, payment_method: m }))}
+                    >
                       {m === "GCASH" ? "💙 GCash" : "💵 Cash on Delivery"}
                     </button>
                   ))}
                 </div>
               </div>
+
+              {/* Delivery Address */}
               <div className="om-edit-field">
                 <label className="om-edit-label"><MapPin size={14} /> Delivery Address</label>
-                <input type="text" className="om-edit-input" placeholder="Enter delivery address"
+                <input 
+                  type="text" 
+                  className="om-edit-input" 
+                  placeholder="Enter delivery address"
                   value={editForm.delivery_address}
-                  onChange={e => setEditForm(prev => ({ ...prev, delivery_address: e.target.value }))} />
+                  onChange={e => setEditForm(prev => ({ ...prev, delivery_address: e.target.value }))} 
+                />
               </div>
+
+              {/* Contact Number */}
               <div className="om-edit-field">
                 <label className="om-edit-label"><Phone size={14} /> Contact Number</label>
-                <input type="text" className="om-edit-input" placeholder="e.g. 09xx-xxx-xxxx"
+                <input 
+                  type="text" 
+                  className="om-edit-input" 
+                  placeholder="e.g. 09xx-xxx-xxxx"
                   value={editForm.contact_number}
-                  onChange={e => setEditForm(prev => ({ ...prev, contact_number: e.target.value }))} />
+                  onChange={e => setEditForm(prev => ({ ...prev, contact_number: e.target.value }))} 
+                />
               </div>
+
+              {/* Order Notes */}
               <div className="om-edit-field">
-                <label className="om-edit-label"><FileText size={14} /> Order Notes <span className="om-optional">(optional)</span></label>
-                <textarea className="om-edit-textarea" placeholder="Any special instructions..."
-                  value={editForm.notes} rows={3}
-                  onChange={e => setEditForm(prev => ({ ...prev, notes: e.target.value }))} />
+                <label className="om-edit-label">
+                  <FileText size={14} /> Order Notes 
+                  <span className="om-optional">(optional)</span>
+                </label>
+                <textarea 
+                  className="om-edit-textarea" 
+                  placeholder="Any special instructions..."
+                  value={editForm.notes} 
+                  rows={3}
+                  onChange={e => setEditForm(prev => ({ ...prev, notes: e.target.value }))} 
+                />
               </div>
             </div>
+
+            {/* Edit Modal Footer */}
             <div className="om-edit-footer">
-              <button className="om-edit-discard-btn" onClick={() => setEditOrder(null)} disabled={editLoading}>Discard</button>
-              <button className="om-edit-save-btn" onClick={saveEdit} disabled={editLoading}>
-                {editSuccess ? <><CheckCircle size={16} /> Saved!</>
-                  : editLoading ? <><div className="om-spinner sm white" /> Saving...</>
-                  : "Save Changes"}
+              <button 
+                className="om-edit-discard-btn" 
+                onClick={() => setEditOrder(null)} 
+                disabled={editLoading}
+              >
+                Discard
+              </button>
+              <button 
+                className="om-edit-save-btn" 
+                onClick={saveEdit} 
+                disabled={editLoading}
+              >
+                {editSuccess 
+                  ? <><CheckCircle size={16} /> Saved!</>
+                  : editLoading 
+                    ? <><div className="om-spinner sm white" /> Saving...</>
+                    : "Save Changes"}
               </button>
             </div>
           </div>

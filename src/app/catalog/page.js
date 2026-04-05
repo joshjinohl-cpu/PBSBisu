@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
-import { Search, Plus, Minus, Send, X, Info } from "lucide-react"; // Added icons
+import { Search, Plus, Minus, Send, X, Info, Clock, ShoppingCart, Calendar } from "lucide-react";
 import "./catalog.styles.css";
 import Navbar from "@/components/navbar";
 import Sidebar from "@/components/sidebar";
@@ -12,6 +12,7 @@ export default function Catalog() {
   const router = useRouter();
   const [products, setProducts] = useState([]);
   const [services, setServices] = useState([]);
+  const [announcements, setAnnouncements] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [filter, setFilter] = useState("All");
   const [activeType, setActiveType] = useState("Products");
@@ -29,36 +30,83 @@ export default function Catalog() {
   useEffect(() => {
     async function fetchData() {
       setLoading(true);
-      const [prodRes, servRes] = await Promise.all([
+
+      // Fire-and-forget: auto-sync stock for announcements whose harvest date has arrived
+      fetch("/api/announcements/check-harvest").catch(() => {});
+
+      const [prodRes, servRes, annRes] = await Promise.all([
         supabase.from("products").select("*"),
-        supabase.from("auxiliary_services").select("*")
+        supabase.from("auxiliary_services").select("*"),
+        supabase
+          .from("announcements")
+          .select("*")
+          .eq("status", "active")
+          .not("product_id", "is", null)
       ]);
 
       if (!prodRes.error) setProducts(prodRes.data);
       if (!servRes.error) setServices(servRes.data);
+      if (!annRes.error) setAnnouncements(annRes.data || []);
       setLoading(false);
     }
     fetchData();
   }, []);
 
+  // --- Get announcement for a fish product ---
+  const getAnnouncementForProduct = (productId) => {
+    return announcements.find(
+      (ann) => String(ann.product_id) === String(productId)
+    ) || null;
+  };
+
+  // --- Check if harvest date has arrived and not yet expired ---
+  const getHarvestStatus = (ann) => {
+    if (!ann) return "no_announcement";
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const harvestDate = ann.available_date ? new Date(ann.available_date) : null;
+    if (harvestDate) harvestDate.setHours(0, 0, 0, 0);
+
+    const deadline = ann.preorder_deadline ? new Date(ann.preorder_deadline) : null;
+
+    // If preorder deadline has passed
+    if (deadline && new Date() > deadline) return "expired";
+
+    // If harvest date is in the future
+    if (harvestDate && harvestDate > today) return "upcoming";
+
+    // If harvest date has arrived (today or past) and within deadline
+    if (harvestDate && harvestDate <= today) return "available";
+
+    // No date set but has announcement
+    return "available";
+  };
+
   // --- Handle Inquiry Submission ---
   const handleInquirySubmit = async (e) => {
     e.preventDefault();
     const userStr = localStorage.getItem("user");
+
     if (!userStr) {
       alert("Please login first to send an inquiry.");
       return;
     }
+
     const user = JSON.parse(userStr);
     setSubmitting(true);
 
     try {
-      const { error } = await supabase.from("service_inquiries").insert([{
-        user_id: user.user_id || user.id,
-        service_id: selectedService.id,
-        notes: inquiryMsg,
-        status: "pending"
-      }]);
+      const { data, error } = await supabase
+        .from("service_inquiries")
+        .insert([{
+          user_id: user.user_id || user.id,
+          service_id: selectedService.id,
+          notes: inquiryMsg,
+          status: "pending"
+        }])
+        .select();
 
       if (error) throw error;
 
@@ -76,34 +124,48 @@ export default function Catalog() {
   const updateQuantity = (id, delta) => {
     setQuantities(prev => {
       const current = prev[id] || 1;
-      const next = current + delta;
-      return { ...prev, [id]: next > 0 ? next : 1 };
+      let next = current + delta;
+      if (next < 1) next = 1;
+      // Enforce max against product stock
+      const product = products.find(p => p.product_id === id);
+      if (product && product.stock_quantity > 0 && next > product.stock_quantity) {
+        next = product.stock_quantity;
+      }
+      return { ...prev, [id]: next };
     });
   };
 
   // --- Add to Cart ---
   const handleAddToCart = (product) => {
     const qty = quantities[product.product_id] || 1;
-    
-    // Check if item is out of stock (quick check)
+
     if (product.stock_quantity <= 0) {
       alert("This product is currently out of stock.");
+      return;
+    }
+
+    if (qty > product.stock_quantity) {
+      alert(`Only ${product.stock_quantity} kg available. Please reduce your quantity.`);
       return;
     }
 
     setCart(prev => {
       const existing = prev.find(item => item.product_id === product.product_id);
       if (existing) {
-        return prev.map(item => 
-          item.product_id === product.product_id 
-            ? { ...item, qty: item.qty + qty } 
+        const newQty = existing.qty + qty;
+        if (newQty > product.stock_quantity) {
+          alert(`You already have ${existing.qty} in cart. Only ${product.stock_quantity} kg total available.`);
+          return prev;
+        }
+        return prev.map(item =>
+          item.product_id === product.product_id
+            ? { ...item, qty: newQty }
             : item
         );
       }
       return [...prev, { ...product, qty }];
     });
 
-    // Reset quantity for this product
     setQuantities(prev => ({ ...prev, [product.product_id]: 1 }));
     alert(`${product.product_name} added to cart!`);
   };
@@ -115,6 +177,143 @@ export default function Catalog() {
     return matchesCategory && matchesSearch;
   });
 
+  // --- Format date helper ---
+  const formatDate = (dateStr) => {
+    if (!dateStr) return "";
+    return new Date(dateStr).toLocaleDateString("en-PH", {
+      month: "short",
+      day: "numeric",
+      year: "numeric"
+    });
+  };
+
+  // --- Render Fish Card Actions ---
+  const renderFishActions = (item) => {
+    const ann = getAnnouncementForProduct(item.product_id);
+    const status = getHarvestStatus(ann);
+    const stock = item.stock_quantity; // Use real product stock (already synced by backend)
+
+    if (status === "no_announcement") {
+      return (
+        <div className="fish-no-harvest">
+          <span className="fish-no-harvest-text">
+            No harvest scheduled yet
+          </span>
+        </div>
+      );
+    }
+
+    if (status === "upcoming") {
+      return (
+        <div className="fish-upcoming">
+          <div className="fish-upcoming-badge">
+            <Calendar size={13} />
+            <span>Harvest on {formatDate(ann.available_date)}</span>
+          </div>
+          {ann.estimated_stock && (
+            <p className="fish-deadline-note">
+              Expected: {ann.estimated_stock} kg available
+            </p>
+          )}
+          {ann.preorder_deadline && (
+            <p className="fish-deadline-note">
+              Pre-order deadline: {formatDate(ann.preorder_deadline)}
+            </p>
+          )}
+          {ann.is_reservation_enabled && (
+            <button
+              className="fish-preorder-btn"
+              onClick={() => {
+                const userStr = localStorage.getItem("user");
+                if (!userStr) {
+                  alert("Please login first to pre-order.");
+                  router.push("/signin");
+                  return;
+                }
+                handleAddToCart(item);
+              }}
+            >
+              <Clock size={14} /> Pre-order Now
+            </button>
+          )}
+        </div>
+      );
+    }
+
+    if (status === "expired") {
+      return (
+        <div className="fish-expired">
+          <span className="fish-expired-badge">
+            Harvest period ended
+          </span>
+        </div>
+      );
+    }
+
+    if (status === "available") {
+      // SOLD OUT
+      if (stock <= 0) {
+        return (
+          <div className="fish-available">
+            <div className="fish-stock-info">
+              <span className="fish-stock-label">Stock:</span>
+              <span className="fish-stock-count low">Sold Out</span>
+            </div>
+            <div className="product-actions">
+              <button className="add-to-cart-btn sold-out-btn" disabled>
+                <ShoppingCart size={15} /> Sold Out
+              </button>
+            </div>
+          </div>
+        );
+      }
+
+      // Available with stock
+      return (
+        <div className="fish-available">
+          <div className="fish-stock-info">
+            <span className="fish-stock-label">Available Stock:</span>
+            <span className={`fish-stock-count ${stock <= 10 ? 'low' : ''}`}>
+              {stock} kg
+            </span>
+            {ann?.preorder_deadline && (
+              <span className="fish-until">
+                Until {formatDate(ann.preorder_deadline)}
+              </span>
+            )}
+          </div>
+          <div className="product-actions">
+            <div className="quantity-control">
+              <button onClick={() => updateQuantity(item.product_id, -1)}>
+                <Minus size={14} />
+              </button>
+              <span>{quantities[item.product_id] || 1}</span>
+              <button onClick={() => updateQuantity(item.product_id, 1)}>
+                <Plus size={14} />
+              </button>
+            </div>
+            <button
+              className="add-to-cart-btn"
+              onClick={() => {
+                const userStr = localStorage.getItem("user");
+                if (!userStr) {
+                  alert("Please login first to order.");
+                  router.push("/signin");
+                  return;
+                }
+                handleAddToCart(item);
+              }}
+            >
+              <ShoppingCart size={15} /> Place Order
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    return null;
+  };
+
   if (loading) return <div className="spinner-overlay"><div className="spinner" /></div>;
 
   return (
@@ -122,15 +321,14 @@ export default function Catalog() {
       <Navbar cartCount={cart.reduce((t, i) => t + i.qty, 0)} onCartClick={() => setIsCartOpen(true)} />
 
       <main className="catalog-container">
-        
+
         <header className="catalog-header">
           <div className="header-left">
             <h1 className="catalog-title">Products and Services</h1>
             <p className="catalog-subtitle">Browse our fresh produce and auxiliary services.</p>
           </div>
           <div className="header-right">
-             {/* Search and Tabs (Keep your existing JSX here) */}
-             <div className="header-right-top">
+            <div className="header-right-top">
               <div className="search-box">
                 <Search className="search-icon" size={18} />
                 <input
@@ -143,8 +341,8 @@ export default function Catalog() {
               </div>
               <div className="type-tabs">
                 {["Products", "Services"].map(type => (
-                  <button 
-                    key={type} 
+                  <button
+                    key={type}
                     className={`type-tab ${activeType === type ? 'active' : ''}`}
                     onClick={() => { setActiveType(type); setFilter("All"); }}
                   >
@@ -154,8 +352,15 @@ export default function Catalog() {
               </div>
             </div>
             <div className="cat-tabs">
-              {["All", ...(activeType === "Products" ? ["Fish", "Auxiliary"] : ["Printing", "Binding", "School Supplies"])].map((cat) => (
-                <button key={cat} className={`filter-tab ${filter === cat ? "active" : ""}`} onClick={() => setFilter(cat)}>
+              {["All", ...(activeType === "Products"
+                ? ["Fish", "Auxiliary"]
+                : ["Printing", "Binding", "School Supplies"])
+              ].map((cat) => (
+                <button
+                  key={cat}
+                  className={`filter-tab ${filter === cat ? "active" : ""}`}
+                  onClick={() => setFilter(cat)}
+                >
                   {cat}
                 </button>
               ))}
@@ -164,68 +369,119 @@ export default function Catalog() {
         </header>
 
         <section className="products-grid">
-          {filteredItems.map((item) => (
-            <article key={activeType === "Products" ? item.product_id : item.id} className="product-card">
-              <div className="product-image-wrapper">
-                <img src={item.image_url || "/image/placeholder.png"} alt={activeType === "Products" ? item.product_name : item.name} className="product-image" />
-                <span className={`product-badge ${item.category?.toLowerCase().replace(/\s+/g, '-')}`}>{item.category}</span>
-              </div>
+          {filteredItems.map((item) => {
+            const isFish = activeType === "Products" && item.category === "Fish";
 
-              <div className="product-info">
-                <div className="info-top">
-                  <h2 className="product-name">{activeType === "Products" ? item.product_name : item.name}</h2>
-                  <div className="price-tag">
-                    <span className="price-amount">₱{item.price}</span>
-                    <span className="price-unit">per {activeType === "Products" ? (item.category === "Fish" ? "kg" : "pc") : "unit"}</span>
-                  </div>
+            return (
+              <article
+                key={activeType === "Products" ? item.product_id : item.id}
+                className="product-card"
+              >
+                <div className="product-image-wrapper">
+                  <img
+                    src={item.image_url || "/image/placeholder.png"}
+                    alt={activeType === "Products" ? item.product_name : item.name}
+                    className="product-image"
+                  />
+                  <span className={`product-badge ${item.category?.toLowerCase().replace(/\s+/g, '-')}`}>
+                    {item.category}
+                  </span>
+                  {/* Show harvest date on image if fish has upcoming announcement */}
+                  {isFish && (() => {
+                    const ann = getAnnouncementForProduct(item.product_id);
+                    const status = getHarvestStatus(ann);
+                    if (ann && ann.available_date && (status === "upcoming" || status === "available")) {
+                      return (
+                        <div className="fish-harvest-overlay">
+                          Harvest: {formatDate(ann.available_date)}
+                        </div>
+                      );
+                    }
+                    return null;
+                  })()}
                 </div>
 
-                <p className="product-description">{item.description || "BISU Services/Produce."}</p>
-                
-                {activeType === "Products" ? (
-                  <div className="product-actions">
-                    <div className="quantity-control">
-                      <button onClick={() => updateQuantity(item.product_id, -1)}><Minus size={14} /></button>
-                      <span>{quantities[item.product_id] || 1}</span>
-                      <button onClick={() => updateQuantity(item.product_id, 1)}><Plus size={14} /></button>
+                <div className="product-info">
+                  <div className="info-top">
+                    <h2 className="product-name">
+                      {activeType === "Products" ? item.product_name : item.name}
+                    </h2>
+                    <div className="price-tag">
+                      <span className="price-amount">₱{item.price}</span>
+                      <span className="price-unit">
+                        per {activeType === "Products"
+                          ? (item.category === "Fish" ? "kg" : "pc")
+                          : "unit"}
+                      </span>
                     </div>
-                    <button className="add-to-cart-btn" onClick={() => handleAddToCart(item)} disabled={item.stock_quantity <= 0}>
-                      <Plus size={16} /> Add to Cart
-                    </button>
                   </div>
-                ) : (
-                  <div className="product-actions" style={{ marginTop: 'auto' }}>
-                    <button 
-                      className="add-to-cart-btn" 
-                      style={{ width: '100%', background: '#6366f1' }}
-                      onClick={() => {
-                        const userStr = localStorage.getItem("user");
-                        if (!userStr) {
-                          alert("Please login first before inquiring. Thank you!");
-                          router.push("/signin"); 
-                          return;
-                        }
-                        setSelectedService(item);
-                        setIsInquiryOpen(true);
-                      }}
-                    >
-                      <Send size={16} /> Inquire Now
-                    </button>
-                  </div>
-                )}
-              </div>
-            </article>
-          ))}
+
+                  <p className="product-description">
+                    {item.description || "BISU Services/Produce."}
+                  </p>
+
+                  {/* ── FISH: announcement-based actions ── */}
+                  {isFish ? renderFishActions(item) : (
+
+                    /* ── NON-FISH PRODUCTS ── */
+                    activeType === "Products" ? (
+                      <div className="product-actions">
+                        <div className="quantity-control">
+                          <button onClick={() => updateQuantity(item.product_id, -1)}>
+                            <Minus size={14} />
+                          </button>
+                          <span>{quantities[item.product_id] || 1}</span>
+                          <button onClick={() => updateQuantity(item.product_id, 1)}>
+                            <Plus size={14} />
+                          </button>
+                        </div>
+                        <button
+                          className="add-to-cart-btn"
+                          onClick={() => handleAddToCart(item)}
+                          disabled={item.stock_quantity <= 0}
+                        >
+                          <Plus size={16} /> Add to Cart
+                        </button>
+                      </div>
+                    ) : (
+
+                      /* ── SERVICES ── */
+                      <div className="product-actions" style={{ marginTop: 'auto' }}>
+                        <button
+                          className="add-to-cart-btn"
+                          style={{ width: '100%', background: '#6366f1' }}
+                          onClick={() => {
+                            const userStr = localStorage.getItem("user");
+                            if (!userStr) {
+                              alert("Please login first before inquiring. Thank you!");
+                              router.push("/signin");
+                              return;
+                            }
+                            setSelectedService(item);
+                            setIsInquiryOpen(true);
+                          }}
+                        >
+                          <Send size={16} /> Inquire Now
+                        </button>
+                      </div>
+                    )
+                  )}
+                </div>
+              </article>
+            );
+          })}
         </section>
       </main>
 
-      {/* --- Inquiry Modal UI --- */}
+      {/* --- Inquiry Modal --- */}
       {isInquiryOpen && selectedService && (
         <div className="modal-overlay" onClick={() => setIsInquiryOpen(false)}>
           <div className="inquiry-modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <h2>Service Inquiry</h2>
-              <button className="close-btn" onClick={() => setIsInquiryOpen(false)}><X size={20} /></button>
+              <button className="close-btn" onClick={() => setIsInquiryOpen(false)}>
+                <X size={20} />
+              </button>
             </div>
             <form onSubmit={handleInquirySubmit} className="modal-body">
               <div className="service-preview">
@@ -233,7 +489,7 @@ export default function Catalog() {
                 <span>You are inquiring about: <strong>{selectedService.name}</strong></span>
               </div>
               <label>Message / Specifications</label>
-              <textarea 
+              <textarea
                 placeholder="Ex: I want to print 50 pages of my thesis, black and white..."
                 value={inquiryMsg}
                 onChange={(e) => setInquiryMsg(e.target.value)}

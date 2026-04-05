@@ -1,490 +1,832 @@
 /* ══════════════════════════════════════════════════════════
-   CHECKOUT — PROFESSIONAL STYLES
+   CHECKOUT — TikTok Shop-Inspired Premium Styles
    ══════════════════════════════════════════════════════════ */
 
-   .ck-page {
-    min-height: 100vh;
-    background: #f1f5f9;
-    font-family: 'Segoe UI', system-ui, sans-serif;
-  }
-  
-  /* ── Top Bar ──────────────────────────────────────────────────────────────── */
-  .ck-topbar {
-    background: white;
-    border-bottom: 1px solid #e8ecf0;
-    padding: 0 5%;
-    height: 58px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    box-shadow: 0 1px 8px rgba(0,0,0,0.06);
-  }
-  
-  .ck-back {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    background: none;
-    border: none;
-    font-size: 14px;
-    font-weight: 600;
-    color: #64748b;
-    cursor: pointer;
-    padding: 6px 10px;
-    border-radius: 8px;
-    transition: background 0.18s, color 0.18s;
-    font-family: inherit;
-  }
-  .ck-back:hover { background: #f1f5f9; color: #0f172a; }
-  
-  .ck-topbar-title {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 15px;
-    font-weight: 800;
-    color: #0f172a;
-    letter-spacing: -0.3px;
-  }
-  
-  .ck-topbar-secure {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 12px;
-    font-weight: 600;
-    color: #16a34a;
-    background: #f0fdf4;
-    border: 1px solid #bbf7d0;
-    padding: 4px 10px;
-    border-radius: 99px;
-  }
-  
-  /* ── Main Layout ──────────────────────────────────────────────────────────── */
-  .ck-main {
-    max-width: 1020px;
-    margin: 0 auto;
-    padding: 36px 5% 60px;
-  }
-  
-  .ck-grid {
-    display: grid;
-    grid-template-columns: 1.1fr 1fr;
-    gap: 24px;
-    align-items: start;
-  }
-  
-  /* ── Section Label ────────────────────────────────────────────────────────── */
-  .ck-section-label {
-    font-size: 11px;
-    font-weight: 800;
-    color: #94a3b8;
-    text-transform: uppercase;
-    letter-spacing: 0.9px;
-    margin-bottom: 12px;
-  }
-  
-  /* ── Card ─────────────────────────────────────────────────────────────────── */
-  .ck-card {
-    background: white;
-    border-radius: 18px;
-    border: 1px solid #e8ecf0;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.05);
-    overflow: hidden;
-  }
-  
-  /* ── Items ────────────────────────────────────────────────────────────────── */
-  .ck-items {
-    padding: 20px 22px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-  
-  .ck-item {
-    display: flex;
-    align-items: center;
-    gap: 13px;
-  }
-  
-  .ck-item-img {
-    width: 52px;
-    height: 52px;
-    border-radius: 10px;
-    overflow: hidden;
-    flex-shrink: 0;
-    background: #f1f5f9;
-    border: 1px solid #e8ecf0;
-  }
-  .ck-item-img img { width: 100%; height: 100%; object-fit: cover; }
-  
-  .ck-item-img-placeholder {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #cbd5e1;
-  }
-  
-  .ck-item-info  { flex: 1; min-width: 0; }
-  .ck-item-name  { font-size: 14px; font-weight: 700; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ck-item-qty   { font-size: 12px; color: #94a3b8; margin-top: 3px; display: flex; align-items: center; gap: 5px; }
-  
-  .ck-qty-badge {
-    background: #f1f5f9;
-    border: 1px solid #e2e8f0;
-    border-radius: 5px;
-    padding: 1px 7px;
-    font-size: 11px;
-    font-weight: 700;
-    color: #475569;
-  }
-  
-  .ck-item-total {
-    font-size: 14px;
-    font-weight: 800;
-    color: #0f172a;
-    flex-shrink: 0;
-  }
-  
-  /* ── Totals ───────────────────────────────────────────────────────────────── */
-  .ck-totals {
-    padding: 18px 22px 22px;
-    background: #f8fafc;
-    border-top: 1px solid #f1f5f9;
-  }
-  
-  .ck-totals-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 13px;
-    color: #64748b;
-    margin-bottom: 8px;
-  }
-  
-  .ck-muted { color: #94a3b8; }
-  
-  .ck-free-tag {
-    background: #dcfce7;
-    color: #16a34a;
-    font-size: 11px;
-    font-weight: 800;
-    padding: 2px 9px;
-    border-radius: 99px;
-    border: 1px solid #bbf7d0;
-  }
-  
-  .ck-totals-divider {
-    height: 1px;
-    border-top: 2px dashed #e2e8f0;
-    margin: 12px 0;
-  }
-  
-  .ck-totals-grand {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 15px;
-    font-weight: 800;
-    color: #0f172a;
-  }
-  
-  .ck-grand-num {
-    font-size: 24px;
-    font-weight: 900;
-    color: #2563eb;
-    letter-spacing: -0.5px;
-  }
-  
-  /* ── Payment Toggle ───────────────────────────────────────────────────────── */
-  .ck-pay-toggle {
-    padding: 18px 18px 0;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  
-  .ck-pay-opt {
-    display: flex;
-    align-items: center;
-    gap: 13px;
-    padding: 14px 16px;
-    border: 2px solid #e8ecf0;
-    border-radius: 13px;
-    background: #fafbfc;
-    cursor: pointer;
-    transition: all 0.2s;
-    font-family: inherit;
-    text-align: left;
-    width: 100%;
-  }
-  
-  .ck-pay-opt:hover { border-color: #93c5fd; background: #f8fbff; }
-  
-  .ck-pay-opt.active {
-    border-color: #2563eb;
-    background: #eff6ff;
-    box-shadow: 0 0 0 3px rgba(37,99,235,0.08);
-  }
-  
-  .ck-pay-opt-icon {
-    width: 40px; height: 40px;
-    border-radius: 10px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 20px;
-    flex-shrink: 0;
-  }
-  .ck-pay-opt-icon.cod   { background: #f0fdf4; color: #16a34a; }
-  .ck-pay-opt-icon.gcash { background: #eff6ff; }
-  
-  .ck-pay-opt-text { flex: 1; }
-  .ck-pay-opt-name { display: block; font-size: 14px; font-weight: 700; color: #1e293b; }
-  .ck-pay-opt-sub  { display: block; font-size: 12px; color: #94a3b8; margin-top: 2px; }
-  
-  .ck-pay-radio {
-    width: 20px; height: 20px;
-    border: 2px solid #cbd5e1;
-    border-radius: 50%;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: border-color 0.2s;
-  }
-  .ck-pay-radio.checked { border-color: #2563eb; }
-  .ck-pay-radio-dot {
-    width: 10px; height: 10px;
-    background: #2563eb;
-    border-radius: 50%;
-  }
-  
-  /* ── COD Box ──────────────────────────────────────────────────────────────── */
-  .ck-cod-box {
-    margin: 16px 18px 0;
-    background: #f0fdf4;
-    border: 1px solid #bbf7d0;
-    border-radius: 12px;
-    padding: 14px 16px;
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    font-size: 13px;
-    color: #166534;
-    line-height: 1.5;
-  }
-  .ck-cod-icon { font-size: 20px; flex-shrink: 0; }
-  
-  /* ── GCash Box ────────────────────────────────────────────────────────────── */
-  .ck-gcash-box {
-    margin: 16px 18px 0;
-    background: #f8fafc;
-    border: 1.5px dashed #cbd5e1;
-    border-radius: 14px;
-    padding: 18px;
-    text-align: center;
-  }
-  
-  .ck-gcash-instruction {
-    font-size: 13px;
-    color: #64748b;
-    font-weight: 500;
-    margin: 0 0 14px;
-  }
-  
-  .ck-qr-anchor {
-    display: inline-block;
-    position: relative;
-    border-radius: 12px;
-    overflow: hidden;
-    text-decoration: none;
-    cursor: pointer;
-  }
-  
-  .ck-qr {
-    display: block;
-    width: 170px;
-    height: 170px;
-    border-radius: 10px;
-    background: white;
-    padding: 8px;
-    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
-    border: 1.5px solid #e2e8f0;
-    transition: transform 0.2s;
-  }
-  .ck-qr-anchor:hover .ck-qr { transform: scale(1.03); }
-  
-  .ck-qr-hover {
-    position: absolute;
-    inset: 0;
-    background: rgba(37,99,235,0.82);
-    color: white;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    font-size: 13px;
-    font-weight: 700;
-    opacity: 0;
-    border-radius: 10px;
-    transition: opacity 0.2s;
-  }
-  .ck-qr-anchor:hover .ck-qr-hover { opacity: 1; }
-  
-  /* Reference Input */
-  .ck-ref-wrap { margin-top: 16px; text-align: left; }
-  
-  .ck-ref-label {
-    display: block;
-    font-size: 11px;
-    font-weight: 700;
-    color: #374151;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    margin-bottom: 6px;
-  }
-  
-  .ck-ref-input {
-    width: 100%;
-    padding: 11px 14px;
-    border: 1.5px solid #e2e8f0;
-    border-radius: 10px;
-    font-size: 14px;
-    font-family: 'Courier New', monospace;
-    color: #1e293b;
-    background: white;
-    outline: none;
-    transition: border-color 0.2s, box-shadow 0.2s;
-    box-sizing: border-box;
-    letter-spacing: 1px;
-  }
-  .ck-ref-input:focus {
-    border-color: #2563eb;
-    box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
-  }
-  .ck-ref-input.ck-ref-error { border-color: #ef4444; box-shadow: 0 0 0 3px rgba(239,68,68,0.1); }
-  
-  .ck-ref-msg {
-    font-size: 12px;
-    color: #94a3b8;
-    margin: 6px 0 0;
-  }
-  .ck-ref-msg.error { color: #ef4444; font-weight: 600; }
-  
-  /* ── Pay Summary ──────────────────────────────────────────────────────────── */
-  .ck-pay-summary {
-    margin: 18px 18px 0;
-    background: #f8fafc;
-    border: 1px solid #e8ecf0;
-    border-radius: 12px;
-    padding: 14px 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  
-  .ck-ps-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 13px;
-    color: #475569;
-    font-weight: 600;
-  }
-  .ck-ps-row.muted { color: #94a3b8; font-weight: 400; font-size: 12px; }
-  
-  .ck-ps-total {
-    font-size: 18px;
-    font-weight: 900;
-    color: #2563eb;
-  }
-  
-  /* ── Place Order Button ───────────────────────────────────────────────────── */
-  .ck-place-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-    width: calc(100% - 36px);
-    margin: 16px 18px 0;
-    padding: 15px;
-    background: #2563eb;
-    color: white;
-    border: none;
-    border-radius: 13px;
-    font-size: 15px;
-    font-weight: 800;
-    cursor: pointer;
-    transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
-    font-family: inherit;
-    box-shadow: 0 6px 20px rgba(37,99,235,0.28);
-    letter-spacing: -0.2px;
-  }
-  .ck-place-btn:hover:not(:disabled) {
-    background: #1d4ed8;
-    transform: translateY(-2px);
-    box-shadow: 0 10px 28px rgba(37,99,235,0.35);
-  }
-  .ck-place-btn:disabled { background: #94a3b8; cursor: not-allowed; box-shadow: none; }
-  .ck-place-btn.loading  { background: #64748b; cursor: not-allowed; }
-  
-  .ck-btn-spinner {
-    width: 17px; height: 17px;
-    border: 2px solid rgba(255,255,255,0.35);
-    border-top-color: white;
-    border-radius: 50%;
-    animation: ck-spin 0.7s linear infinite;
-  }
-  @keyframes ck-spin { to { transform: rotate(360deg); } }
-  
-  /* ── Secure Note ──────────────────────────────────────────────────────────── */
-  .ck-secure-note {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    font-size: 11px;
-    color: #94a3b8;
-    font-weight: 500;
-    padding: 14px 18px 18px;
-  }
-  
-  /* ══════════════════════════════════════════════════════════
-     MOBILE
-     ══════════════════════════════════════════════════════════ */
-  @media (max-width: 720px) {
-    .ck-main { padding: 24px 4% 50px; }
-  
-    .ck-grid {
-      grid-template-columns: 1fr;
-      gap: 20px;
-    }
-  
-    /* Show payment first on mobile */
-    .ck-left  { order: 2; }
-    .ck-right { order: 1; }
-  
-    .ck-grand-num { font-size: 20px; }
-  
-    .ck-place-btn { font-size: 14px; }
-  }
-  
-  @media (max-width: 480px) {
-    .ck-topbar { padding: 0 4%; }
-    .ck-main   { padding: 20px 4% 40px; }
-    .ck-qr     { width: 150px; height: 150px; }
-  }
+.ck-page {
+  min-height: 100vh;
+  background: #f5f5f5;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  padding-bottom: 130px;
+}
 
-/* ══════════════════════════════════════════════════════════
-   INLINE SETTINGS MODAL (opens from profile incomplete modal)
-   ══════════════════════════════════════════════════════════ */
+/* ── Top Bar ─────────────────────────────────────────────── */
+.ck-topbar {
+  background: white;
+  border-bottom: 1px solid #f0f0f0;
+  padding: 0 16px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
 
+.ck-back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  color: #333;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 50%;
+  font-family: inherit;
+  transition: background 0.15s;
+}
+.ck-back:hover { background: #f5f5f5; }
+
+.ck-topbar-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+.ck-topbar-secure {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #16a34a;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  padding: 3px 10px;
+  border-radius: 99px;
+}
+
+/* ── Main Layout — Single Column ─────────────────────────── */
+.ck-main {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 0 0 20px;
+}
+
+.ck-section {
+  background: white;
+  margin-bottom: 8px;
+}
+
+/* ── 1. Delivery Address Card ────────────────────────────── */
+.ck-delivery-card {
+  padding: 16px;
+}
+
+.ck-delivery-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.ck-delivery-icon-wrap {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #2563eb, #1e40af);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ck-delivery-header-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.ck-delivery-row-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ck-delivery-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+.ck-delivery-phone {
+  font-size: 13px;
+  color: #999;
+}
+
+.ck-delivery-edit {
+  background: none;
+  border: none;
+  color: #ccc;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  transition: background 0.15s, color 0.15s;
+}
+.ck-delivery-edit:hover { background: #f5f5f5; color: #666; }
+
+/* ── Address Input Field ─────────────────────────────────── */
+.ck-address-field {
+  margin-top: 2px;
+}
+
+.ck-address-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin-bottom: 8px;
+}
+
+.ck-address-input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 14px;
+  font-family: inherit;
+  color: #1e293b;
+  background: #f9fafb;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+  box-sizing: border-box;
+  resize: none;
+  line-height: 1.5;
+}
+
+.ck-address-input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  background: white;
+}
+
+.ck-address-input.ck-address-error {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+  background: #fef2f2;
+}
+
+.ck-address-err-msg {
+  font-size: 12px;
+  color: #ef4444;
+  font-weight: 600;
+  margin: 6px 0 0;
+}
+
+/* ── Wave Divider (TikTok-style) ─────────────────────────── */
+.ck-wave-divider {
+  height: 4px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.ck-wave-colors {
+  display: flex;
+  height: 100%;
+}
+
+.ck-wave-seg {
+  flex: 1;
+  height: 100%;
+}
+.ck-wave-seg.a { background: #4de8c2; }
+.ck-wave-seg.b { background: #2563eb; }
+
+/* ── 2. Product Items Card ───────────────────────────────── */
+.ck-products-card {
+  padding: 16px;
+}
+
+.ck-shop-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f5f5f5;
+}
+
+.ck-verified-icon {
+  color: #2563eb;
+}
+
+.ck-shop-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+.ck-product-item {
+  display: flex;
+  gap: 12px;
+  padding: 10px 0;
+}
+
+.ck-product-item + .ck-product-item {
+  border-top: 1px solid #f5f5f5;
+}
+
+.ck-product-img {
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #f9fafb;
+  border: 1px solid #f0f0f0;
+}
+
+.ck-product-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ck-product-img-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ccc;
+}
+
+.ck-product-details {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.ck-product-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: #333;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.ck-product-price-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
+.ck-product-price {
+  font-size: 16px;
+  font-weight: 800;
+  color: #1a1a1a;
+}
+
+.ck-qty-controls {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  border: 1.5px solid #e8e8e8;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.ck-qty-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  background: none;
+  border: none;
+  color: #666;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+  font-family: inherit;
+}
+.ck-qty-btn:hover { background: #f5f5f5; color: #1a1a1a; }
+
+.ck-qty-value {
+  width: 32px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1a1a1a;
+  border-left: 1.5px solid #e8e8e8;
+  border-right: 1.5px solid #e8e8e8;
+  line-height: 30px;
+}
+
+/* Delivery estimate row */
+.ck-delivery-estimate {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0 0;
+  margin-top: 10px;
+  border-top: 1px solid #f5f5f5;
+  font-size: 13px;
+  color: #666;
+}
+
+.ck-delivery-free {
+  margin-left: auto;
+  font-weight: 700;
+  color: #16a34a;
+}
+
+/* ── 3. Order Summary Card ───────────────────────────────── */
+.ck-summary-card {
+  padding: 16px;
+}
+
+.ck-summary-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin: 0 0 14px;
+}
+
+.ck-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+  color: #666;
+  padding: 4px 0;
+}
+
+.ck-summary-value {
+  font-weight: 500;
+  color: #333;
+}
+
+.ck-summary-indent {
+  padding-left: 12px;
+  font-size: 13px;
+  color: #999;
+}
+
+.ck-summary-divider {
+  height: 1px;
+  background: #f0f0f0;
+  margin: 10px 0;
+}
+
+.ck-summary-total {
+  font-weight: 700;
+  color: #1a1a1a;
+  font-size: 15px;
+}
+
+.ck-summary-total-value {
+  font-size: 17px;
+  font-weight: 800;
+  color: #1a1a1a;
+}
+
+/* ── 4. Savings Banner ───────────────────────────────────── */
+.ck-savings-banner {
+  background: #f0fdf4;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #16a34a;
+  margin-bottom: 8px;
+}
+
+.ck-savings-icon { flex-shrink: 0; }
+
+/* ── 5. Payment Method Card ──────────────────────────────── */
+.ck-payment-card {
+  padding: 16px;
+}
+
+.ck-payment-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #1a1a1a;
+  margin: 0 0 14px;
+}
+
+/* ── Credit/Debit Card Row ───────────────────────────────── */
+.ck-pay-card-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-bottom: 1px solid #f0f0f0;
+  margin-bottom: 10px;
+  cursor: pointer;
+}
+
+.ck-pay-card-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1a1a1a;
+}
+
+.ck-pay-card-chevron {
+  color: #ccc;
+}
+
+.ck-pay-card-logos {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ck-pay-card-logos img {
+  width: 28px;
+  height: 20px;
+  object-fit: contain;
+  border-radius: 3px;
+}
+
+/* ── Payment Option Buttons ──────────────────────────────── */
+.ck-pay-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border: 1.5px solid #f0f0f0;
+  border-radius: 12px;
+  background: white;
+  cursor: pointer;
+  transition: all 0.18s;
+  width: 100%;
+  text-align: left;
+  font-family: inherit;
+  margin-bottom: 8px;
+}
+
+.ck-pay-option:hover { border-color: #ddd; background: #fafafa; }
+
+.ck-pay-option.active {
+  border-color: #2563eb;
+  background: #eff6ff;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.08);
+}
+
+.ck-pay-option-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ck-pay-cod { background: #f0fdf4; color: #16a34a; }
+.ck-pay-gcash { background: #eff6ff; }
+.ck-pay-maya {
+  background: linear-gradient(135deg, #00c853, #009624);
+  border-radius: 8px;
+}
+
+.ck-maya-text {
+  font-size: 11px;
+  font-weight: 900;
+  color: white;
+  letter-spacing: 0.3px;
+  text-transform: lowercase;
+  font-style: italic;
+}
+
+.ck-pay-option-text { flex: 1; }
+
+.ck-pay-option-name {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1a1a1a;
+}
+
+.ck-pay-option-desc {
+  display: block;
+  font-size: 12px;
+  color: #999;
+  margin-top: 2px;
+}
+
+.ck-pay-radio {
+  width: 20px;
+  height: 20px;
+  border: 2px solid #ddd;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.18s;
+}
+
+.ck-pay-radio.checked { border-color: #2563eb; }
+
+.ck-pay-radio-dot {
+  width: 10px;
+  height: 10px;
+  background: #2563eb;
+  border-radius: 50%;
+}
+
+/* View All Options */
+.ck-pay-view-all {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid #f0f0f0;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #999;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.ck-pay-view-all:hover { color: #666; }
+
+/* COD Info Box */
+.ck-cod-info {
+  margin-top: 10px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  color: #166534;
+  line-height: 1.5;
+}
+.ck-cod-info-icon { font-size: 18px; flex-shrink: 0; }
+
+/* Maya Info Box */
+.ck-maya-info {
+  margin-top: 10px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  color: #166534;
+  line-height: 1.5;
+}
+.ck-maya-info-icon { font-size: 18px; flex-shrink: 0; }
+
+/* GCash Section */
+.ck-gcash-section {
+  margin-top: 10px;
+  background: #f8fafc;
+  border: 1.5px dashed #cbd5e1;
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+}
+
+.ck-gcash-instruction {
+  font-size: 13px;
+  color: #64748b;
+  font-weight: 500;
+  margin: 0 0 14px;
+}
+
+.ck-qr-anchor {
+  display: inline-block;
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.ck-qr {
+  display: block;
+  width: 160px;
+  height: 160px;
+  border-radius: 10px;
+  background: white;
+  padding: 8px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+  border: 1.5px solid #e2e8f0;
+  transition: transform 0.2s;
+}
+.ck-qr-anchor:hover .ck-qr { transform: scale(1.03); }
+
+.ck-qr-hover {
+  position: absolute;
+  inset: 0;
+  background: rgba(37, 99, 235, 0.85);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0;
+  border-radius: 10px;
+  transition: opacity 0.2s;
+}
+.ck-qr-anchor:hover .ck-qr-hover { opacity: 1; }
+
+/* Reference Input */
+.ck-ref-wrap { margin-top: 16px; text-align: left; }
+
+.ck-ref-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  color: #374151;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+}
+
+.ck-ref-input {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 14px;
+  font-family: 'Courier New', monospace;
+  color: #1e293b;
+  background: white;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  box-sizing: border-box;
+  letter-spacing: 1px;
+}
+.ck-ref-input:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+.ck-ref-input.ck-ref-error { border-color: #ef4444; box-shadow: 0 0 0 3px rgba(239,68,68,0.1); }
+
+.ck-ref-msg {
+  font-size: 12px;
+  color: #94a3b8;
+  margin: 6px 0 0;
+}
+.ck-ref-msg.error { color: #ef4444; font-weight: 600; }
+
+/* ── 6. Terms ─────────────────────────────────────────────── */
+.ck-terms {
+  padding: 16px;
+  font-size: 12px;
+  color: #999;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.ck-terms strong {
+  color: #1a1a1a;
+  font-weight: 700;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   STICKY BOTTOM BAR
+   ═══════════════════════════════════════════════════════════ */
+.ck-sticky-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 200;
+  background: white;
+  border-top: 1px solid #f0f0f0;
+  box-shadow: 0 -4px 20px rgba(0,0,0,0.06);
+}
+
+.ck-sticky-savings {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 16px;
+  background: #f0fdf4;
+  font-size: 12px;
+  font-weight: 600;
+  color: #16a34a;
+  border-bottom: 1px solid #dcfce7;
+}
+
+.ck-sticky-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px 12px;
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.ck-sticky-total {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ck-sticky-total-label {
+  font-size: 12px;
+  color: #999;
+  font-weight: 500;
+}
+
+.ck-sticky-total-value {
+  font-size: 20px;
+  font-weight: 900;
+  color: #2563eb;
+  letter-spacing: -0.5px;
+}
+
+/* ── Place Order Button — System Blue/Indigo ─────────────── */
+.ck-place-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 180px;
+  padding: 12px 32px;
+  background: linear-gradient(135deg, #2563eb, #4f46e5);
+  color: white;
+  border: none;
+  border-radius: 24px;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.2s, background 0.2s;
+  font-family: inherit;
+  box-shadow: 0 4px 16px rgba(37, 99, 235, 0.35);
+  letter-spacing: -0.2px;
+  line-height: 1.2;
+}
+
+.ck-place-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.45);
+}
+
+.ck-place-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.ck-place-btn:disabled {
+  background: #ccc;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.ck-place-btn.loading {
+  background: #999;
+  cursor: not-allowed;
+  flex-direction: row;
+  gap: 8px;
+}
+
+.ck-place-sub {
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.ck-btn-spinner {
+  width: 17px;
+  height: 17px;
+  border: 2px solid rgba(255,255,255,0.35);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: ck-spin 0.7s linear infinite;
+}
+@keyframes ck-spin { to { transform: rotate(360deg); } }
+
+/* ═══════════════════════════════════════════════════════════
+   MODALS
+   ═══════════════════════════════════════════════════════════ */
+
+/* Settings Modal */
 .ck-settings-overlay {
   position: fixed;
   inset: 0;
@@ -541,31 +883,10 @@
   align-items: center;
   transition: background 0.2s, color 0.2s;
 }
-.ck-settings-close:hover {
-  background: #fee2e2;
-  color: #ef4444;
-}
+.ck-settings-close:hover { background: #fee2e2; color: #ef4444; }
+.ck-settings-body { overflow-y: auto; flex: 1; }
 
-.ck-settings-body {
-  overflow-y: auto;
-  flex: 1;
-}
-
-@media (max-width: 480px) {
-  .ck-settings-overlay {
-    align-items: flex-end;
-    padding: 0;
-  }
-  .ck-settings-modal {
-    border-radius: 16px 16px 0 0;
-    max-height: 92vh;
-    max-width: 100%;
-  }
-}
-/* ══════════════════════════════════════════════════════════
-   PROFILE INCOMPLETE MODAL
-   ══════════════════════════════════════════════════════════ */
-
+/* Profile Incomplete Modal */
 .ck-modal-overlay {
   position: fixed;
   inset: 0;
@@ -667,7 +988,7 @@
   gap: 8px;
   width: 100%;
   padding: 13px;
-  background: #2563eb;
+  background: linear-gradient(135deg, #2563eb, #4f46e5);
   color: white;
   border: none;
   border-radius: 11px;
@@ -678,7 +999,7 @@
   font-family: inherit;
 }
 .ck-modal-btn-primary:hover {
-  background: #1d4ed8;
+  background: linear-gradient(135deg, #1d4ed8, #4338ca);
   transform: translateY(-1px);
 }
 
@@ -700,17 +1021,45 @@
   color: #374151;
 }
 
+/* ═══════════════════════════════════════════════════════════
+   RESPONSIVE
+   ═══════════════════════════════════════════════════════════ */
+@media (min-width: 768px) {
+  .ck-main {
+    padding: 16px;
+  }
+
+  .ck-section {
+    border-radius: 12px;
+    border: 1px solid #f0f0f0;
+  }
+
+  .ck-wave-divider {
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .ck-savings-banner {
+    border-radius: 12px;
+  }
+
+  .ck-sticky-inner {
+    max-width: 520px;
+  }
+}
+
 @media (max-width: 480px) {
-  .ck-modal {
-    padding: 28px 20px 22px;
-    border-radius: 16px;
-  }
-  .ck-modal-overlay {
-    align-items: flex-end;
-    padding: 0;
-  }
-  .ck-modal {
-    border-radius: 20px 20px 0 0;
-    max-width: 100%;
+  .ck-topbar { padding: 0 12px; }
+
+  .ck-settings-overlay { align-items: flex-end; padding: 0; }
+  .ck-settings-modal { border-radius: 16px 16px 0 0; max-height: 92vh; max-width: 100%; }
+
+  .ck-modal-overlay { align-items: flex-end; padding: 0; }
+  .ck-modal { border-radius: 20px 20px 0 0; max-width: 100%; padding: 28px 20px 22px; }
+
+  .ck-place-btn {
+    min-width: 150px;
+    padding: 10px 24px;
+    font-size: 14px;
   }
 }

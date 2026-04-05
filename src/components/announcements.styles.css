@@ -371,145 +371,246 @@
   background: #4338ca;
 }
 
-/* Modal Styles */
+/* ── Reservation Modal Overlay ──────────────────────────────────────── */
 .res-modal-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  inset: 0;
+  background: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 9999;
-  backdrop-filter: blur(4px);
+  animation: fadeIn 0.25s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .res-modal {
-  background: white;
-  width: 90%;
-  max-width: 400px;
-  border-radius: 16px;
-  padding: 24px;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+  background: #ffffff;
+  width: 92%;
+  max-width: 440px;
+  border-radius: 24px;
+  padding: 32px 28px;
+  box-shadow:
+    0 25px 60px -12px rgba(0, 0, 0, 0.2),
+    0 0 0 1px rgba(226, 232, 240, 0.6);
+  animation: slideUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes slideUp {
+  from { opacity: 0; transform: scale(0.95) translateY(16px); }
+  to   { opacity: 1; transform: scale(1)    translateY(0);    }
+}
+
+/* ── Premium Modal ─────────────────────────────────────────────────────── */
+.premium-modal {
+  background: rgba(255, 255, 255, 0.98) !important;
+  max-width: 460px !important;
+  border-radius: 28px !important;
+  padding: 32px !important;
+  border: 1px solid rgba(226, 232, 240, 0.8) !important;
+  box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.15) !important;
 }
 
 .res-modal-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.res-info-box {
-  background: #eff6ff;
-  padding: 12px;
-  border-radius: 8px;
-  display: flex;
-  gap: 10px;
-  color: #1e40af;
-  font-size: 0.85rem;
-  margin-bottom: 20px;
-}
-
-.res-field {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-bottom: 20px;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 24px;
 }
 
-.res-field input {
-  padding: 12px;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  font-size: 1rem;
+.modal-header-info {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
 }
 
-.res-submit-btn {
-  width: 100%;
-  padding: 14px;
-  background: #10b981;
-  color: white;
-  border: none;
-  border-radius: 8px;
-  font-weight: 600;
+.modal-icon-badge {
+  width: 52px;
+  height: 52px;
+  background: #f0fdf4;
+  color: #10b981;
+  border-radius: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  cursor: pointer;
+  flex-shrink: 0;
+  margin-bottom: 4px;
 }
 
-/* Reserve Button inside card */
-.ann-reserve-btn {
-  margin-top: 15px;
+.modal-header-info h3 {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0;
+}
+
+.modal-subtitle {
+  font-size: 0.95rem;
+  color: #64748b;
+  margin: 4px 0 0;
+}
+
+.modal-close-icon {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: #f1f5f9;
+  border: none;
+  color: #64748b;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.modal-close-icon:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+/* Info Pills */
+.res-info-pill-container {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+  justify-content: center;
+}
+
+.res-info-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: #f8fafc;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+}
+
+.res-info-pill.stock {
+  background: #fffbeb;
+  color: #92400e;
+  border-color: #fef3c7;
+}
+
+.res-deadline-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: #fef2f2;
+  color: #b91c1c;
+  border-radius: 10px;
+  font-size: 0.82rem;
+  margin-bottom: 24px;
+  border: 1px solid #fee2e2;
+}
+
+/* Field Group */
+.res-field-group {
+  margin-bottom: 24px;
+}
+
+.res-field-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.res-field-header label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.res-field-limit {
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.res-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.res-input-wrapper input {
   width: 100%;
-  padding: 12px;
-  background: #3b82f6;
-  /* Blue katulad ng Browse Catalog button mo */
+  padding: 14px 16px;
+  padding-right: 50px;
+  background: #ffffff;
+  border: 2px solid #e2e8f0;
+  border-radius: 12px;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #0f172a;
+  transition: all 0.2s;
+}
+
+.res-input-wrapper input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+}
+
+.input-unit {
+  position: absolute;
+  right: 16px;
+  font-weight: 800;
+  color: #94a3b8;
+  font-size: 0.75rem;
+  pointer-events: none;
+}
+
+/* Submit Button */
+.res-submit-btn-premium {
+  width: 100%;
+  padding: 16px;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
   color: white;
   border: none;
-  border-radius: 8px;
-  font-size: 0.85rem;
+  border-radius: 14px;
+  font-size: 1rem;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 10px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 10px 15px -3px rgba(16, 185, 129, 0.3);
 }
 
-.ann-reserve-btn:hover {
-  background: #2563eb;
+.res-submit-btn-premium:hover {
   transform: translateY(-2px);
+  box-shadow: 0 20px 25px -5px rgba(16, 185, 129, 0.3);
 }
 
-/* Modal Styling */
-.res-modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(15, 23, 42, 0.6);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  backdrop-filter: blur(4px);
+.res-submit-btn-premium:disabled {
+  background: #94a3b8;
+  box-shadow: none;
+  cursor: not-allowed;
 }
 
-.res-modal {
-  background: white;
-  width: 90%;
-  max-width: 400px;
-  border-radius: 16px;
-  padding: 24px;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-}
-
-.res-modal-header {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 20px;
-}
-
-.res-submit-btn {
-  width: 100%;
-  padding: 14px;
-  background: #10b981;
-  /* Green for confirm */
-  color: white;
-  border: none;
-  border-radius: 10px;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  cursor: pointer;
-  margin-top: 10px;
+.res-disclaimer {
+  font-size: 0.75rem;
+  color: #94a3b8;
+  text-align: center;
+  margin-top: 16px;
+  line-height: 1.4;
 }

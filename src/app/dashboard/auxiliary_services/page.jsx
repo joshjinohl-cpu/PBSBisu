@@ -5,10 +5,11 @@ import { supabase } from "@/lib/supabase";
 import { 
   Plus, Search, X, Edit, Trash2, 
   Settings, Save, Upload, AlertCircle, 
-  CheckCircle, FileText, Printer, Book, MoreHorizontal
+  CheckCircle, FileText
 } from "lucide-react";
 import { uploadToCloudinary } from "@/lib/cloudinary";
 import "./auxiliary_services.styles.css";
+import NiceModal from "@/components/ui/nice-modal";
 
 export default function AuxiliaryServices() {
   const [services, setServices] = useState([]);
@@ -21,6 +22,30 @@ export default function AuxiliaryServices() {
   const [activeTab, setActiveTab] = useState("services");
   const [inquiries, setInquiries] = useState([]);
   const [inquiryLoading, setInquiryLoading] = useState(false);
+
+  // Confirmation modal state for delete actions
+  const [modalConfig, setModalConfig] = useState({ 
+    isOpen: false, 
+    title: "", 
+    message: "", 
+    type: "info", 
+    onConfirm: null,
+    onCancel: null
+  });
+
+  const closeNiceModal = () => setModalConfig(prev => ({ ...prev, isOpen: false }));
+
+  // Open confirmation modal for destructive actions
+  const openConfirmModal = (title, message, onConfirm) => {
+    setModalConfig({
+      isOpen: true,
+      title,
+      message,
+      type: "warning",
+      onConfirm,
+      onCancel: () => {}
+    });
+  };
 
   const [formData, setFormData] = useState({
     name: "",
@@ -39,6 +64,7 @@ export default function AuxiliaryServices() {
     fetchInquiries();
   }, []);
 
+  // Fetch all customer inquiries for auxiliary services
   const fetchInquiries = async () => {
     setInquiryLoading(true);
     try {
@@ -53,6 +79,7 @@ export default function AuxiliaryServices() {
     }
   };
 
+  // Update the status of a service inquiry
   const handleUpdateInquiryStatus = async (id, newStatus) => {
     try {
       const res = await fetch(`/api/service-inquiries/${id}`, {
@@ -71,12 +98,14 @@ export default function AuxiliaryServices() {
     }
   };
 
+  // Fetch all active (non-deleted) services
   const fetchServices = async () => {
     setLoading(true);
     try {
       const { data, error } = await supabase
         .from("auxiliary_services")
         .select("*")
+        .eq("is_deleted", false)
         .order("created_at", { ascending: false });
       if (error) throw error;
       setServices(data || []);
@@ -87,14 +116,13 @@ export default function AuxiliaryServices() {
     }
   };
 
+  // Show a toast notification for success or error feedback
   const showToast = (message, type = "success") => {
     setToast({ message, type });
     setTimeout(() => setToast(null), 3000);
   };
 
-  // ── CLOUDINARY UPLOAD ──
-  // Replaced with shared helper from @/lib/cloudinary
-
+  // Open the add/edit service modal and pre-fill form if editing
   const handleOpenModal = (service = null) => {
     if (service) {
       setEditingService(service);
@@ -121,6 +149,22 @@ export default function AuxiliaryServices() {
     setIsModalOpen(true);
   };
 
+  // Close the add/edit service modal and reset state
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setEditingService(null);
+    setImageFile(null);
+    setImagePreview(null);
+    setFormData({
+      name: "",
+      description: "",
+      price: "",
+      category: "Printing",
+      image_url: ""
+    });
+  };
+
+  // Handle image file selection and validate size and type
   const handleImageChange = (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -136,13 +180,14 @@ export default function AuxiliaryServices() {
     setImagePreview(URL.createObjectURL(file));
   };
 
+  // Handle form submission for adding or updating a service
   const handleSubmit = async (e) => {
     e.preventDefault();
     setUploading(true);
     try {
       let finalImageUrl = formData.image_url;
 
-      // ── Use Cloudinary shared helper ──
+      // Upload image to Cloudinary if a new file was selected
       if (imageFile) {
         finalImageUrl = await uploadToCloudinary(imageFile);
       }
@@ -156,6 +201,7 @@ export default function AuxiliaryServices() {
       };
 
       if (editingService) {
+        // Update existing service
         const { error } = await supabase
           .from("auxiliary_services")
           .update(payload)
@@ -163,6 +209,7 @@ export default function AuxiliaryServices() {
         if (error) throw error;
         showToast("Service updated successfully");
       } else {
+        // Insert new service
         const { error } = await supabase
           .from("auxiliary_services")
           .insert([payload]);
@@ -170,9 +217,7 @@ export default function AuxiliaryServices() {
         showToast("Service added successfully");
       }
 
-      setIsModalOpen(false);
-      setImageFile(null);
-      setImagePreview(null);
+      handleCloseModal();
       fetchServices();
     } catch (err) {
       showToast(err.message, "error");
@@ -181,30 +226,33 @@ export default function AuxiliaryServices() {
     }
   };
 
-  const handleDelete = async (id, name, imageUrl) => {
-    if (!confirm(`Are you sure you want to delete "${name}"?`)) return;
-    try {
-      // Delete image from Cloudinary if it exists
-      if (imageUrl && !imageUrl.includes("placeholder")) {
-        await fetch("/api/cloudinary/delete", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ imageUrl })
-        });
+  // Soft delete a service — moves it to Trash & Archive
+  const handleDelete = async (id, name) => {
+    openConfirmModal(
+      "Move to Trash",
+      `Are you sure you want to move "${name}" to the trash? You can restore it later from the Trash & Archive section.`,
+      async () => {
+        try {
+          const { error } = await supabase
+            .from("auxiliary_services")
+            .update({ 
+              is_deleted: true,
+              deleted_at: new Date().toISOString()
+            })
+            .eq("id", id);
+          
+          if (error) throw error;
+          
+          showToast("Service moved to trash");
+          fetchServices();
+        } catch (err) {
+          showToast("Error moving to trash: " + err.message, "error");
+        }
       }
-
-      const { error } = await supabase
-        .from("auxiliary_services")
-        .delete()
-        .eq("id", id);
-      if (error) throw error;
-      showToast("Service deleted");
-      fetchServices();
-    } catch (err) {
-      showToast(err.message, "error");
-    }
+    );
   };
 
+  // Filter services by name or category based on search input
   const filteredServices = services.filter(s => 
     s.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     s.category.toLowerCase().includes(searchTerm.toLowerCase())
@@ -212,35 +260,46 @@ export default function AuxiliaryServices() {
 
   return (
     <div className="services-manage-container">
+
       {/* Toast Notification */}
       {toast && (
         <div className={`toast toast-${toast.type}`}>
-          {toast.type === "success" ? <CheckCircle size={16} /> : <AlertCircle size={16} />}
+          {toast.type === "success" 
+            ? <CheckCircle size={16} /> 
+            : <AlertCircle size={16} />}
           <span>{toast.message}</span>
-          <button className="toast-close" onClick={() => setToast(null)}><X size={14} /></button>
+          <button className="toast-close" onClick={() => setToast(null)}>
+            <X size={14} />
+          </button>
         </div>
       )}
 
-      {/* Header section */}
+      {/* Page Header with Tabs and Controls */}
       <div className="table-header-container">
         <div className="header-title-section">
           <h2 className="header-main-title">Auxiliary Services</h2>
           <p className="header-sub-desc">Manage printing, binding, and other campus services</p>
         </div>
+
+        {/* Tab Switcher */}
         <div className="modern-tab-switcher">
           <button 
+            type="button"
             className={`modern-tab-btn ${activeTab === "services" ? "active" : ""}`}
             onClick={() => setActiveTab("services")}
           >
             Manage Services
           </button>
           <button 
+            type="button"
             className={`modern-tab-btn ${activeTab === "inquiries" ? "active" : ""}`}
             onClick={() => setActiveTab("inquiries")}
           >
             Customer Inquiries
           </button>
         </div>
+
+        {/* Search and Add Service Controls */}
         <div className="header-controls">
           <div className="search-wrapper">
             <Search size={18} className="search-icon" />
@@ -251,17 +310,22 @@ export default function AuxiliaryServices() {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <button className="add-product-btn" onClick={() => handleOpenModal()}>
+          {/* ✅ type="button" added to prevent accidental form submission */}
+          <button 
+            type="button"
+            className="add-product-btn" 
+            onClick={() => handleOpenModal()}
+          >
             <Plus size={18} /> Add Service
           </button>
         </div>
       </div>
 
-      {/* Tab Content */}
+      {/* Services Tab Content */}
       {activeTab === "services" ? (
         loading ? (
           <div className="services-grid">
-            {[1,2,3].map(i => (
+            {[1, 2, 3].map(i => (
               <div key={i} className="service-card skeleton" style={{ height: "300px" }} />
             ))}
           </div>
@@ -284,15 +348,28 @@ export default function AuxiliaryServices() {
                 </div>
                 <div className="service-details">
                   <h3 className="service-name">{service.name}</h3>
-                  <p className="service-desc">{service.description || "No description provided."}</p>
+                  <p className="service-desc">
+                    {service.description || "No description provided."}
+                  </p>
                   <div className="service-footer">
-                    <span className="service-price">₱{parseFloat(service.price).toFixed(2)}</span>
+                    <span className="service-price">
+                      ₱{parseFloat(service.price).toFixed(2)}
+                    </span>
                     <div className="service-actions">
-                      <button className="icon-btn" onClick={() => handleOpenModal(service)}>
+                      {/* Edit service button */}
+                      <button 
+                        type="button"
+                        className="icon-btn" 
+                        onClick={() => handleOpenModal(service)}
+                      >
                         <Edit size={16} />
                       </button>
-                      {/* Pass imageUrl to handleDelete for Cloudinary cleanup */}
-                      <button className="icon-btn delete" onClick={() => handleDelete(service.id, service.name, service.image_url)}>
+                      {/* Soft delete service button */}
+                      <button 
+                        type="button"
+                        className="icon-btn delete" 
+                        onClick={() => handleDelete(service.id, service.name)}
+                      >
                         <Trash2 size={16} />
                       </button>
                     </div>
@@ -303,7 +380,7 @@ export default function AuxiliaryServices() {
           </div>
         )
       ) : (
-        /* Inquiries Tab */
+        /* Customer Inquiries Tab */
         <div className="modern-table-card">
           {inquiryLoading ? (
             <div className="loading-container">
@@ -325,21 +402,33 @@ export default function AuxiliaryServices() {
               <tbody>
                 {inquiries.length === 0 ? (
                   <tr>
-                    <td colSpan="6" style={{ padding: '40px', textAlign: 'center', color: '#94a3b8' }}>No inquiries found.</td>
+                    <td colSpan="6" style={{ padding: '40px', textAlign: 'center', color: '#94a3b8' }}>
+                      No inquiries found.
+                    </td>
                   </tr>
                 ) : (
                   inquiries.map(inq => (
                     <tr key={inq.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
                       <td style={{ padding: '16px' }}>
-                        <div style={{ fontWeight: '600', color: '#1e293b' }}>{inq.users?.fullname || "Unknown User"}</div>
-                        <div style={{ fontSize: '12px', color: '#64748b' }}>{inq.users?.email}</div>
+                        <div style={{ fontWeight: '600', color: '#1e293b' }}>
+                          {inq.users?.fullname || "Unknown User"}
+                        </div>
+                        <div style={{ fontSize: '12px', color: '#64748b' }}>
+                          {inq.users?.email}
+                        </div>
                       </td>
                       <td style={{ padding: '16px' }}>
-                        <div style={{ fontWeight: '500' }}>{inq.auxiliary_services?.name}</div>
-                        <div style={{ fontSize: '11px', color: '#6366f1', textTransform: 'uppercase', fontWeight: 'bold' }}>{inq.auxiliary_services?.category}</div>
+                        <div style={{ fontWeight: '500' }}>
+                          {inq.auxiliary_services?.name}
+                        </div>
+                        <div style={{ fontSize: '11px', color: '#6366f1', textTransform: 'uppercase', fontWeight: 'bold' }}>
+                          {inq.auxiliary_services?.category}
+                        </div>
                       </td>
                       <td style={{ padding: '16px' }}>
-                        <p style={{ fontSize: '13px', color: '#475569', maxWidth: '300px', whiteSpace: 'normal', lineBreak: 'anywhere' }}>{inq.notes}</p>
+                        <p style={{ fontSize: '13px', color: '#475569', maxWidth: '300px', whiteSpace: 'normal', lineBreak: 'anywhere' }}>
+                          {inq.notes}
+                        </p>
                       </td>
                       <td style={{ padding: '16px', fontSize: '13px', color: '#64748b' }}>
                         {new Date(inq.created_at).toLocaleDateString()}
@@ -350,6 +439,7 @@ export default function AuxiliaryServices() {
                         </span>
                       </td>
                       <td style={{ padding: '16px' }}>
+                        {/* Status update dropdown for each inquiry */}
                         <select 
                           value={inq.status} 
                           onChange={(e) => handleUpdateInquiryStatus(inq.id, e.target.value)}
@@ -370,10 +460,18 @@ export default function AuxiliaryServices() {
         </div>
       )}
 
-      {/* Add/Edit Modal */}
+      {/* Add / Edit Service Modal */}
       {isModalOpen && (
-        <div className="modal-overlay">
-          <div className="modal-content modal-lg">
+        // ✅ Using a portal-style overlay with high z-index to appear above everything
+        <div 
+          className="modal-overlay" 
+          style={{ zIndex: 9999 }}
+          onClick={(e) => {
+            // Close modal when clicking outside the modal content
+            if (e.target === e.currentTarget) handleCloseModal();
+          }}
+        >
+          <div className="modal-content modal-lg" onClick={e => e.stopPropagation()}>
             <div className="modal-header">
               <div className="modal-title-group">
                 <Settings size={18} className="modal-title-icon" />
@@ -382,12 +480,17 @@ export default function AuxiliaryServices() {
                   <p className="modal-subtitle">Configure your auxiliary service details</p>
                 </div>
               </div>
-              <button className="modal-close-btn" onClick={() => setIsModalOpen(false)}>
+              <button 
+                type="button"
+                className="modal-close-btn" 
+                onClick={handleCloseModal}
+              >
                 <X size={20} />
               </button>
             </div>
 
             <form onSubmit={handleSubmit} className="modal-form">
+              {/* Service Name */}
               <div className="form-group">
                 <label>Service Name <span className="required">*</span></label>
                 <input 
@@ -399,6 +502,7 @@ export default function AuxiliaryServices() {
                 />
               </div>
 
+              {/* Category and Price Row */}
               <div className="form-row">
                 <div className="form-group">
                   <label>Category <span className="required">*</span></label>
@@ -430,6 +534,7 @@ export default function AuxiliaryServices() {
                 </div>
               </div>
 
+              {/* Description */}
               <div className="form-group">
                 <label>Description</label>
                 <textarea 
@@ -440,6 +545,7 @@ export default function AuxiliaryServices() {
                 />
               </div>
 
+              {/* Image Upload */}
               <div className="form-group">
                 <label>Service Image</label>
                 <div 
@@ -465,7 +571,9 @@ export default function AuxiliaryServices() {
                     <div className="dropzone-placeholder">
                       <Upload size={24} className="dropzone-icon" />
                       <p>Click to upload service image</p>
-                      <p style={{ fontSize: '12px', color: '#94a3b8' }}>PNG, JPG or WEBP (MAX. 5MB)</p>
+                      <p style={{ fontSize: '12px', color: '#94a3b8' }}>
+                        PNG, JPG or WEBP (MAX. 5MB)
+                      </p>
                     </div>
                   )}
                 </div>
@@ -478,19 +586,36 @@ export default function AuxiliaryServices() {
                 />
               </div>
 
+              {/* Form Action Buttons */}
               <div className="modal-footer">
-                <button type="button" className="btn-cancel" onClick={() => setIsModalOpen(false)}>
+                <button 
+                  type="button" 
+                  className="btn-cancel" 
+                  onClick={handleCloseModal}
+                >
                   Cancel
                 </button>
-                <button type="submit" className="btn-save" disabled={uploading}>
+                <button 
+                  type="submit" 
+                  className="btn-save" 
+                  disabled={uploading}
+                >
                   <Save size={16} />
-                  {uploading ? "Saving..." : editingService ? "Update" : "Add Service"}
+                  {uploading 
+                    ? "Saving..." 
+                    : editingService ? "Update" : "Add Service"}
                 </button>
               </div>
             </form>
           </div>
         </div>
       )}
+
+      {/* Confirmation Modal for Delete Actions */}
+      <NiceModal
+        {...modalConfig}
+        onClose={closeNiceModal}
+      />
     </div>
   );
 }

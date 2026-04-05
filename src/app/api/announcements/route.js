@@ -5,22 +5,20 @@ export async function POST(request) {
   try {
     const body = await request.json();
 
+    // Insert new announcement without estimated_stock (stock is managed by products table)
     const { data, error } = await supabase
       .from("announcements")
-      .insert([
-        {
-          title: body.title || null,
-          message: body.message,
-          announcement_type: body.announcement_type || "general",
-          status: "active",
-          product_id: body.product_id || null,
-          available_date: body.available_date || null,
-          estimated_stock: body.estimated_stock || null,
-          max_reservation_limit: body.max_reservation_limit || null,
-          preorder_deadline: body.preorder_deadline || null,
-          is_reservation_enabled: body.is_reservation_enabled || false,
-        },
-      ])
+      .insert([{
+        title: body.title || null,
+        message: body.message,
+        announcement_type: body.announcement_type || "general",
+        status: "active",
+        product_id: body.product_id || null,
+        available_date: body.available_date || null,
+        max_reservation_limit: body.max_reservation_limit || null,
+        preorder_deadline: body.preorder_deadline || null,
+        is_reservation_enabled: body.is_reservation_enabled || false,
+      }])
       .select()
       .single();
 
@@ -37,6 +35,7 @@ export async function POST(request) {
 
 export async function GET() {
   try {
+    // Fetch only active announcements ordered by newest first
     const { data, error } = await supabase
       .from("announcements")
       .select("*")

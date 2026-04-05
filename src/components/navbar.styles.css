@@ -39,17 +39,11 @@
   gap: 6px;
 }
 
-.brand-pbs {
-  font-weight: 800;
-  font-size: 18px;
-  color: #2563eb;
-  letter-spacing: -0.3px;
-}
-
-.brand-text {
-  font-size: 13px;
-  font-weight: 500;
-  color: #94a3b8;
+.navbar-brand-image {
+  height: 48px;
+  width: auto;
+  object-fit: contain;
+  display: block;
 }
 
 /* ── Desktop Nav Links (Guest Only) ── */

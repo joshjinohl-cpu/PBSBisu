@@ -17,6 +17,7 @@ import {
   ChevronRight,
   Bell,
   CalendarCheck,
+  Trash2, // ✅ Added for Archive link
 } from "lucide-react";
 import "./navbar.styles.css";
 import SystemSettings from "@/app/dashboard/settings/page";
@@ -36,6 +37,7 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
   const [unreadAnnouncements, setUnreadAnnouncements] = useState(0);
   const prevCartCount = useRef(cartCount);
 
+  // Initialize user session from localStorage on mount
   useEffect(() => {
     const token = localStorage.getItem("token");
     const userString = localStorage.getItem("user");
@@ -46,6 +48,7 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
         setIsLoggedIn(true);
         setDisplayName(userData.name || "User");
 
+        // Check user role for admin or staff access
         const role = (userData.role || "").toLowerCase();
         if (role === "admin" || userData.name === "pakman") {
           setIsAdmin(true);
@@ -65,14 +68,14 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
     setMounted(true);
   }, []);
 
-  // Listen for openSettingsModal event (triggered from checkout profile modal)
+  // Listen for openSettingsModal event triggered from other components
   useEffect(() => {
     const handler = () => setSettingsOpen(true);
     window.addEventListener("openSettingsModal", handler);
     return () => window.removeEventListener("openSettingsModal", handler);
   }, []);
 
-  // Fetch announcements for notification badge
+  // Fetch announcements count for notification bell badge
   useEffect(() => {
     const fetchAnnouncements = async () => {
       try {
@@ -81,13 +84,14 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
           const data = await res.json();
           const lastSeen = localStorage.getItem("lastSeenAnnouncement") || 0;
           let unread = 0;
-          
+
+          // Count announcements newer than last seen timestamp
           data.forEach(ann => {
             if (new Date(ann.created_at).getTime() > lastSeen) {
               unread++;
             }
           });
-          
+
           setUnreadAnnouncements(unread);
         }
       } catch (e) {
@@ -96,16 +100,18 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
     };
 
     fetchAnnouncements();
-    // Refresh every 5 minutes
+
+    // Refresh announcement count every 5 minutes
     const interval = setInterval(fetchAnnouncements, 5 * 60 * 1000);
     return () => clearInterval(interval);
   }, []);
 
-  // Close sidebar on route change
+  // Close sidebar automatically on route change
   useEffect(() => {
     setSidebarOpen(false);
   }, [pathname]);
 
+  // Show cart toast notification when item is added
   useEffect(() => {
     if (cartCount > prevCartCount.current) {
       setCartToast(true);
@@ -136,11 +142,11 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
     onCartClick?.();
   };
 
+  // Handle bell click — mark announcements as seen and scroll to section
   const handleBellClick = () => {
     setUnreadAnnouncements(0);
     localStorage.setItem("lastSeenAnnouncement", Date.now().toString());
-    
-    // Smooth scroll to announcements section if on home page
+
     if (pathname === "/") {
       const annSection = document.querySelector(".ann-section");
       if (annSection) {
@@ -154,9 +160,20 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
   // Only compute auth-based values after mount to avoid hydration mismatch
   const isAdminOrStaff = mounted && (isAdmin || isStaff);
 
+  // Build navigation links based on user role
   const navLinks = [
-    { href: (mounted && isLoggedIn) ? "/dashboard?tab=Home" : "/", label: "Home", icon: Home },
-    { href: (mounted && isLoggedIn) ? "/dashboard?tab=Catalog" : "/catalog", label: "Product & Services", icon: BookOpen },
+    { 
+      href: (mounted && isLoggedIn) ? "/dashboard?tab=Home" : "/", 
+      label: "Home", 
+      icon: Home 
+    },
+    { 
+      href: (mounted && isLoggedIn) ? "/dashboard?tab=Catalog" : "/catalog", 
+      label: "Product & Services", 
+      icon: BookOpen 
+    },
+
+    // Show Orders and Reservations only for regular customers (not admin/staff)
     ...(!isAdminOrStaff
       ? [
           {
@@ -183,14 +200,31 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
           }] : []),
         ]
       : []),
+
+    // Show Admin Dashboard link when not already on dashboard
     ...(isAdmin && !pathname.includes("/dashboard")
-      ? [{ href: "/dashboard", label: "Admin Dashboard", icon: LayoutDashboard, isAdmin: true }]
+      ? [{ 
+          href: "/dashboard", 
+          label: "Admin Dashboard", 
+          icon: LayoutDashboard, 
+          isAdmin: true 
+        }]
+      : []),
+
+    // ✅ Show Archive/Trash link for admin only when on dashboard
+    ...(isAdmin && pathname.includes("/dashboard")
+      ? [{
+          href: "/dashboard/archive",
+          label: "Trash & Archive",
+          icon: Trash2,
+          isAdmin: true
+        }]
       : []),
   ];
 
   return (
     <>
-      {/* ── Cart Toast ── */}
+      {/* Cart Toast Notification */}
       <div className={`cart-toast ${cartToast ? "cart-toast-visible" : ""}`}>
         <CheckCircle size={18} />
         <span>Item added to cart!</span>
@@ -202,10 +236,10 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
         </button>
       </div>
 
-      {/* ── Top Navbar (slim) ── */}
+      {/* Top Navbar */}
       <nav className="navbar">
         <div className="navbar-container">
-          {/* Hamburger — opens sidebar */}
+          {/* Hamburger button — opens sidebar */}
           <button
             className={`hamburger ${sidebarOpen ? "open" : ""} ${mounted && isLoggedIn ? "force-show" : ""}`}
             onClick={() => setSidebarOpen(true)}
@@ -216,7 +250,7 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
             <span />
           </button>
 
-          {/* Desktop Nav Links (Only for guests) */}
+          {/* Desktop Nav Links — visible for guest users only */}
           {!isLoggedIn && mounted && (
             <div className="nav-links-desktop">
               {navLinks.map((link) => {
@@ -237,25 +271,34 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
             </div>
           )}
 
-          {/* Brand */}
+          {/* Brand Logo */}
           <div className="navbar-brand">
             <Link href="/">
-              <span className="brand-pbs">PBS</span>
-              <span className="brand-text">BISU Candijay</span>
+              <img src="/logo.png" alt="PBS Logo" className="navbar-brand-image" />
             </Link>
           </div>
 
-          {/* Right Actions */}
+          {/* Right Side Actions */}
           <div className="navbar-right-actions">
-            {/* Announcement Bell */}
-            <div className="navbar-bell-indicator" onClick={handleBellClick} title="View Announcements">
+            {/* Announcement Bell with unread badge */}
+            <div 
+              className="navbar-bell-indicator" 
+              onClick={handleBellClick} 
+              title="View Announcements"
+            >
               <Bell size={18} className={unreadAnnouncements > 0 ? "bell-pulse" : ""} />
-              {unreadAnnouncements > 0 && <span className="notification-badge">{unreadAnnouncements}</span>}
+              {unreadAnnouncements > 0 && (
+                <span className="notification-badge">{unreadAnnouncements}</span>
+              )}
             </div>
 
-            {/* Cart badge indicator (top right, opens sidebar hint) */}
+            {/* Cart Icon with item count badge */}
             {cartCount > 0 && (
-              <div className="navbar-cart-indicator" onClick={() => setSidebarOpen(true)} title="View Cart">
+              <div 
+                className="navbar-cart-indicator" 
+                onClick={() => setSidebarOpen(true)} 
+                title="View Cart"
+              >
                 <ShoppingCart size={18} />
                 <span className="cart-badge">{cartCount}</span>
               </div>
@@ -264,7 +307,7 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
         </div>
       </nav>
 
-      {/* ── Sidebar Overlay ── */}
+      {/* Sidebar Overlay — closes sidebar when clicked */}
       {sidebarOpen && (
         <div
           className="sidebar-overlay"
@@ -272,7 +315,7 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
         />
       )}
 
-      {/* ── Left Sidebar ── */}
+      {/* Left Sidebar */}
       <aside className={`nav-sidebar ${sidebarOpen ? "sidebar-open" : ""}`}>
         {/* Sidebar Header */}
         <div className="sidebar-header">
@@ -289,7 +332,7 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
           </button>
         </div>
 
-        {/* User Info Strip (if logged in) — only after mount */}
+        {/* User Info Strip — shown only after mount to prevent hydration error */}
         {mounted && isLoggedIn && (
           <div className="sidebar-user-strip">
             <div className="sidebar-avatar">
@@ -304,7 +347,7 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
           </div>
         )}
 
-        {/* Nav Links */}
+        {/* Sidebar Navigation Links */}
         <nav className="sidebar-nav">
           <p className="sidebar-nav-label">Navigation</p>
           {navLinks.map((link) => {
@@ -314,6 +357,7 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
                 ? pathname === "/"
                 : pathname.startsWith(link.href.split("?")[0]);
 
+            // Render as button if it has an onClick handler
             if (link.isButton && link.onClick) {
               return (
                 <button
@@ -321,24 +365,21 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
                   onClick={link.onClick}
                   className={`sidebar-link ${isActive ? "sidebar-link-active" : ""} ${link.isAdmin ? "sidebar-link-admin" : ""}`}
                 >
-                  <span className="sidebar-link-icon">
-                    <Icon size={18} />
-                  </span>
+                  <span className="sidebar-link-icon"><Icon size={18} /></span>
                   <span className="sidebar-link-label">{link.label}</span>
                   <ChevronRight size={14} className="sidebar-link-chevron" />
                 </button>
               );
             }
 
+            // Render as Link for normal navigation
             return (
               <Link
                 key={link.label}
                 href={link.href}
                 className={`sidebar-link ${isActive ? "sidebar-link-active" : ""} ${link.isAdmin ? "sidebar-link-admin" : ""}`}
               >
-                <span className="sidebar-link-icon">
-                  <Icon size={18} />
-                </span>
+                <span className="sidebar-link-icon"><Icon size={18} /></span>
                 <span className="sidebar-link-label">{link.label}</span>
                 <ChevronRight size={14} className="sidebar-link-chevron" />
               </Link>
@@ -350,40 +391,34 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
         <div className="sidebar-footer">
           <p className="sidebar-nav-label">Quick Actions</p>
 
-          {/* Cart Button */}
+          {/* Shopping Cart Button */}
           <button
             className="sidebar-action-btn"
             onClick={() => { onCartClick?.(); setSidebarOpen(false); }}
           >
-            <span className="sidebar-link-icon">
-              <ShoppingCart size={18} />
-            </span>
+            <span className="sidebar-link-icon"><ShoppingCart size={18} /></span>
             <span className="sidebar-link-label">Shopping Cart</span>
             {cartCount > 0 && (
               <span className="sidebar-cart-badge">{cartCount}</span>
             )}
           </button>
 
-          {/* Settings Button */}
+          {/* System Settings Button */}
           <button
             className="sidebar-action-btn"
             onClick={() => { setSettingsOpen(true); setSidebarOpen(false); }}
           >
-            <span className="sidebar-link-icon">
-              <Settings size={18} />
-            </span>
+            <span className="sidebar-link-icon"><Settings size={18} /></span>
             <span className="sidebar-link-label">System Settings</span>
           </button>
 
-          {/* Login / Logout — only after mount to avoid hydration mismatch */}
+          {/* Login or Logout Button — shown after mount to avoid hydration mismatch */}
           {mounted && isLoggedIn ? (
             <button
               className="sidebar-action-btn sidebar-logout-btn"
               onClick={handleLogout}
             >
-              <span className="sidebar-link-icon">
-                <LogOut size={18} />
-              </span>
+              <span className="sidebar-link-icon"><LogOut size={18} /></span>
               <span className="sidebar-link-label">Logout</span>
             </button>
           ) : (
@@ -392,16 +427,14 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
               className="sidebar-action-btn sidebar-login-btn"
               onClick={() => setSidebarOpen(false)}
             >
-              <span className="sidebar-link-icon">
-                <User size={18} />
-              </span>
+              <span className="sidebar-link-icon"><User size={18} /></span>
               <span className="sidebar-link-label">Login</span>
             </Link>
           )}
         </div>
       </aside>
 
-      {/* ── System Settings Modal ── */}
+      {/* System Settings Modal */}
       {settingsOpen && (
         <div
           className="navbar-settings-overlay"

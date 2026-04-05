@@ -19,43 +19,49 @@ import CatalogView from "@/components/dashboard-views/catalog-view";
 import AuxiliaryServices from "./auxiliary_services/page";
 import StaffPage from "./staff/page";
 import Sidebar from "@/components/sidebar";
+import ArchivePage from "./archive/page"; // ✅ Added Archive import
 
 import {
   LogOut, Settings, X,
   LayoutDashboard, Package, ShoppingCart,
   Users, BarChart3, ChevronLeft, ChevronRight, Menu,
-  Megaphone, CalendarCheck, Home, BookOpen, Printer, ShoppingBag, UserCog
+  Megaphone, CalendarCheck, Home, BookOpen, Printer, ShoppingBag, UserCog,
+  Trash2
 } from "lucide-react";
 
+// Admin navigation items including Trash & Archive
 const ADMIN_NAV_ITEMS = [
-  { key: "Home",         label: "Home",               icon: Home },
-  { key: "Catalog",      label: "Product & Services", icon: BookOpen },
-  { key: "Overview",      label: "Overview",          icon: LayoutDashboard },
-  { key: "Announcements", label: "Post Announcement",  icon: Megaphone }, 
+  { key: "Home",          label: "Home",               icon: Home },
+  { key: "Catalog",       label: "Product & Services", icon: BookOpen },
+  { key: "Overview",      label: "Overview",           icon: LayoutDashboard },
+  { key: "Announcements", label: "Post Announcement",  icon: Megaphone },
   { key: "Inventory",     label: "Inventory",          icon: Package },
   { key: "Orders",        label: "Orders",             icon: ShoppingBag },
   { key: "Services",      label: "Services",           icon: Printer },
   { key: "Reservations",  label: "Reservations",       icon: CalendarCheck },
   { key: "Customers",     label: "Customers",          icon: Users },
-  { key: "Staff",          label: "Staff",              icon: UserCog },
+  { key: "Staff",         label: "Staff",              icon: UserCog },
   { key: "Reports",       label: "Reports",            icon: BarChart3 },
+  { key: "Archive",       label: "Trash & Archive",    icon: Trash2 }, // ✅ Archive tab
 ];
 
+// Customer navigation items
 const CUSTOMER_NAV_ITEMS = [
   { key: "Home",         label: "Home",               icon: Home },
   { key: "Catalog",      label: "Product & Services", icon: BookOpen },
-  { key: "Orders",        label: "My Orders",          icon: ShoppingBag },
-  { key: "Reservations",  label: "My Reservations",    icon: CalendarCheck },
+  { key: "Orders",       label: "My Orders",          icon: ShoppingBag },
+  { key: "Reservations", label: "My Reservations",    icon: CalendarCheck },
 ];
 
+// Staff navigation items
 const STAFF_NAV_ITEMS = [
   { key: "Home",         label: "Home",               icon: Home },
-  { key: "Inventory",     label: "Inventory",          icon: Package },
-  { key: "Orders",        label: "Orders",             icon: ShoppingBag },
-  { key: "Announcements", label: "Post Announcement",  icon: Megaphone },
-  { key: "Services",      label: "Services",           icon: Printer },
-  { key: "Reservations",  label: "Reservations",       icon: CalendarCheck },
-  { key: "Reports",       label: "Reports",            icon: BarChart3 },
+  { key: "Inventory",    label: "Inventory",          icon: Package },
+  { key: "Orders",       label: "Orders",             icon: ShoppingBag },
+  { key: "Announcements",label: "Post Announcement",  icon: Megaphone },
+  { key: "Services",     label: "Services",           icon: Printer },
+  { key: "Reservations", label: "Reservations",       icon: CalendarCheck },
+  { key: "Reports",      label: "Reports",            icon: BarChart3 },
 ];
 
 export default function DashboardPage() {
@@ -76,18 +82,17 @@ function Dashboard() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [cart, setCart] = useState([]);
+  const [newCustomerCount, setNewCustomerCount] = useState(0);
 
-  // Set active tab from query param
+  // Set active tab from URL query parameter
   useEffect(() => {
     const tab = searchParams.get("tab");
     if (tab) {
-      // Normalize to match keys in NAV_ITEMS (e.g. "Reservations")
       setActiveTab(tab);
     }
   }, [searchParams]);
 
-  const [newCustomerCount, setNewCustomerCount] = useState(0);
-
+  // Initialize user session and redirect if not logged in
   useEffect(() => {
     const token = localStorage.getItem("token");
     const storedUser = localStorage.getItem("user");
@@ -101,26 +106,27 @@ function Dashboard() {
       try { 
         const user = JSON.parse(storedUser);
         setUserData(user); 
-        // Set default tab if no query param is present
+
+        // Set default tab to Home if no tab query param
         if (!searchParams.get("tab")) {
           setActiveTab("Home");
         }
 
-        // Fetch new customer count for admin/staff
+        // Fetch pending customer count badge for admin and staff
         if (user.role === "admin" || user.role === "staff") {
           fetchNewCustomerCount();
         }
       } 
-      catch (e) { setUserData({ name: "Admin" }); }
+      catch (e) { 
+        setUserData({ name: "Admin" }); 
+      }
     }
   }, [router]);
 
+  // Fetch count of inactive/pending users for the Customers badge
   const fetchNewCustomerCount = async () => {
     try {
-      // Logic: Count users who are not yet 'active' (e.g. status is null or pending)
-      // or simply count all users to show 'registered' but typically badges show things needing attention.
-      // Let's count users who were created in the last 24 hours OR status is not active.
-      // For now, let's count status != 'active' to be safe.
+      const { supabase } = await import("@/lib/supabase");
       const { count, error } = await supabase
         .from('users')
         .select('*', { count: 'exact', head: true })
@@ -130,8 +136,8 @@ function Dashboard() {
       if (!error) setNewCustomerCount(count || 0);
     } catch (e) {}
   };
-  
-  // Sync cart with localStorage
+
+  // Sync cart state with localStorage on change
   useEffect(() => {
     const syncCart = () => {
       const saved = localStorage.getItem("pendingOrder");
@@ -151,17 +157,20 @@ function Dashboard() {
     window.location.href = "/";
   };
 
+  // Render the correct page component based on active tab and user role
   const renderContent = () => {
+    // Customer view — limited tabs only
     if (userData?.role !== "admin" && userData?.role !== "staff") {
       switch (activeTab) {
-        case "Home": return <HomeView />;
-        case "Catalog": return <CatalogView />;
-        case "Orders": return <OrdersPage />;
+        case "Home":         return <HomeView />;
+        case "Catalog":      return <CatalogView />;
+        case "Orders":       return <OrdersPage />;
         case "Reservations": return <MyReservations />;
-        default: return <HomeView />; // Default for customers
+        default:             return <HomeView />;
       }
     }
 
+    // Admin and Staff view — full access
     switch (activeTab) {
       case "Home":          return <HomeView />;
       case "Catalog":       return <CatalogView />;
@@ -172,8 +181,9 @@ function Dashboard() {
       case "Services":      return <AuxiliaryServices />;
       case "Reservations":  return <AdminReservations />;
       case "Customers":     return <Customers />;
-      case "Staff":          return <StaffPage />;
+      case "Staff":         return <StaffPage />;
       case "Reports":       return <ReportsPage />;
+      case "Archive":       return <ArchivePage />; // ✅ Archive tab content
       default:              return <Overview />;
     }
   };
@@ -181,16 +191,13 @@ function Dashboard() {
   return (
     <div className={`db-layout ${sidebarCollapsed ? "db-collapsed" : ""}`}>
       
-      {/* ── Sidebar ── */}
+      {/* Sidebar Navigation */}
       <aside className={`db-sidebar ${mobileSidebarOpen ? "db-sidebar-mobile-open" : ""}`}>
+        
+        {/* Sidebar Brand/Logo */}
         <div className="db-sidebar-brand">
           <div className="db-brand-logo">
-            <span className="db-brand-icon">P</span>
-            {!sidebarCollapsed && (
-              <span className="db-brand-text">
-                PBS <span className="db-brand-sub">BISU</span>
-              </span>
-            )}
+            <img src="/logo.png" alt="PBS Logo" className="db-brand-image" />
           </div>
           <button
             className="db-collapse-btn db-desktop-only"
@@ -200,6 +207,7 @@ function Dashboard() {
           </button>
         </div>
 
+        {/* Navigation Links based on user role */}
         <nav className="db-sidebar-nav">
           <div className="db-nav-label">{!sidebarCollapsed && "MAIN MENU"}</div>
           {(() => {
@@ -224,6 +232,7 @@ function Dashboard() {
               {!sidebarCollapsed && (
                 <>
                   <span className="db-nav-text">{label}</span>
+                  {/* Show badge on Customers tab if there are pending users */}
                   {key === "Customers" && newCustomerCount > 0 && (
                     <span className="db-sidebar-badge db-badge-new">{newCustomerCount}</span>
                   )}
@@ -232,7 +241,7 @@ function Dashboard() {
             </button>
           ))}
           
-          {/* Specific Cart Action for non-admin/staff */}
+          {/* Shopping Cart button — visible for customers only */}
           {userData?.role !== "admin" && userData?.role !== "staff" && (
             <button
               className="db-nav-item db-nav-cart-btn"
@@ -249,6 +258,7 @@ function Dashboard() {
           )}
         </nav>
 
+        {/* Sidebar Footer: Settings and Logout */}
         <div className="db-sidebar-footer">
           <button className="db-nav-item" onClick={() => setSettingsOpen(true)}>
             <span className="db-nav-icon"><Settings size={19} /></span>
@@ -261,7 +271,7 @@ function Dashboard() {
         </div>
       </aside>
 
-      {/* ── Mobile Overlay ── */}
+      {/* Mobile Sidebar Overlay — closes sidebar when tapped outside */}
       {mobileSidebarOpen && (
         <div
           className="db-mobile-overlay"
@@ -269,25 +279,32 @@ function Dashboard() {
         />
       )}
 
-      {/* ── Main Content ── */}
+      {/* Main Content Area */}
       <div className="db-main-area">
+        
+        {/* Top Header Bar */}
         <header className="db-topbar">
           <div className="db-topbar-left">
+            {/* Mobile menu toggle button */}
             <button
               className="db-mobile-menu-btn"
               onClick={() => setMobileSidebarOpen(true)}
             >
               <Menu size={20} />
             </button>
+            {/* Page title based on active tab */}
             <h1 className="db-page-title">
               {(() => {
                 const role = userData?.role?.toLowerCase();
-                const items = role === "admin" ? ADMIN_NAV_ITEMS : (role === "staff" ? STAFF_NAV_ITEMS : CUSTOMER_NAV_ITEMS);
+                const items = role === "admin" 
+                  ? ADMIN_NAV_ITEMS 
+                  : (role === "staff" ? STAFF_NAV_ITEMS : CUSTOMER_NAV_ITEMS);
                 return items.find(n => n.key === activeTab)?.label || activeTab;
               })()}
             </h1>
           </div>
           <div className="db-topbar-right">
+            {/* Cart button in topbar — for customers only */}
             {userData?.role !== "admin" && userData?.role !== "staff" && (
               <button 
                 className="db-topbar-btn cart-trigger" 
@@ -298,21 +315,25 @@ function Dashboard() {
                 {cart.length > 0 && <span className="db-cart-badge">{cart.length}</span>}
               </button>
             )}
+            {/* User avatar and name display */}
             <div className="db-topbar-user">
               <div className="db-topbar-avatar">
                 {userData?.fullname?.charAt(0) || userData?.name?.charAt(0) || "U"}
               </div>
-              <span className="db-topbar-username">{userData?.fullname || userData?.name || "User"}</span>
+              <span className="db-topbar-username">
+                {userData?.fullname || userData?.name || "User"}
+              </span>
             </div>
           </div>
         </header>
 
+        {/* Render active tab content */}
         <main className="db-content">
           {renderContent()}
         </main>
       </div>
 
-      {/* ── Settings Modal ── */}
+      {/* System Settings Modal */}
       {settingsOpen && (
         <div
           className="settings-modal-overlay"
@@ -332,7 +353,7 @@ function Dashboard() {
         </div>
       )}
 
-      {/* ── Cart Sidebar ── */}
+      {/* Cart Sidebar Drawer */}
       <Sidebar 
         isOpen={isCartOpen} 
         onClose={() => setIsCartOpen(false)} 
