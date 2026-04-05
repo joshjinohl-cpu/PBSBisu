@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import { supabase } from "@/lib/supabase";
 import { 
   Megaphone, Send, Clock, Type, 
   Calendar, Package, Tag, Trash2, 
@@ -19,6 +20,7 @@ export default function PostAnnouncement() {
   const [isReservationEnabled, setIsReservationEnabled] = useState(false);
   const [maxReservationLimit, setMaxReservationLimit] = useState("");
   const [preorderDeadline, setPreorderDeadline] = useState("");
+  const [addStock, setAddStock] = useState("");
   const [loading, setLoading] = useState(false);
   const [removing, setRemoving] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
@@ -107,6 +109,38 @@ export default function PostAnnouncement() {
     };
 
     try {
+      // If addStock > 0, update product stock first
+      if (selectedProduct && addStock && parseInt(addStock) > 0) {
+        const product = products.find(p => p.product_id === selectedProduct || String(p.product_id) === String(selectedProduct));
+        if (product) {
+          const oldStock = product.stock_quantity || 0;
+          const newStock = parseInt(addStock);
+          const delta = newStock - oldStock;
+          
+          // Update products table - SET instead of ADD
+          const { error: prodErr } = await supabase
+            .from("products")
+            .update({ stock_quantity: newStock })
+            .eq("product_id", selectedProduct);
+          
+          if (prodErr) throw prodErr;
+
+          // Log in inventory_log with calculated delta
+          if (delta !== 0) {
+            await supabase
+              .from("inventory_log")
+              .insert([{
+                product_id: selectedProduct,
+                quantity_change: delta,
+                action: `Stock updated via Announcement (Set to ${newStock})`,
+              }]);
+          }
+          
+          // Refresh products
+          fetchProducts();
+        }
+      }
+
       const id = currentEditingId;
       const method = isEditing && id ? "PATCH" : "POST";
       const url = isEditing && id 
@@ -128,7 +162,8 @@ export default function PostAnnouncement() {
         showToast("error", err.error || "Failed to save.");
       }
     } catch (e) {
-      showToast("error", "Network error.");
+      console.error("Publish error:", e);
+      showToast("error", e.message || "Network error.");
     } finally {
       setLoading(false);
     }
@@ -206,6 +241,7 @@ export default function PostAnnouncement() {
     setMaxReservationLimit("");
     setPreorderDeadline("");
     setIsReservationEnabled(false);
+    setAddStock("");
     setCurrentEditingId(null);
     setIsEditing(false);
   };
@@ -283,6 +319,20 @@ export default function PostAnnouncement() {
                   ))}
                 </select>
               </div>
+              {selectedProduct && (
+                <div className="ann-field" style={{ maxWidth: '140px' }}>
+                  <label className="ann-label">
+                    <Package size={13} /> Stock Quantity
+                  </label>
+                  <input
+                    type="number"
+                    className="ann-input"
+                    placeholder="e.g. 100"
+                    value={addStock}
+                    onChange={(e) => setAddStock(e.target.value)}
+                  />
+                </div>
+              )}
             </div>
 
             {/* Row 2: Harvest Date and Reservation Toggle */}
@@ -311,34 +361,20 @@ export default function PostAnnouncement() {
               </div>
             </div>
 
-            {/* Row 3: Reservation Settings — shown only when reservation is enabled */}
-            {isReservationEnabled && (
-              <div className="ann-form-row">
-                <div className="ann-field">
-                  <label className="ann-label">
-                    <Package size={13} /> Max Reservation Limit
-                  </label>
-                  <input
-                    type="number"
-                    className="ann-input"
-                    placeholder="e.g. 100"
-                    value={maxReservationLimit}
-                    onChange={(e) => setMaxReservationLimit(e.target.value)}
-                  />
-                </div>
-                <div className="ann-field">
-                  <label className="ann-label">
-                    <Clock size={13} /> Pre-order Deadline
-                  </label>
-                  <input
-                    type="datetime-local"
-                    className="ann-input"
-                    value={preorderDeadline}
-                    onChange={(e) => setPreorderDeadline(e.target.value)}
-                  />
-                </div>
+            {/* Row 3: Reservation Deadline and Stock Add */}
+            <div className="ann-form-row">
+              <div className="ann-field">
+                <label className="ann-label">
+                  <Clock size={13} /> Pre-order Deadline
+                </label>
+                <input
+                  type="datetime-local"
+                  className="ann-input"
+                  value={preorderDeadline}
+                  onChange={(e) => setPreorderDeadline(e.target.value)}
+                />
               </div>
-            )}
+            </div>
 
             {/* Row 4: Message and Publish Button */}
             <div className="ann-form-row ann-form-row-msg">

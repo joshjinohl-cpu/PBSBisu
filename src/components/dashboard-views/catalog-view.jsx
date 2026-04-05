@@ -273,7 +273,7 @@ export default function CatalogView() {
               className="add-to-cart-btn"
               onClick={() => handleAddToCart(item)}
             >
-              <ShoppingCart size={15} /> Place Order
+              <ShoppingCart size={15} /> Add to Cart
             </button>
           </div>
         </div>

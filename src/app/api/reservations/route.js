@@ -21,27 +21,8 @@ export async function POST(req) {
       return NextResponse.json({ error: "Product is not available for reservation." }, { status: 400 });
     }
 
-    // 2. Check kung may sapat na stock
-    const { data: existingReservations, error: countError } = await supabase
-      .from("reservations")
-      .select("quantity")
-      .eq("product_id", product_id)
-      .eq("status", "pending");
-
-    if (countError) throw countError;
-
-    const totalReserved = (existingReservations || []).reduce(
-      (sum, res) => sum + (res.quantity || 0), 0
-    );
-
-    if (totalReserved + quantity > product.stock_quantity) {
-      return NextResponse.json({
-        error: `Not enough stock. Only ${product.stock_quantity - totalReserved} units remaining.`
-      }, { status: 400 });
-    }
-
-    // 3. I-save ang reservation
-    const { data, error } = await supabase
+    // 2. I-save ang reservation
+    const { data: reservation, error: resError } = await supabase
       .from("reservations")
       .insert([{
         user_id,
@@ -50,18 +31,35 @@ export async function POST(req) {
         pickup_date,
         status: "pending"
       }])
-      .select();
+      .select()
+      .single();
 
-    if (error) throw error;
+    if (resError) throw resError;
 
-    // 4. Mag-insert ng notification para kay Admin
+    // 3. Decrement stock in products table immediately
+    const newStock = Math.max(0, (product.stock_quantity || 0) - quantity);
+    await supabase
+      .from("products")
+      .update({ stock_quantity: newStock })
+      .eq("product_id", product_id);
+
+    // 4. Log in inventory_log
+    await supabase
+      .from("inventory_log")
+      .insert([{
+        product_id: product_id,
+        quantity_change: -quantity,
+        action: `Reservation Placed (Res ID: ${reservation.reservation_id})`,
+      }]);
+
+    // 5. Mag-insert ng notification para kay Admin
     await supabase.from("notifications").insert([{
       title: "New Reservation!",
       message: `May bagong reservation para sa ${product.product_name} sa ${new Date(pickup_date).toLocaleDateString()}`,
       user_id: 1 // Palitan ng actual Admin ID
     }]);
 
-    return NextResponse.json({ success: true, data }, { status: 201 });
+    return NextResponse.json({ success: true, data: reservation }, { status: 201 });
 
   } catch (err) {
     return NextResponse.json({ error: err.message }, { status: 500 });

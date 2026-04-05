@@ -304,7 +304,7 @@ export default function Catalog() {
                 handleAddToCart(item);
               }}
             >
-              <ShoppingCart size={15} /> Place Order
+              <ShoppingCart size={15} /> Add to Cart
             </button>
           </div>
         </div>

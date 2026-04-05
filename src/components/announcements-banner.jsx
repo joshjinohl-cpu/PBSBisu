@@ -77,23 +77,8 @@ export default function AnnouncementsBanner() {
 
       if (error) throw error;
 
-      // For each announcement, count total pending reservations based on product_id
-      const annWithCounts = await Promise.all((data || []).map(async (ann) => {
-        if (!ann.product_id) return { ...ann, totalReserved: 0 };
-
-        const { data: resData } = await supabase
-          .from("reservations")
-          .select("quantity")
-          .eq("product_id", ann.product_id)
-          .eq("status", "pending");
-
-        const totalReserved = (resData || []).reduce(
-          (sum, r) => sum + (r.quantity || 0), 0
-        );
-        return { ...ann, totalReserved };
-      }));
-
-      setAnnouncements(annWithCounts);
+      // Announcements now display the real-time stock_quantity from the linked product
+      setAnnouncements(data || []);
     } catch (err) {
       console.error("Failed to fetch announcements:", err.message);
     } finally {
@@ -195,12 +180,8 @@ export default function AnnouncementsBanner() {
             const IconComp = config.icon;
 
             // Calculate stock values from product (not from announcement)
-            const productStock = item.products?.stock_quantity || 0;
-            const totalReserved = item.totalReserved || 0;
-            const remainingStock = Math.max(0, productStock - totalReserved);
-            const percentReserved = productStock > 0
-              ? Math.round((totalReserved / productStock) * 100)
-              : 0;
+            const remainingStock = item.products?.stock_quantity || 0;
+            const percentReserved = 0; // Not used
 
             // Check if deadline has passed
             const isDeadlinePassed = item.preorder_deadline && 
@@ -239,17 +220,10 @@ export default function AnnouncementsBanner() {
                   )}
 
                   {/* Stock Progress Bar based on product stock */}
-                  {productStock > 0 && (
+                  {remainingStock > 0 && (
                     <div className="ann-item-progress-wrap">
                       <div className="ann-progress-top">
-                        <span className="ann-remaining-text">{remainingStock}kg left</span>
-                        <span className="ann-percent-text">{percentReserved}% reserved</span>
-                      </div>
-                      <div className="ann-progress-bar">
-                        <div
-                          className="ann-progress-fill"
-                          style={{ width: `${Math.min(100, percentReserved)}%` }}
-                        />
+                        <span className="ann-remaining-text">{remainingStock}kg available</span>
                       </div>
                     </div>
                   )}
