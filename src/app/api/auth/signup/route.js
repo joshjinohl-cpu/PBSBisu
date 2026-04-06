@@ -4,54 +4,112 @@ import { supabase } from '@/lib/supabase';
 
 export async function POST(req) {
   try {
-    const { name, email, password, userType } = await req.json();
+    const { name, email, password, userType, studentId, department, employeeId } = await req.json();
 
-    // 1. Validation: Siguraduhing may laman lahat
+    // 1. Validation
     if (!name || !email || !password || !userType) {
       return Response.json({ message: 'Missing required fields' }, { status: 400 });
     }
 
-    // 2. I-hash ang password para secure
+    if (userType.toLowerCase() === 'student') {
+      if (!studentId) {
+        return Response.json({ message: 'Student ID is required' }, { status: 400 });
+      }
+      if (!/^\d{6}$/.test(studentId)) {
+        return Response.json({ message: 'Student ID must be exactly 6 digits' }, { status: 400 });
+      }
+    }
+
+    // 2. Get user_role_id from user_roles table
+    const { data: roleData, error: roleError } = await supabase
+      .from('user_roles')                        // ← was user_types
+      .select('user_role_id, role_name')         // ← was user_type_id, type_name
+      .eq('role_name', userType.toLowerCase())   // ← was type_name
+      .single();
+
+    if (roleError || !roleData) {
+      console.error('Role fetch error:', roleError);
+      return Response.json({ message: 'Invalid account type' }, { status: 400 });
+    }
+
+    // 3. Hash password
     const hashedPassword = await hash(password, 10);
 
-    // 3. Insert sa Database. Hayaan ang Postgres na gumawa ng integer user_id.
+    // 4. Insert user with user_role_id
     const { data: newUser, error: insertError } = await supabase
       .from('users')
-      .insert([{ 
-        fullname: name,    // Column name base sa schema mo
-        email: email, 
-        password: hashedPassword, 
-        role: userType.toLowerCase(), // Fix para sa ENUM error
-        status: 'active'
+      .insert([{
+        fullname:     name,
+        email:        email,
+        password:     hashedPassword,
+        user_role_id: roleData.user_role_id,    // ← was user_type_id
+        status:       'active'
       }])
       .select()
       .single();
 
-    // I-handle ang database errors (gaya ng duplicate email)
     if (insertError) {
-      console.error("Supabase Error:", insertError);
+      console.error('Supabase insert error:', insertError);
       if (insertError.code === '23505') {
         return Response.json({ message: 'Email already exists' }, { status: 409 });
       }
       return Response.json({ message: insertError.message }, { status: 400 });
     }
 
-    // 4. Token Generation: Isama ang role sa payload
+    // 5. Profile Creation (Student or Faculty)
+    if (userType.toLowerCase() === 'student') {
+      const { error: profileError } = await supabase
+        .from('student_profiles')
+        .insert([{
+          user_id:           newUser.user_id,
+          student_id_number: studentId
+        }]);
+
+      if (profileError) {
+        console.error('student_profiles insert error:', profileError);
+        await supabase.from('users').delete().eq('user_id', newUser.user_id);
+        if (profileError.code === '23505') return Response.json({ message: 'Student ID already registered' }, { status: 409 });
+        return Response.json({ message: 'Failed to save student profile' }, { status: 400 });
+      }
+    } else if (userType.toLowerCase() === 'faculty') {
+      const { error: profileError } = await supabase
+        .from('faculty_profiles')
+        .insert([{ 
+          user_id: newUser.user_id,
+          department: department || null,
+          employee_id: employeeId || null
+        }]);
+
+      if (profileError) {
+        console.error('faculty_profiles insert error:', profileError);
+        await supabase.from('users').delete().eq('user_id', newUser.user_id);
+        return Response.json({ message: 'Failed to save faculty profile' }, { status: 400 });
+      }
+    }
+
+    // 6. Generate JWT with role info
     const token = jwt.sign(
-      { userId: newUser.user_id, role: newUser.role },
+      {
+        userId:     newUser.user_id,
+        userRole:   roleData.role_name,         // ← was userType / type_name
+        userRoleId: roleData.user_role_id       // ← was userTypeId
+      },
       process.env.JWT_SECRET || 'your-secret-key',
       { expiresIn: '7d' }
     );
 
-    // 5. FINAL RESPONSE: Isama ang role para sa frontend redirect
+    // 7. Return response
     return Response.json(
-      { 
-        token, 
-        user: { 
-          id: newUser.user_id, 
-          name: newUser.fullname,
-          role: newUser.role // Napaka-importante nito para sa 'toLowerCase' fix
-        } 
+      {
+        token,
+        user: {
+          id:           newUser.user_id,
+          name:         newUser.fullname,
+          email:        newUser.email,
+          role:         roleData.role_name,     // frontend reads this as "role"
+          user_role_id: roleData.user_role_id,
+          student_id:   userType.toLowerCase() === 'student' ? studentId : null
+        }
       },
       { status: 201 }
     );

@@ -7,10 +7,16 @@ export async function POST(req) {
   try {
     const { email, password } = await req.json();
 
-    // 1. Kunin ang user kasama ang password field para sa comparison
+    // 1. Kunin ang user kasama ang role at profile data gamit ang joins
     const { data: user, error } = await supabase
       .from("users")
-      .select("user_id, email, password, role, fullname")
+      .select(`
+        user_id, email, password, fullname, 
+        user_role_id,
+        user_roles!inner(role_name),
+        student_profiles(student_id_number),
+        faculty_profiles(department, employee_id)
+      `)
       .eq("email", email)
       .single();
 
@@ -24,9 +30,17 @@ export async function POST(req) {
       return Response.json({ message: "Invalid credentials" }, { status: 401 });
     }
 
-    // 3. Isama ang role sa JWT payload
+    // 3. Isama ang role at type sa JWT payload
+    const roleName = user.user_roles?.role_name || "customer";
+    const studentId = user.student_profiles?.[0]?.student_id_number || null;
+    const facultyData = user.faculty_profiles?.[0] || null;
+
     const token = jwt.sign(
-      { userId: user.user_id, role: user.role },
+      { 
+        userId: user.user_id, 
+        role: roleName, 
+        userRoleId: user.user_role_id 
+      },
       process.env.JWT_SECRET || 'your-fallback-secret',
       { expiresIn: "7d" }
     );
@@ -34,11 +48,16 @@ export async function POST(req) {
     return Response.json(
       {
         token,
-        role: user.role,
+        role: roleName,
         user: { 
           id: user.user_id, 
           email: user.email,
-          fullname: user.fullname 
+          fullname: user.fullname,
+          role: roleName,
+          user_role_id: user.user_role_id,
+          student_id: studentId,
+          department: facultyData?.department || null,
+          employee_id: facultyData?.employee_id || null
         },
       },
       { status: 200 }

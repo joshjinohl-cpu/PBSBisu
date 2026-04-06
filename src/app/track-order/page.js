@@ -64,7 +64,7 @@ export default function TrackOrderPage() {
       const { data, error: err } = await supabase
         .from("orders")
         .select("*")
-        .eq("customer_id", userId)
+        .eq("user_id", userId)
         .order("created_at", { ascending: false });
       if (err) throw err;
       setMyOrders(data || []);

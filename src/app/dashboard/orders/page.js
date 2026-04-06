@@ -103,7 +103,7 @@ export default function OrdersPage() {
         .select(`
           order_id, order_date, created_at, status, total_amount,
           payment_method, reference_number, payment_status,
-          customer_id, delivery_address, contact_number, notes,
+          user_id, delivery_address, contact_number, notes,
           delivery_status
         `)
         .eq('is_deleted', false)
@@ -112,14 +112,14 @@ export default function OrdersPage() {
       // Customers only see their own orders
       if (!adminMode) {
         if (!loggedUserId) { setOrders([]); setLoading(false); return; }
-        query = query.eq('customer_id', loggedUserId);
+        query = query.eq('user_id', loggedUserId);
       }
 
       const { data: ordersData, error: ordersError } = await query;
       if (ordersError) throw ordersError;
 
       // Fetch customer names for all orders
-      const customerIds = [...new Set((ordersData || []).map(o => o.customer_id).filter(Boolean))];
+      const customerIds = [...new Set((ordersData || []).map(o => o.user_id).filter(Boolean))];
       let usersMap = {};
       if (customerIds.length > 0) {
         const { data: usersData } = await supabase
@@ -155,7 +155,7 @@ export default function OrdersPage() {
 
       setOrders((ordersData || []).map(o => ({
         ...o,
-        customer:   usersMap[o.customer_id] || "Guest Customer",
+        customer:   usersMap[o.user_id] || "Guest Customer",
         order_name: orderNamesMap[o.order_id] ? orderNamesMap[o.order_id].join(', ') : '',
       })));
 

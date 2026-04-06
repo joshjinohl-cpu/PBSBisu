@@ -6,12 +6,13 @@ import "../customers/customers.styles.css";
 
 export default function StaffPage() {
   const [staffList, setStaffList] = useState([]);
+  const [roles, setRoles] = useState([]); // Added roles state
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
 
   const [editModal, setEditModal] = useState(false);
   const [editStaff, setEditStaff] = useState(null);
-  const [editRole, setEditRole] = useState("");
+  const [editRoleId, setEditRoleId] = useState(""); // Changed to roleId
   const [editLoading, setEditLoading] = useState(false);
 
   const [deleteModal, setDeleteModal] = useState(false);
@@ -30,15 +31,26 @@ export default function StaffPage() {
     phone: "",
   });
 
-  useEffect(() => { fetchStaff(); }, []);
+  useEffect(() => { 
+    fetchRoles();
+    fetchStaff(); 
+  }, []);
+
+  async function fetchRoles() {
+    const { data } = await supabase.from("user_roles").select("*");
+    if (data) setRoles(data);
+  }
 
   async function fetchStaff() {
     try {
       setLoading(true);
       const { data, error } = await supabase
         .from("users")
-        .select("user_id, fullname, email, role, status, created_at")
-        .eq("role", "staff")
+        .select(`
+          user_id, fullname, email, status, created_at,
+          user_roles!inner(user_role_id, role_name)
+        `)
+        .eq("user_roles.role_name", "staff")
         .not("fullname", "is", null)
         .not("email", "is", null);
       if (error) throw error;
@@ -52,7 +64,7 @@ export default function StaffPage() {
 
   function openEditModal(staff) {
     setEditStaff(staff);
-    setEditRole(staff.role || "staff");
+    setEditRoleId(staff.user_role_id || "");
     setEditModal(true);
   }
 
@@ -61,16 +73,20 @@ export default function StaffPage() {
     try {
       const { error } = await supabase
         .from("users")
-        .update({ role: editRole })
+        .update({ user_role_id: editRoleId })
         .eq("user_id", editStaff.user_id);
       if (error) throw error;
 
-      if (editRole !== "staff") {
+      const newRoleName = roles.find(r => r.user_role_id === Number(editRoleId))?.role_name || "";
+
+      if (newRoleName !== "staff") {
         setStaffList((prev) => prev.filter((s) => s.user_id !== editStaff.user_id));
       } else {
         setStaffList((prev) =>
           prev.map((s) =>
-            s.user_id === editStaff.user_id ? { ...s, role: editRole } : s
+            s.user_id === editStaff.user_id 
+              ? { ...s, user_role_id: editRoleId, user_roles: { ...s.user_roles, role_name: newRoleName } } 
+              : s
           )
         );
       }
@@ -232,8 +248,8 @@ export default function StaffPage() {
                       {staff.email}
                     </td>
                     <td data-label="Role" className="role-cell">
-                      <span className={`role-badge role-${staff.role?.toLowerCase()}`}>
-                        {staff.role}
+                      <span className={`role-badge role-${staff.user_roles?.role_name?.toLowerCase()}`}>
+                        {staff.user_roles?.role_name}
                       </span>
                     </td>
                     <td data-label="Status">
@@ -367,14 +383,15 @@ export default function StaffPage() {
             <div className="modal-field">
               <label>Select Role</label>
               <select
-                value={editRole}
-                onChange={(e) => setEditRole(e.target.value)}
+                value={editRoleId}
+                onChange={(e) => setEditRoleId(e.target.value)}
                 className="modal-select"
               >
-                <option value="staff">Staff</option>
-                <option value="student">Student</option>
-                <option value="faculty">Faculty</option>
-                <option value="external">External Customer</option>
+                {roles.filter(r => r.role_name !== 'admin').map(role => (
+                  <option key={role.user_role_id} value={role.user_role_id}>
+                    {role.role_name.charAt(0).toUpperCase() + role.role_name.slice(1)}
+                  </option>
+                ))}
               </select>
             </div>
             <div className="modal-actions">

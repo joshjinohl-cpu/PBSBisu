@@ -127,11 +127,11 @@ function Dashboard() {
   const fetchNewCustomerCount = async () => {
     try {
       const { supabase } = await import("@/lib/supabase");
-      const { count, error } = await supabase
-        .from('users')
-        .select('*', { count: 'exact', head: true })
-        .not('status', 'eq', 'active')
-        .neq('role', 'admin');
+        const { count, error } = await supabase
+          .from('users')
+          .select('*, user_roles!inner(role_name)', { count: 'exact', head: true })
+          .not('status', 'eq', 'active')
+          .neq('user_roles.role_name', 'admin');
 
       if (!error) setNewCustomerCount(count || 0);
     } catch (e) {}

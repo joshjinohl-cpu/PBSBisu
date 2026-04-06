@@ -190,6 +190,31 @@ export default function CatalogView() {
     const stock = item.stock_quantity;
 
     if (status === "no_announcement") {
+      if (stock > 0) {
+        return (
+          <div className="fish-available">
+            <div className="fish-stock-info">
+              <span className="fish-stock-label">Available Stock:</span>
+              <span className={`fish-stock-count ${stock <= 10 ? 'low' : ''}`}>
+                {stock} kg
+              </span>
+            </div>
+            <div className="product-actions">
+              <div className="quantity-control">
+                <button onClick={() => updateQuantity(item.product_id, -1)}><Minus size={14} /></button>
+                <span>{quantities[item.product_id] || 1}</span>
+                <button onClick={() => updateQuantity(item.product_id, 1)}><Plus size={14} /></button>
+              </div>
+              <button
+                className="add-to-cart-btn"
+                onClick={() => handleAddToCart(item)}
+              >
+                <ShoppingCart size={15} /> Add to Cart
+              </button>
+            </div>
+          </div>
+        );
+      }
       return (
         <div className="fish-no-harvest">
           <span className="fish-no-harvest-text">

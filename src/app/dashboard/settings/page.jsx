@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import {
   Store, Lock, Bell, Shield,
   Save, Eye, EyeOff, CheckCircle, AlertCircle,
+  Building2,
   FileText, RefreshCw, Mail,
   Phone, MapPin, Globe, Palette,
   X, Loader2, ChevronRight, User
@@ -110,6 +111,9 @@ export default function SystemSettings() {
   const [profile, setProfile] = useState({
     contact_number: "",
     address: "",
+    student_id_number: "",
+    department: "",
+    employee_id: "",
   });
   const [profileLoading, setProfileLoading] = useState(false);
 
@@ -125,13 +129,20 @@ export default function SystemSettings() {
     try {
       const { data, error } = await supabase
         .from("users")
-        .select("contact_number, address")
+        .select(`
+          contact_number, address,
+          student_profiles(student_id_number),
+          faculty_profiles(department, employee_id)
+        `)
         .eq("user_id", userId)
         .single();
       if (!error && data) {
         setProfile({
           contact_number: data.contact_number || "",
           address: data.address || "",
+          student_id_number: data.student_profiles?.[0]?.student_id_number || "",
+          department: data.faculty_profiles?.[0]?.department || "",
+          employee_id: data.faculty_profiles?.[0]?.employee_id || "",
         });
       }
     } catch {}
@@ -160,6 +171,23 @@ export default function SystemSettings() {
         .eq("user_id", userId);
 
       if (error) throw error;
+
+      // Update role-specific profile
+      const role = (currentUser.role || "").toLowerCase();
+      if (role === "student") {
+        await supabase
+          .from("student_profiles")
+          .update({ student_id_number: profile.student_id_number.trim() })
+          .eq("user_id", userId);
+      } else if (role === "faculty") {
+        await supabase
+          .from("faculty_profiles")
+          .update({
+            department: profile.department.trim(),
+            employee_id: profile.employee_id.trim()
+          })
+          .eq("user_id", userId);
+      }
 
       // Update localStorage so checkout can read it immediately
       const updatedUser = {
@@ -377,6 +405,52 @@ export default function SystemSettings() {
                   </div>
                   <p className="ss-field-hint">Used to contact you about your order.</p>
                 </div>
+
+                {/* Role-Specific Fields */}
+                {currentUser?.role?.toLowerCase() === "student" && (
+                  <div className="ss-field">
+                    <label>Student ID Number</label>
+                    <div className="ss-input-icon">
+                      <FileText size={15} />
+                      <input
+                        type="text"
+                        value={profile.student_id_number}
+                        onChange={e => setProfile({ ...profile, student_id_number: e.target.value })}
+                        placeholder="6-digit ID"
+                        maxLength={6}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {currentUser?.role?.toLowerCase() === "faculty" && (
+                  <>
+                    <div className="ss-field">
+                      <label>Department</label>
+                      <div className="ss-input-icon">
+                        <Building2 size={15} />
+                        <input
+                          type="text"
+                          value={profile.department}
+                          onChange={e => setProfile({ ...profile, department: e.target.value })}
+                          placeholder="e.g. College of Engineering"
+                        />
+                      </div>
+                    </div>
+                    <div className="ss-field">
+                      <label>Employee ID</label>
+                      <div className="ss-input-icon">
+                        <Shield size={15} />
+                        <input
+                          type="text"
+                          value={profile.employee_id}
+                          onChange={e => setProfile({ ...profile, employee_id: e.target.value })}
+                          placeholder="Enter Employee ID"
+                        />
+                      </div>
+                    </div>
+                  </>
+                )}
 
                 {/* Address */}
                 <div className="ss-field">

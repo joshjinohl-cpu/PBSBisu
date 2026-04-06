@@ -5,29 +5,44 @@ import "./customers.styles.css";
 
 export default function Customers() {
   const [customerList, setCustomerList] = useState([]);
+  const [roles, setRoles] = useState([]); // Added roles state
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
 
   const [editModal, setEditModal] = useState(false);
   const [editCustomer, setEditCustomer] = useState(null);
-  const [editRole, setEditRole] = useState("");
+  const [editRoleId, setEditRoleId] = useState("");
+  const [editProfile, setEditProfile] = useState({ studentId: "", department: "", employeeId: "" }); // Added profile state
   const [editLoading, setEditLoading] = useState(false);
 
   const [deleteModal, setDeleteModal] = useState(false);
   const [deleteCustomer, setDeleteCustomer] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
 
-  useEffect(() => { fetchCustomers(); }, []);
+  useEffect(() => { 
+    fetchRoles();
+    fetchCustomers(); 
+  }, []);
+
+  async function fetchRoles() {
+    const { data } = await supabase.from("user_roles").select("*");
+    if (data) setRoles(data);
+  }
 
   async function fetchCustomers() {
     try {
       setLoading(true);
       const { data, error } = await supabase
         .from("users")
-        .select("user_id, fullname, email, role, status, created_at")
-        .neq("role", "admin")
-        .neq("role", "staff")
+        .select(`
+          user_id, fullname, email, status, created_at,
+          user_roles!inner(user_role_id, role_name),
+          student_profiles(student_id_number),
+          faculty_profiles(department, employee_id)
+        `)
+        .neq("user_roles.role_name", "admin")
+        .neq("user_roles.role_name", "staff")
         .not("fullname", "is", null)
         .not("email", "is", null);
       if (error) throw error;
@@ -41,7 +56,12 @@ export default function Customers() {
 
   function openEditModal(customer) {
     setEditCustomer(customer);
-    setEditRole(customer.role || "student");
+    setEditRoleId(customer.user_role_id || "");
+    setEditProfile({
+      studentId: customer.student_profiles?.[0]?.student_id_number || "",
+      department: customer.faculty_profiles?.[0]?.department || "",
+      employeeId: customer.faculty_profiles?.[0]?.employee_id || ""
+    });
     setEditModal(true);
   }
 
@@ -50,12 +70,38 @@ export default function Customers() {
     try {
       const { error } = await supabase
         .from("users")
-        .update({ role: editRole })
+        .update({ user_role_id: editRoleId })
         .eq("user_id", editCustomer.user_id);
       if (error) throw error;
+      
+      const newRoleName = roles.find(r => r.user_role_id === Number(editRoleId))?.role_name || "";
+
+      // Update role-specific profile
+      if (newRoleName === "student") {
+        await supabase
+          .from("student_profiles")
+          .upsert({ user_id: editCustomer.user_id, student_id_number: editProfile.studentId });
+      } else if (newRoleName === "faculty") {
+        await supabase
+          .from("faculty_profiles")
+          .upsert({ 
+            user_id: editCustomer.user_id, 
+            department: editProfile.department, 
+            employee_id: editProfile.employeeId 
+          });
+      }
+
       setCustomerList((prev) =>
         prev.map((c) =>
-          c.user_id === editCustomer.user_id ? { ...c, role: editRole } : c
+          c.user_id === editCustomer.user_id 
+            ? { 
+                ...c, 
+                user_role_id: editRoleId, 
+                user_roles: { ...c.user_roles, role_name: newRoleName },
+                student_profiles: newRoleName === "student" ? [{ student_id_number: editProfile.studentId }] : c.student_profiles,
+                faculty_profiles: newRoleName === "faculty" ? [{ department: editProfile.department, employee_id: editProfile.employeeId }] : c.faculty_profiles
+              } 
+            : c
         )
       );
       setEditModal(false);
@@ -96,13 +142,11 @@ export default function Customers() {
       customer.email?.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesRole =
       roleFilter === "all" ||
-      customer.role?.toLowerCase() === roleFilter.toLowerCase();
+      customer.user_roles?.role_name?.toLowerCase() === roleFilter.toLowerCase();
     return matchesSearch && matchesRole;
   });
 
-  const uniqueRoles = [
-    ...new Set(customerList.map((c) => c.role).filter(Boolean)),
-  ];
+  const uniqueRoles = roles.map(r => r.role_name).filter(r => r !== 'admin' && r !== 'staff');
 
   if (loading)
     return (
@@ -180,9 +224,19 @@ export default function Customers() {
                       {customer.email}
                     </td>
                     <td data-label="Role" className="role-cell">
-                      <span className={`role-badge role-${customer.role?.toLowerCase()}`}>
-                        {customer.role}
+                      <span className={`role-badge role-${customer.user_roles?.role_name?.toLowerCase()}`}>
+                        {customer.user_roles?.role_name}
                       </span>
+                      <div className="profile-id-hint" style={{ fontSize: '0.7em', color: '#666', marginTop: '4px' }}>
+                        {customer.user_roles?.role_name === 'student' && customer.student_profiles?.[0]?.student_id_number}
+                        {customer.user_roles?.role_name === 'faculty' && (
+                          <>
+                            {customer.faculty_profiles?.[0]?.department}
+                            <br/>
+                            ID: {customer.faculty_profiles?.[0]?.employee_id}
+                          </>
+                        )}
+                      </div>
                     </td>
                     <td data-label="Status">
                       <span className={`badge ${
@@ -225,16 +279,55 @@ export default function Customers() {
             <div className="modal-field">
               <label>Select Role</label>
               <select
-                value={editRole}
-                onChange={(e) => setEditRole(e.target.value)}
+                value={editRoleId}
+                onChange={(e) => setEditRoleId(e.target.value)}
                 className="modal-select"
               >
-                <option value="student">Student</option>
-                <option value="faculty">Faculty</option>
-                <option value="external">External Customer</option>
-                <option value="staff">Staff</option>
+                {roles.filter(r => r.role_name !== 'admin').map(role => (
+                  <option key={role.user_role_id} value={role.user_role_id}>
+                    {role.role_name.charAt(0).toUpperCase() + role.role_name.slice(1)}
+                  </option>
+                ))}
               </select>
             </div>
+
+            {roles.find(r => r.user_role_id === Number(editRoleId))?.role_name === "student" && (
+              <div className="modal-field">
+                <label>Student ID</label>
+                <input
+                  type="text"
+                  value={editProfile.studentId}
+                  onChange={(e) => setEditProfile({ ...editProfile, studentId: e.target.value })}
+                  className="modal-input"
+                  placeholder="6-digit ID"
+                />
+              </div>
+            )}
+
+            {roles.find(r => r.user_role_id === Number(editRoleId))?.role_name === "faculty" && (
+              <>
+                <div className="modal-field">
+                  <label>Department</label>
+                  <input
+                    type="text"
+                    value={editProfile.department}
+                    onChange={(e) => setEditProfile({ ...editProfile, department: e.target.value })}
+                    className="modal-input"
+                    placeholder="Department Name"
+                  />
+                </div>
+                <div className="modal-field">
+                  <label>Employee ID</label>
+                  <input
+                    type="text"
+                    value={editProfile.employeeId}
+                    onChange={(e) => setEditProfile({ ...editProfile, employeeId: e.target.value })}
+                    className="modal-input"
+                    placeholder="Employee ID"
+                  />
+                </div>
+              </>
+            )}
             <div className="modal-actions">
               <button className="btn-cancel" onClick={() => setEditModal(false)}>Cancel</button>
               <button className="btn-save" onClick={handleEditSave} disabled={editLoading}>

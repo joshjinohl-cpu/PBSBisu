@@ -243,7 +243,7 @@ export default function CheckoutPage() {
           status: "pending",
           payment_method: paymentMethod,
           reference_number: paymentMethod === "GCASH" ? referenceNumber : null,
-          customer_id: userId ? Number(userId) : null,
+          user_id: userId ? (typeof userId === 'string' && !isNaN(userId) ? Number(userId) : userId) : null,
           delivery_address: deliveryAddress,
           contact_number: contactNumber,
           payment_status: paymentMethod === "GCASH" ? "checking" : "pending",
@@ -287,24 +287,25 @@ export default function CheckoutPage() {
             .insert([{
               product_id: item.product_id,
               quantity_change: -item.qty,
+              order_id: order.order_id, // New schema field
               action: `Order Placement (ID: ${order.order_id})`,
             }]);
 
           const { data: activeAnn } = await supabase
             .from("announcements")
-            .select("announcement_id, estimated_stock")
+            .select("announcement_id, max_reservation_limit")
             .eq("product_id", item.product_id)
             .eq("status", "active")
-            .not("estimated_stock", "is", null)
+            .not("max_reservation_limit", "is", null)
             .order("created_at", { ascending: false })
             .limit(1)
             .single();
 
-          if (activeAnn && activeAnn.estimated_stock) {
-            const newEstStock = Math.max(0, Number(activeAnn.estimated_stock) - item.qty);
+          if (activeAnn && activeAnn.max_reservation_limit) {
+            const newMaxLimit = Math.max(0, Number(activeAnn.max_reservation_limit) - item.qty);
             await supabase
               .from("announcements")
-              .update({ estimated_stock: newEstStock })
+              .update({ max_reservation_limit: newMaxLimit })
               .eq("announcement_id", activeAnn.announcement_id);
           }
         }

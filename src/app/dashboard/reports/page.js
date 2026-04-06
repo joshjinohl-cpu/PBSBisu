@@ -123,10 +123,16 @@ export default function ReportsPage() {
       } else if (reportType === "inventory") {
         query = supabase.from("products").select("product_name,stock_quantity,product_category");
       } else if (reportType === "customers") {
-        query = supabase.from("users").select("id,fullname,email,role,created_at");
+        query = supabase.from("users").select(`
+          id:user_id,
+          fullname,
+          email,
+          created_at,
+          user_roles(role_name)
+        `);
         if (since) query = query.gte("created_at", since);
       } else {
-        query = supabase.from("orders").select("order_id,customer_id,total_amount,status,created_at");
+        query = supabase.from("orders").select("order_id,user_id,total_amount,status,created_at");
         if (since) query = query.gte("created_at", since);
       }
 
