@@ -6,6 +6,14 @@ export async function POST(req) {
     const body = await req.json();
     const { user_id, product_id, quantity, pickup_date } = body;
 
+    // 0. Validate required fields
+    if (!product_id) {
+      return NextResponse.json({ error: "No product linked to this announcement. Cannot reserve." }, { status: 400 });
+    }
+    if (!user_id) {
+      return NextResponse.json({ error: "Please sign in to make a reservation." }, { status: 400 });
+    }
+
     // 1. Check product if exists and has enough stock
     const { data: product, error: productError } = await supabase
       .from("products")

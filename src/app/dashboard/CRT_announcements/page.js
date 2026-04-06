@@ -93,6 +93,11 @@ export default function PostAnnouncement() {
       showToast("error", "Message is required!");
       return;
     }
+
+    if (isReservationEnabled && !selectedProduct) {
+      showToast("error", "Please link a Product to enable reservations.");
+      return;
+    }
     setLoading(true);
 
     // Build payload without estimated_stock — stock is managed by products table
