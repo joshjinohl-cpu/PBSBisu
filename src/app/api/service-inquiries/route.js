@@ -1,7 +1,13 @@
 import { supabase } from "@/lib/supabase";
 import { NextResponse } from "next/server";
-
 // GET: All inquiries (for Admin)
+const STATUS_MAP = {
+  1: "pending", 2: "ready", 3: "rejected", 4: "pending", 5: "archived", 
+  6: "approved", 7: "active", 8: "processing", 9: "cancelled", 
+  12: "checking", 13: "confirmed", 14: "completed", 15: "paid"
+};
+const CAT_MAP = { 1: "School Supplies", 2: "Binding", 3: "Others", 4: "Printing" };
+
 export async function GET() {
   try {
     const { data, error } = await supabase
@@ -9,12 +15,21 @@ export async function GET() {
       .select(`
         *,
         users:user_id (fullname, email),
-        services:service_id (name, category, price)
+        auxiliary_services:service_id (name, service_category_id, price)
       `)
       .order("created_at", { ascending: false });
 
     if (error) throw error;
-    return NextResponse.json(data);
+    
+    const mapped = data.map(item => ({
+      ...item,
+      status: STATUS_MAP[item.status_type_id] || "pending",
+      services: {
+        ...item.auxiliary_services,
+        category: CAT_MAP[item.auxiliary_services?.service_category_id] || "Others"
+      }
+    }));
+    return NextResponse.json(mapped);
   } catch (err) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
@@ -34,7 +49,7 @@ export async function POST(request) {
           service_id, 
           quantity: parseInt(quantity) || 1, 
           notes,
-          status: 'Pending'
+          status_type_id: 1 // Replaces deprecated text column 'status'
         }
       ])
       .select()

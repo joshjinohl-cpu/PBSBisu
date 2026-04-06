@@ -240,15 +240,14 @@ export default function CheckoutPage() {
         .from("orders")
         .insert([{
           total_amount: calculateTotal(),
-          status: "pending",
-          payment_method: paymentMethod,
+          payment_method_id: paymentMethod === "GCASH" ? 3 : (paymentMethod === "Cash" ? 2 : 1),
           reference_number: paymentMethod === "GCASH" ? referenceNumber : null,
           user_id: userId ? (typeof userId === 'string' && !isNaN(userId) ? Number(userId) : userId) : null,
           delivery_address: deliveryAddress,
           contact_number: contactNumber,
-          payment_status: paymentMethod === "GCASH" ? "checking" : "pending",
+          payment_status_type_id: paymentMethod === "GCASH" ? 12 : 1,
           delivery_status: "pending",
-          order_status: "pending"
+          status_type_id: 1
         }])
         .select()
         .single();
@@ -295,7 +294,7 @@ export default function CheckoutPage() {
             .from("announcements")
             .select("announcement_id, max_reservation_limit")
             .eq("product_id", item.product_id)
-            .eq("status", "active")
+            .eq("is_deleted", false)
             .not("max_reservation_limit", "is", null)
             .order("created_at", { ascending: false })
             .limit(1)

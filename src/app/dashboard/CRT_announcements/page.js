@@ -78,7 +78,7 @@ export default function PostAnnouncement() {
       if (res.ok) {
         const data = await res.json();
         const activeOnly = (Array.isArray(data) ? data : []).filter(
-          ann => ann.status === "active"
+          ann => !ann.is_deleted
         );
         setAnnouncements(activeOnly);
       }
@@ -104,7 +104,6 @@ export default function PostAnnouncement() {
       max_reservation_limit: maxReservationLimit || null,
       preorder_deadline: preorderDeadline || null,
       is_reservation_enabled: isReservationEnabled,
-      status: "active",
       announcement_type: selectedProduct ? "harvest_update" : "general"
     };
 

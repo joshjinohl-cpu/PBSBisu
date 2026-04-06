@@ -68,10 +68,10 @@ export default function AnnouncementsBanner() {
             product_id,
             product_name,
             stock_quantity,
-            status
+            is_deleted
           )
         `)
-        .eq("status", "active")
+        .eq("is_deleted", false)
         .order("created_at", { ascending: false })
         .limit(6);
 

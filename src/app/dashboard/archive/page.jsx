@@ -56,14 +56,19 @@ export default function ArchivePage() {
       // Fetch deleted orders (admin deleted)
       const { data: ordData } = await supabase
         .from("orders")
-        .select(`*, users(fullname)`)
+        .select(`*, users!fk_orders_user(fullname)`)
         .eq("is_deleted", true)
         .order("deleted_at", { ascending: false });
 
+      const CAT_MAP = { 1: "School Supplies", 2: "Binding", 3: "Others", 4: "Printing" };
+      
       setAnnouncements(annData || []);
       setProducts(prodData || []);
       setReservations(resData || []);
-      setServices(svcData || []);
+      setServices((svcData || []).map(s => ({
+        ...s,
+        category: CAT_MAP[s.service_category_id] || "Others"
+      })));
       setOrders(ordData || []);
     } catch (err) {
       console.error("Failed to fetch archived data:", err.message);
@@ -131,6 +136,22 @@ export default function ArchivePage() {
       fetchAllArchived();
     } catch (err) {
       console.error("Failed to restore order:", err.message);
+    } finally {
+      setRestoring(null);
+    }
+  };
+
+  // Restore deleted reservation back to active
+  const restoreReservation = async (id) => {
+    setRestoring(id);
+    try {
+      await supabase
+        .from("reservations")
+        .update({ is_deleted: false, deleted_at: null })
+        .eq("reservation_id", id);
+      fetchAllArchived();
+    } catch (err) {
+      console.error("Failed to restore reservation:", err.message);
     } finally {
       setRestoring(null);
     }
@@ -326,7 +347,8 @@ export default function ArchivePage() {
                   subtitle={`Quantity: ${res.quantity} ${res.products?.unit || "kg"}`}
                   meta={`Deleted • ${res.deleted_at ? new Date(res.deleted_at).toLocaleDateString("en-PH") : "N/A"}`}
                   icon={<CalendarCheck size={18} />}
-                  showRestore={false}
+                  onRestore={() => restoreReservation(res.reservation_id)}
+                  restoring={restoring === res.reservation_id}
                   color="#ef4444"
                   bg="#fef2f2"
                   border="#fecaca"

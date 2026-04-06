@@ -9,6 +9,13 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { encodeOrderId, decodeOrderId } from "@/lib/hashOrderId";
+
+const STATUS_MAP = {
+  1: "pending", 2: "ready", 3: "rejected", 4: "pending", 5: "archived", 
+  6: "approved", 7: "active", 8: "preparing", 9: "cancelled", 
+  12: "checking", 13: "confirmed", 14: "delivered", 15: "paid"
+};
+const PM_MAP = { 1: "COD", 2: "Cash", 3: "GCASH" };
 import Navbar from "@/components/navbar";
 import Sidebar from "@/components/sidebar";
 import "./trackorder.style.css"; 
@@ -67,7 +74,12 @@ export default function TrackOrderPage() {
         .eq("user_id", userId)
         .order("created_at", { ascending: false });
       if (err) throw err;
-      setMyOrders(data || []);
+      setMyOrders((data || []).map(o => ({
+        ...o,
+        status: STATUS_MAP[o.status_type_id] || "pending",
+        payment_method: PM_MAP[o.payment_method_id] || "COD",
+        payment_status: STATUS_MAP[o.payment_status_type_id] || "pending"
+      })));
     } catch (err) {
       setError("Failed to load orders.");
     } finally {
@@ -89,7 +101,12 @@ export default function TrackOrderPage() {
       if (err || !data) {
         setError("Order ID not found.");
       } else {
-        handleViewDetails(data);
+        handleViewDetails({
+          ...data,
+          status: STATUS_MAP[data.status_type_id] || "pending",
+          payment_method: PM_MAP[data.payment_method_id] || "COD",
+          payment_status: STATUS_MAP[data.payment_status_type_id] || "pending"
+        });
       }
     } catch (err) { setError("Error tracking order."); }
     finally { setLoading(false); }

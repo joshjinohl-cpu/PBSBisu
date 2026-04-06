@@ -1,10 +1,18 @@
 import { supabase } from "@/lib/supabase";
 import { NextResponse } from "next/server";
+const REV_STATUS_MAP = {
+  "pending": 1, "processing": 8, "cancelled": 9, "completed": 14
+};
 
 export async function PATCH(request, { params }) {
   try {
     const { id } = await params;
     const body = await request.json();
+
+    if (body.status) {
+      body.status_type_id = REV_STATUS_MAP[body.status.toLowerCase()] || 1;
+      delete body.status;
+    }
 
     const { data, error } = await supabase
       .from("service_inquiries")

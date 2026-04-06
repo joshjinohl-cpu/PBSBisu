@@ -11,6 +11,21 @@ import {
 } from "lucide-react";
 import './orders.styles.css';
 
+const STATUS_MAP = {
+  1: "pending", 2: "ready", 3: "rejected", 4: "pending", 5: "archived", 
+  6: "approved", 7: "active", 8: "preparing", 9: "cancelled", 
+  12: "checking", 13: "confirmed", 14: "delivered", 15: "paid"
+};
+
+const REV_STATUS_MAP = {
+  "pending": 1, "ready": 2, "rejected": 3, "archived": 5, "approved": 6, 
+  "active": 7, "preparing": 8, "cancelled": 9, "checking": 12, 
+  "confirmed": 13, "delivered": 14, "paid": 15
+};
+
+const PM_MAP = { 1: "COD", 2: "Cash", 3: "GCASH" };
+const REV_PM_MAP = { "cod": 1, "cash": 2, "gcash": 3 };
+
 // Order progress steps shown in the view modal
 const STATUS_STEPS = [
   { key: "pending",   label: "Order Placed",  icon: "📋", desc: "Your order has been received" },
@@ -101,8 +116,8 @@ export default function OrdersPage() {
       let query = supabase
         .from('orders')
         .select(`
-          order_id, order_date, created_at, status, total_amount,
-          payment_method, reference_number, payment_status,
+          order_id, order_date, created_at, status_type_id, total_amount,
+          payment_method_id, reference_number, payment_status_type_id,
           user_id, delivery_address, contact_number, notes,
           delivery_status
         `)
@@ -157,6 +172,9 @@ export default function OrdersPage() {
         ...o,
         customer:   usersMap[o.user_id] || "Guest Customer",
         order_name: orderNamesMap[o.order_id] ? orderNamesMap[o.order_id].join(', ') : '',
+        status: STATUS_MAP[o.status_type_id] || "pending",
+        payment_method: PM_MAP[o.payment_method_id] || "COD",
+        payment_status: STATUS_MAP[o.payment_status_type_id] || "pending"
       })));
 
     } catch (err) {
@@ -202,7 +220,7 @@ export default function OrdersPage() {
     setStatusLoading(true);
     try {
       const { error } = await supabase
-        .from('orders').update({ status: newStatus }).eq('order_id', orderId);
+        .from('orders').update({ status_type_id: REV_STATUS_MAP[(newStatus||"").toLowerCase()] || 1 }).eq('order_id', orderId);
       if (error) throw error;
       setOrders(prev => prev.map(o => o.order_id === orderId ? { ...o, status: newStatus } : o));
       if (selectedOrder?.order_id === orderId) 
@@ -244,7 +262,7 @@ export default function OrdersPage() {
         // Customer: mark order as cancelled (not deleted)
         const { error } = await supabase
           .from('orders')
-          .update({ status: 'cancelled' })
+          .update({ status_type_id: REV_STATUS_MAP['cancelled'] || 9 })
           .eq('order_id', cancelOrder.order_id);
 
         if (error) throw error;
@@ -286,7 +304,7 @@ export default function OrdersPage() {
       const { error } = await supabase.from('orders').update({
         delivery_address: editForm.delivery_address,
         contact_number:   editForm.contact_number,
-        payment_method:   editForm.payment_method,
+        payment_method_id: REV_PM_MAP[(editForm.payment_method || "COD").toLowerCase()] || 1,
         notes:            editForm.notes,
       }).eq('order_id', editOrder.order_id);
 

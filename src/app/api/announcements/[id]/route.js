@@ -13,8 +13,8 @@ export async function PATCH(request, { params }) {
       .update({
         title: body.title || null,
         message: body.message,
-        announcement_type: body.announcement_type || "general",
-        status: body.status || "active",
+        announcement_type_id: body.announcement_type === "harvest_update" ? 1 : (body.announcement_type === "general" ? 2 : 2),
+        status_type_id: body.status === "archived" ? 5 : (body.status === "active" ? 7 : 7),
         product_id: body.product_id || null,
         available_date: body.available_date || null,
         max_reservation_limit: body.max_reservation_limit || null,
@@ -56,7 +56,7 @@ export async function DELETE(request, { params }) {
       const { error } = await supabase
         .from("announcements")
         .update({
-          status: "archived",
+          status_type_id: 5, // 5 = archived
           is_deleted: true,
           deleted_at: new Date().toISOString()
         })

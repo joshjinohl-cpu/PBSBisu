@@ -39,7 +39,7 @@ export default function Customers() {
           user_id, fullname, email, status, created_at,
           user_roles!inner(user_role_id, role_name),
           student_profiles(student_id_number),
-          faculty_profiles(department, employee_id)
+          faculty_profiles(employee_id, departments(department_name))
         `)
         .neq("user_roles.role_name", "admin")
         .neq("user_roles.role_name", "staff")
@@ -55,12 +55,17 @@ export default function Customers() {
   }
 
   function openEditModal(customer) {
+    const sp = Array.isArray(customer.student_profiles) ? customer.student_profiles[0] : customer.student_profiles;
+    const fp = Array.isArray(customer.faculty_profiles) ? customer.faculty_profiles[0] : customer.faculty_profiles;
     setEditCustomer(customer);
     setEditRoleId(customer.user_role_id || "");
     setEditProfile({
-      studentId: customer.student_profiles?.[0]?.student_id_number || "",
-      department: customer.faculty_profiles?.[0]?.department || "",
-      employeeId: customer.faculty_profiles?.[0]?.employee_id || ""
+      name: customer.fullname,
+      email: customer.email,
+      role: customer.user_roles?.role_name || "customer",
+      studentId: sp?.student_id_number || "",
+      department: fp?.departments?.department_name || "",
+      employeeId: fp?.employee_id || ""
     });
     setEditModal(true);
   }
@@ -82,11 +87,21 @@ export default function Customers() {
           .from("student_profiles")
           .upsert({ user_id: editCustomer.user_id, student_id_number: editProfile.studentId });
       } else if (newRoleName === "faculty") {
+        let deptId = null;
+        if (editProfile.department) {
+          const { data: deptData } = await supabase.from('departments').select('department_id').ilike('department_name', editProfile.department).single();
+          if (deptData) {
+            deptId = deptData.department_id;
+          } else {
+            const { data: newDept } = await supabase.from('departments').insert([{ department_name: editProfile.department }]).select('department_id').single();
+            if (newDept) deptId = newDept.department_id;
+          }
+        }
         await supabase
           .from("faculty_profiles")
           .upsert({ 
             user_id: editCustomer.user_id, 
-            department: editProfile.department, 
+            department_id: deptId, 
             employee_id: editProfile.employeeId 
           });
       }
@@ -228,14 +243,21 @@ export default function Customers() {
                         {customer.user_roles?.role_name}
                       </span>
                       <div className="profile-id-hint" style={{ fontSize: '0.7em', color: '#666', marginTop: '4px' }}>
-                        {customer.user_roles?.role_name === 'student' && customer.student_profiles?.[0]?.student_id_number}
-                        {customer.user_roles?.role_name === 'faculty' && (
-                          <>
-                            {customer.faculty_profiles?.[0]?.department}
-                            <br/>
-                            ID: {customer.faculty_profiles?.[0]?.employee_id}
-                          </>
-                        )}
+                        {(() => {
+                          const sp = Array.isArray(customer.student_profiles) ? customer.student_profiles[0] : customer.student_profiles;
+                          const fp = Array.isArray(customer.faculty_profiles) ? customer.faculty_profiles[0] : customer.faculty_profiles;
+                          return (
+                            <>
+                              {customer.user_roles?.role_name === 'student' && sp?.student_id_number}
+                              {customer.user_roles?.role_name === 'faculty' && (
+                                <div className="cs-faculty-info">
+                                  {fp?.departments?.department_name && <div>Dept: {fp.departments.department_name}</div>}
+                                  {fp?.employee_id && <div>ID: {fp.employee_id}</div>}
+                                </div>
+                              )}
+                            </>
+                          );
+                        })()}
                       </div>
                     </td>
                     <td data-label="Status">

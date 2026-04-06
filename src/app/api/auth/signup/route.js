@@ -72,11 +72,22 @@ export async function POST(req) {
         return Response.json({ message: 'Failed to save student profile' }, { status: 400 });
       }
     } else if (userType.toLowerCase() === 'faculty') {
+      let deptId = null;
+      if (department) {
+        const { data: deptData } = await supabase.from('departments').select('department_id').ilike('department_name', department).single();
+        if (deptData) {
+          deptId = deptData.department_id;
+        } else {
+          const { data: newDept } = await supabase.from('departments').insert([{ department_name: department }]).select('department_id').single();
+          if (newDept) deptId = newDept.department_id;
+        }
+      }
+
       const { error: profileError } = await supabase
         .from('faculty_profiles')
         .insert([{ 
           user_id: newUser.user_id,
-          department: department || null,
+          department_id: deptId,
           employee_id: employeeId || null
         }]);
 

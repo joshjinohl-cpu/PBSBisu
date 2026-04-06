@@ -62,6 +62,7 @@ const STAFF_NAV_ITEMS = [
   { key: "Services",     label: "Services",           icon: Printer },
   { key: "Reservations", label: "Reservations",       icon: CalendarCheck },
   { key: "Reports",      label: "Reports",            icon: BarChart3 },
+  { key: "Archive",      label: "Trash & Archive",    icon: Trash2 },
 ];
 
 export default function DashboardPage() {

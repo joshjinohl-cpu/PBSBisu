@@ -11,8 +11,8 @@ export async function POST(request) {
       .insert([{
         title: body.title || null,
         message: body.message,
-        announcement_type: body.announcement_type || "general",
-        status: "active",
+        announcement_type_id: body.announcement_type === "harvest_update" ? 1 : 2,
+        status_type_id: 7, // Maps to 'active' in restored lookup table
         product_id: body.product_id || null,
         available_date: body.available_date || null,
         max_reservation_limit: body.max_reservation_limit || null,
@@ -39,7 +39,7 @@ export async function GET() {
     const { data, error } = await supabase
       .from("announcements")
       .select("*")
-      .eq("status", "active")
+      .eq("is_deleted", false)
       .order("created_at", { ascending: false });
 
     if (error) throw error;

@@ -7,13 +7,13 @@ export async function GET() {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    // Find active announcements with product_id and estimated_stock
+    // Find active announcements with product_id and max_reservation_limit
     const { data: announcements, error } = await supabase
       .from("announcements")
-      .select("announcement_id, product_id, estimated_stock, available_date")
-      .eq("status", "active")
+      .select("announcement_id, product_id, max_reservation_limit, available_date")
+      .eq("is_deleted", false)
       .not("product_id", "is", null)
-      .not("estimated_stock", "is", null);
+      .not("max_reservation_limit", "is", null);
 
     if (error) throw error;
 
@@ -31,12 +31,12 @@ export async function GET() {
           .eq("product_id", ann.product_id)
           .single();
 
-        // Only sync if product stock is 0 and estimated_stock > 0
+        // Only sync if product stock is 0 and max_reservation_limit > 0
         // This prevents re-syncing after orders have decremented the stock
-        if (product && product.stock_quantity === 0 && Number(ann.estimated_stock) > 0) {
+        if (product && product.stock_quantity === 0 && Number(ann.max_reservation_limit) > 0) {
           await supabase
             .from("products")
-            .update({ stock_quantity: Number(ann.estimated_stock) })
+            .update({ stock_quantity: Number(ann.max_reservation_limit) })
             .eq("product_id", ann.product_id);
 
           synced.push(ann.announcement_id);

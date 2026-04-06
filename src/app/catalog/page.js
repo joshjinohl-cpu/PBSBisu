@@ -35,17 +35,31 @@ export default function Catalog() {
       fetch("/api/announcements/check-harvest").catch(() => {});
 
       const [prodRes, servRes, annRes] = await Promise.all([
-        supabase.from("products").select("*"),
-        supabase.from("auxiliary_services").select("*"),
+        supabase.from("products").select("*, product_category(category_name)").eq("is_deleted", false),
+        supabase.from("auxiliary_services").select("*").eq("is_deleted", false),
         supabase
           .from("announcements")
           .select("*")
-          .eq("status", "active")
+          .eq("is_deleted", false)
           .not("product_id", "is", null)
       ]);
 
-      if (!prodRes.error) setProducts(prodRes.data);
-      if (!servRes.error) setServices(servRes.data);
+      if (!prodRes.error) {
+        // Map product_category join to a flat `category` field for convenience
+        const mapped = (prodRes.data || []).map(p => ({
+          ...p,
+          category: p.product_category?.category_name || "Uncategorized"
+        }));
+        setProducts(mapped);
+      }
+      if (!servRes.error) {
+        const CAT_MAP = { 1: "School Supplies", 2: "Binding", 3: "Others", 4: "Printing" };
+        const mappedServices = (servRes.data || []).map(s => ({
+          ...s,
+          category: CAT_MAP[s.service_category_id] || "Others"
+        }));
+        setServices(mappedServices);
+      }
       if (!annRes.error) setAnnouncements(annRes.data || []);
       setLoading(false);
     }
@@ -353,7 +367,7 @@ export default function Catalog() {
             </div>
             <div className="cat-tabs">
               {["All", ...(activeType === "Products"
-                ? ["Fish", "Auxiliary"]
+                ? ["Fresh Fish", "Auxiliary Services"]
                 : ["Printing", "Binding", "School Supplies"])
               ].map((cat) => (
                 <button
@@ -370,7 +384,7 @@ export default function Catalog() {
 
         <section className="products-grid">
           {filteredItems.map((item) => {
-            const isFish = activeType === "Products" && item.category === "Fish";
+            const isFish = activeType === "Products" && item.category === "Fresh Fish";
 
             return (
               <article
@@ -410,7 +424,7 @@ export default function Catalog() {
                       <span className="price-amount">₱{item.price}</span>
                       <span className="price-unit">
                         per {activeType === "Products"
-                          ? (item.category === "Fish" ? "kg" : "pc")
+                          ? (item.category === "Fresh Fish" ? "kg" : "pc")
                           : "unit"}
                       </span>
                     </div>

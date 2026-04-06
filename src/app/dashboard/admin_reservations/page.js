@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { 
   CheckCircle2, XCircle, Clock, Package, 
   User, Calendar, RefreshCcw, Search,
-  Filter, MoreVertical, ShoppingBag, Banknote
+  Filter, MoreVertical, ShoppingBag, Banknote, Trash2
 } from "lucide-react";
 import "./admin_reservations.styles.css";
 
@@ -50,6 +50,18 @@ export default function AdminReservations() {
 
   const updateStatus = (id, newStatus) => updateReservation(id, { status: newStatus });
   const togglePayment = (id, current) => updateReservation(id, { payment_status: current === 'Paid' ? 'Pending' : 'Paid' });
+
+  const deleteReservation = async (id) => {
+    if (!window.confirm("Move this reservation to trash?")) return;
+    try {
+      const res = await fetch(`/api/admin/reservations/${id}`, { method: "DELETE" });
+      if (res.ok) {
+        fetchReservations();
+      }
+    } catch (err) {
+      console.error("Error deleting reservation:", err);
+    }
+  };
 
   const filtered = reservations.filter(res => {
     const matchesStatus = filterStatus === "all" || res.status === filterStatus;
@@ -173,7 +185,9 @@ export default function AdminReservations() {
                       {res.status === 'approved' && (
                         <button className="action-btn claim" onClick={() => updateStatus(res.reservation_id, 'claimed')}>Mark Claimed</button>
                       )}
-                      <button className="action-dots"><MoreVertical size={16} /></button>
+                      <button className="action-dots" onClick={() => deleteReservation(res.reservation_id)} title="Delete Reservation">
+                        <Trash2 size={16} color="#ef4444" />
+                      </button>
                     </div>
                   </td>
                 </tr>

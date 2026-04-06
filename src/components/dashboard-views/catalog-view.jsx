@@ -28,16 +28,22 @@ export default function CatalogView() {
       fetch("/api/announcements/check-harvest").catch(() => {});
 
       const [prodRes, servRes, annRes] = await Promise.all([
-        supabase.from("products").select("*"),
-        supabase.from("auxiliary_services").select("*"),
+        supabase.from("products").select("*, product_category(category_name)").eq("is_deleted", false),
+        supabase.from("auxiliary_services").select("*").eq("is_deleted", false),
         supabase
           .from("announcements")
           .select("*")
-          .eq("status", "active")
+          .eq("is_deleted", false)
           .not("product_id", "is", null)
       ]);
 
-      if (!prodRes.error) setProducts(prodRes.data);
+      if (!prodRes.error) {
+        const mapped = (prodRes.data || []).map(p => ({
+          ...p,
+          category: p.product_category?.category_name || "Uncategorized"
+        }));
+        setProducts(mapped);
+      }
       if (!servRes.error) setServices(servRes.data);
       if (!annRes.error) setAnnouncements(annRes.data || []);
       
@@ -351,7 +357,7 @@ export default function CatalogView() {
             </div>
           </div>
           <div className="cat-tabs">
-            {["All", ...(activeType === "Products" ? ["Fish", "Auxiliary"] : ["Printing", "Binding", "School Supplies"])].map((cat) => (
+            {["All", ...(activeType === "Products" ? ["Fresh Fish", "Auxiliary Services"] : ["Printing", "Binding", "School Supplies"])].map((cat) => (
               <button
                 key={cat}
                 className={`filter-tab ${filter === cat ? "active" : ""}`}
@@ -367,7 +373,7 @@ export default function CatalogView() {
       <section className="products-grid">
         {filteredItems.length > 0 ? (
           filteredItems.map((item) => {
-            const isFish = activeType === "Products" && item.category === "Fish";
+            const isFish = activeType === "Products" && item.category === "Fresh Fish";
 
             return (
               <article key={activeType === "Products" ? item.product_id : item.id} className="product-card">
@@ -400,7 +406,7 @@ export default function CatalogView() {
                     <div className="price-tag">
                       <span className="price-amount">₱{item.price}</span>
                       <span className="price-unit">
-                        per {activeType === "Products" ? (item.category === "Fish" ? "kg" : "pc") : "unit"}
+                        per {activeType === "Products" ? (item.category === "Fresh Fish" ? "kg" : "pc") : "unit"}
                       </span>
                     </div>
                   </div>
@@ -455,8 +461,8 @@ export default function CatalogView() {
         ) : (
           <div className="catalog-empty-state" style={{ gridColumn: '1/-1', textAlign: 'center', padding: '40px', color: '#64748b' }}>
             <Search size={48} style={{ opacity: 0.2, marginBottom: '16px' }} />
-            <h3>Walang nahanap</h3>
-            <p>Subukang i-refresh ang page o baguhin ang iyong filter.</p>
+            <h3>No results found</h3>
+            <p>Try refreshing the page or adjusting your filter.</p>
           </div>
         )}
       </section>

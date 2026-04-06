@@ -15,7 +15,7 @@ export async function POST(req) {
         user_role_id,
         user_roles!inner(role_name),
         student_profiles(student_id_number),
-        faculty_profiles(department, employee_id)
+        faculty_profiles(employee_id, departments(department_name))
       `)
       .eq("email", email)
       .single();
@@ -32,8 +32,13 @@ export async function POST(req) {
 
     // 3. Isama ang role at type sa JWT payload
     const roleName = user.user_roles?.role_name || "customer";
-    const studentId = user.student_profiles?.[0]?.student_id_number || null;
-    const facultyData = user.faculty_profiles?.[0] || null;
+    
+    // Validate whether the relation is an array or a 1:1 scalar object
+    const sp = Array.isArray(user.student_profiles) ? user.student_profiles[0] : user.student_profiles;
+    const fp = Array.isArray(user.faculty_profiles) ? user.faculty_profiles[0] : user.faculty_profiles;
+    
+    const studentId = sp?.student_id_number || null;
+    const facultyData = fp || null;
 
     const token = jwt.sign(
       { 
@@ -56,7 +61,7 @@ export async function POST(req) {
           role: roleName,
           user_role_id: user.user_role_id,
           student_id: studentId,
-          department: facultyData?.department || null,
+          department: facultyData?.departments?.department_name || null,
           employee_id: facultyData?.employee_id || null
         },
       },

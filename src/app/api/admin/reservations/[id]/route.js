@@ -3,10 +3,28 @@
 import { supabase } from "@/lib/supabase";
 import { NextResponse } from "next/server";
 
+const REV_STATUS_MAP = {
+  "pending": 1, "rejected": 3, "approved": 6, "claimed": 14
+};
+const REV_PAY_MAP = {
+  "Pending": 1, "Paid": 15
+};
+
 export async function PATCH(request, { params }) {
   try {
     const body = await request.json();
     const { id } = await params;
+    const reqStatus = body.status;
+
+    // Map strings to integer foreign keys correctly
+    if (body.status) {
+       body.status_type_id = REV_STATUS_MAP[body.status.toLowerCase()] || 1;
+       delete body.status;
+    }
+    if (body.payment_status) {
+       body.payment_status_type_id = REV_PAY_MAP[body.payment_status] || 1;
+       delete body.payment_status;
+    }
 
     const { data: updatedReservation, error: updateError } = await supabase
       .from("reservations")
@@ -23,11 +41,11 @@ export async function PATCH(request, { params }) {
     // Actually, we can just use the updatedReservation since it has the product_id
     const { product_id, quantity, status: newStatus } = updatedReservation;
 
-    // We should ideally have the previous status. 
-    // Since we don't have it easily without another query, let's fetch it or assume change happened.
-    // For now, simpler: If body.status is provided, we compare.
-    
-    if (body.status === "cancelled" || body.status === "rejected") {
+    // Process stock restoration if the request EXACTLY transitions the status to 'rejected' or 'cancelled'
+    // Do NOT trigger this if only payment_status is toggled!
+    const toggledStatus = reqStatus ? reqStatus.toLowerCase() : null;
+
+    if (toggledStatus === "cancelled" || toggledStatus === "rejected") {
       // Restore stock
       const { data: productData } = await supabase
         .from("products")
@@ -44,7 +62,7 @@ export async function PATCH(request, { params }) {
         await supabase.from("inventory_log").insert([{
           product_id,
           quantity_change: quantity,
-          action: `Reservation ${body.status.toUpperCase()} (Res ID: ${id}) - Stock Restored`,
+          action: `Reservation ${toggledStatus.toUpperCase()} (Res ID: ${id}) - Stock Restored`,
         }]);
       }
     }
@@ -90,10 +108,10 @@ export async function DELETE(request, { params }) {
       }
     }
 
-    // 3. Perform hard delete
+    // 3. Perform soft delete instead of hard delete to support Trash & Archive
     const { error: deleteErr } = await supabase
       .from("reservations")
-      .delete()
+      .update({ is_deleted: true, deleted_at: new Date().toISOString() })
       .eq("reservation_id", id);
     
     if (deleteErr) throw deleteErr;

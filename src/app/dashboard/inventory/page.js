@@ -25,9 +25,8 @@ export default function Inventory() {
     product_name: "",
     stock_quantity: 0,
     price: 0,
-    category: "Fish",
+    category_id: "",
     unit: "",
-    status: "Active",
     description: "",
     harvest_date: "",
   });
@@ -45,6 +44,7 @@ export default function Inventory() {
   const editFileInputRef = useRef(null);
 
   const [toast, setToast] = useState(null);
+  const [categories, setCategories] = useState([]);
 
   // Modal State
   const [modalConfig, setModalConfig] = useState({ 
@@ -75,20 +75,30 @@ export default function Inventory() {
 
   useEffect(() => {
     fetchProducts();
+    fetchCategories();
   }, []);
+
+  async function fetchCategories() {
+    const { data } = await supabase.from("product_category").select("*").order("product_category_id");
+    if (data) setCategories(data);
+  }
 
   async function fetchProducts() {
     setLoading(true);
     const { data, error } = await supabase
       .from("products")
-      .select("*")
+      .select("*, product_category(category_name)")
       .eq("is_deleted", false)
       .order("product_id", { ascending: false });
 
     if (error) {
       showToast("Failed to load products: " + error.message, "error");
     } else {
-      setProducts(data || []);
+      const mapped = (data || []).map(p => ({
+        ...p,
+        category: p.product_category?.category_name || "Uncategorized"
+      }));
+      setProducts(mapped);
     }
     setLoading(false);
   }
@@ -114,12 +124,11 @@ export default function Inventory() {
             product_name: newProduct.product_name,
             stock_quantity: parseInt(newProduct.stock_quantity),
             price: parseFloat(newProduct.price),
-            category: newProduct.category,
+            category_id: newProduct.category_id ? parseInt(newProduct.category_id) : null,
             unit: newProduct.unit,
-            status: newProduct.status,
             description: newProduct.description,
             harvest_date: newProduct.harvest_date || null,
-            image_url, // URL na galing sa Cloudinary
+            image_url,
           },
         ])
         .select()
@@ -151,8 +160,7 @@ export default function Inventory() {
             .from("products")
             .update({ 
               is_deleted: true, 
-              deleted_at: new Date().toISOString(),
-              status: "Archived" 
+              deleted_at: new Date().toISOString()
             })
             .eq("product_id", id);
 
@@ -172,7 +180,6 @@ export default function Inventory() {
     setEditingProduct({
       ...product,
       unit: product.unit || "",
-      status: product.status || "Active",
       description: product.description || "",
       harvest_date: product.harvest_date || "",
     });
@@ -198,9 +205,8 @@ export default function Inventory() {
           product_name: editingProduct.product_name,
           stock_quantity: parseInt(editingProduct.stock_quantity),
           price: parseFloat(editingProduct.price),
-          category: editingProduct.category,
+          category_id: editingProduct.category_id ? parseInt(editingProduct.category_id) : null,
           unit: editingProduct.unit,
-          status: editingProduct.status,
           description: editingProduct.description,
           harvest_date: editingProduct.harvest_date || null,
           image_url,
@@ -473,17 +479,18 @@ export default function Inventory() {
                     Category <span className="required">*</span>
                   </label>
                   <select
-                    value={newProduct.category}
+                    value={newProduct.category_id}
                     onChange={(e) =>
-                      setNewProduct({ ...newProduct, category: e.target.value })
+                      setNewProduct({ ...newProduct, category_id: e.target.value })
                     }
                     className="modal-select"
                   >
-                    <option value="Fish">Fish</option>
-                    <option value="Auxiliary">Auxiliary</option>
-                    <option value="Auxiliary Services">
-                      Auxiliary Services
-                    </option>
+                    <option value="">Select Category</option>
+                    {categories.map(cat => (
+                      <option key={cat.product_category_id} value={cat.product_category_id}>
+                        {cat.category_name}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>
@@ -538,20 +545,7 @@ export default function Inventory() {
                     }
                   />
                 </div>
-                <div className="form-group">
-                  <label>Status</label>
-                  <select
-                    value={newProduct.status}
-                    onChange={(e) =>
-                      setNewProduct({ ...newProduct, status: e.target.value })
-                    }
-                    className="modal-select"
-                  >
-                    <option value="Active">Active</option>
-                    <option value="Inactive">Inactive</option>
-                    <option value="Out of Stock">Out of Stock</option>
-                  </select>
-                </div>
+
               </div>
 
               <div className="form-group">
@@ -711,20 +705,21 @@ export default function Inventory() {
                     Category <span className="required">*</span>
                   </label>
                   <select
-                    value={editingProduct.category}
+                    value={editingProduct.category_id || ""}
                     onChange={(e) =>
                       setEditingProduct({
                         ...editingProduct,
-                        category: e.target.value,
+                        category_id: e.target.value,
                       })
                     }
                     className="modal-select"
                   >
-                    <option value="Fish">Fish</option>
-                    <option value="Auxiliary">Auxiliary</option>
-                    <option value="Auxiliary Services">
-                      Auxiliary Services
-                    </option>
+                    <option value="">Select Category</option>
+                    {categories.map(cat => (
+                      <option key={cat.product_category_id} value={cat.product_category_id}>
+                        {cat.category_name}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>

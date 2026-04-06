@@ -132,17 +132,21 @@ export default function SystemSettings() {
         .select(`
           contact_number, address,
           student_profiles(student_id_number),
-          faculty_profiles(department, employee_id)
+          faculty_profiles(employee_id, departments(department_name))
         `)
         .eq("user_id", userId)
         .single();
       if (!error && data) {
+        // Handle Supabase returning either an object or an array for 1:1 foreign keys
+        const sp = Array.isArray(data.student_profiles) ? data.student_profiles[0] : data.student_profiles;
+        const fp = Array.isArray(data.faculty_profiles) ? data.faculty_profiles[0] : data.faculty_profiles;
+        
         setProfile({
           contact_number: data.contact_number || "",
           address: data.address || "",
-          student_id_number: data.student_profiles?.[0]?.student_id_number || "",
-          department: data.faculty_profiles?.[0]?.department || "",
-          employee_id: data.faculty_profiles?.[0]?.employee_id || "",
+          student_id_number: sp?.student_id_number || "",
+          department: fp?.departments?.department_name || "",
+          employee_id: fp?.employee_id || "",
         });
       }
     } catch {}
@@ -177,16 +181,25 @@ export default function SystemSettings() {
       if (role === "student") {
         await supabase
           .from("student_profiles")
-          .update({ student_id_number: profile.student_id_number.trim() })
-          .eq("user_id", userId);
+          .upsert({ user_id: userId, student_id_number: profile.student_id_number.trim() })
       } else if (role === "faculty") {
+        let deptId = null;
+        if (profile.department) {
+          const { data: deptData } = await supabase.from('departments').select('department_id').ilike('department_name', profile.department).single();
+          if (deptData) {
+            deptId = deptData.department_id;
+          } else {
+            const { data: newDept } = await supabase.from('departments').insert([{ department_name: profile.department }]).select('department_id').single();
+            if (newDept) deptId = newDept.department_id;
+          }
+        }
         await supabase
           .from("faculty_profiles")
-          .update({
-            department: profile.department.trim(),
+          .upsert({
+            user_id: userId,
+            department_id: deptId,
             employee_id: profile.employee_id.trim()
-          })
-          .eq("user_id", userId);
+          });
       }
 
       // Update localStorage so checkout can read it immediately

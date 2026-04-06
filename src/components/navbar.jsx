@@ -201,18 +201,18 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
         ]
       : []),
 
-    // Show Admin Dashboard link when not already on dashboard
-    ...(isAdmin && !pathname.includes("/dashboard")
+    // Show Admin or Staff Dashboard link when not already on dashboard
+    ...(isAdminOrStaff && !pathname.includes("/dashboard")
       ? [{ 
           href: "/dashboard", 
-          label: "Admin Dashboard", 
+          label: isAdmin ? "Admin Dashboard" : "Staff Dashboard", 
           icon: LayoutDashboard, 
           isAdmin: true 
         }]
       : []),
 
-    // ✅ Show Archive/Trash link for admin only when on dashboard
-    ...(isAdmin && pathname.includes("/dashboard")
+    // ✅ Show Archive/Trash link for admin or staff only when on dashboard
+    ...(isAdminOrStaff && pathname.includes("/dashboard")
       ? [{
           href: "/dashboard/archive",
           label: "Trash & Archive",

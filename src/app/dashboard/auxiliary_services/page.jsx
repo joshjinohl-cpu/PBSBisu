@@ -11,6 +11,9 @@ import { uploadToCloudinary } from "@/lib/cloudinary";
 import "./auxiliary_services.styles.css";
 import NiceModal from "@/components/ui/nice-modal";
 
+const CAT_MAP = { 1: "School Supplies", 2: "Binding", 3: "Others", 4: "Printing" };
+const REV_CAT_MAP = { "School Supplies": 1, "Binding": 2, "Others": 3, "Printing": 4 };
+
 export default function AuxiliaryServices() {
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -108,7 +111,10 @@ export default function AuxiliaryServices() {
         .eq("is_deleted", false)
         .order("created_at", { ascending: false });
       if (error) throw error;
-      setServices(data || []);
+      setServices((data || []).map(s => ({
+        ...s,
+        category: CAT_MAP[s.service_category_id] || "Others"
+      })));
     } catch (err) {
       showToast("Error loading services: " + err.message, "error");
     } finally {
@@ -196,7 +202,7 @@ export default function AuxiliaryServices() {
         name: formData.name,
         description: formData.description,
         price: parseFloat(formData.price),
-        category: formData.category,
+        service_category_id: REV_CAT_MAP[formData.category] || 3,
         image_url: finalImageUrl
       };
 

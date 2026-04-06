@@ -1,5 +1,11 @@
 import { supabase } from "@/lib/supabase";
 import { NextResponse } from "next/server";
+const STATUS_MAP = {
+  1: "pending", 3: "rejected", 6: "approved", 14: "claimed"
+};
+const PAYMENT_STATUS_MAP = {
+  1: "Pending", 15: "Paid"
+};
 
 // GET: Kunin lahat ng reservations (para sa Admin Table)
 export async function GET() {
@@ -11,10 +17,18 @@ export async function GET() {
         users (fullname, email),
         products (product_name, unit)
       `)
+      .eq("is_deleted", false)
       .order("created_at", { ascending: false });
 
     if (error) throw error;
-    return NextResponse.json(data);
+    
+    const mapped = data.map(item => ({
+       ...item,
+       status: STATUS_MAP[item.status_type_id] || "pending",
+       payment_status: PAYMENT_STATUS_MAP[item.payment_status_type_id] || "Pending"
+    }));
+    
+    return NextResponse.json(mapped);
   } catch (err) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
