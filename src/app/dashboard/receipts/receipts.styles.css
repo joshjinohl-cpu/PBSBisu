@@ -1,0 +1,53 @@
+/* ── Receipt Styles ──────────────────── */
+.rc-container { padding: 0; }
+.rc-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+.rc-header h2 { font-size: 1.4rem; font-weight: 800; color: #1e293b; }
+.rc-header p { font-size: 0.85rem; color: #64748b; margin-top: 2px; }
+
+.rc-summary-row { display: flex; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+.rc-summary-card { flex: 1; min-width: 180px; padding: 20px; border-radius: 14px; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,0.06); }
+.rc-summary-val { font-size: 1.5rem; font-weight: 800; display: block; }
+.rc-summary-label { font-size: 0.78rem; color: #64748b; margin-top: 4px; display: flex; align-items: center; gap: 4px; }
+
+.rc-controls { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; }
+.rc-filter, .rc-search { padding: 8px 14px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 0.85rem; background: #fff; }
+.rc-search { min-width: 200px; }
+
+.rc-add-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 10px 20px; border-radius: 10px; border: none; cursor: pointer;
+  background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #fff;
+  font-weight: 700; font-size: 0.85rem;
+}
+
+.rc-table-card { background: #fff; border-radius: 14px; box-shadow: 0 1px 6px rgba(0,0,0,0.06); overflow-x: auto; }
+.rc-table { width: 100%; border-collapse: collapse; }
+.rc-table th { padding: 14px 16px; text-align: left; font-size: 0.72rem; color: #64748b; font-weight: 700; text-transform: uppercase; background: #f8fafc; white-space: nowrap; }
+.rc-table td { padding: 14px 16px; font-size: 0.88rem; color: #334155; border-top: 1px solid #f1f5f9; white-space: nowrap; }
+
+.rc-actions { display: flex; gap: 6px; }
+.rc-actions button { width: 32px; height: 32px; border-radius: 8px; border: 1px solid #e2e8f0; background: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.rc-actions button:hover { background: #f1f5f9; }
+.rc-actions button.delete:hover { border-color: #fecaca; color: #ef4444; background: #fef2f2; }
+
+/* Modal */
+.rc-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 9999; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
+.rc-modal { background: #fff; border-radius: 16px; width: 90%; max-width: 560px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.15); max-height: 90vh; overflow-y: auto; }
+.rc-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+.rc-field { display: flex; flex-direction: column; gap: 6px; }
+.rc-field.full { grid-column: span 2; }
+.rc-field label { font-size: 0.8rem; font-weight: 700; color: #475569; }
+.rc-field input, .rc-field select, .rc-field textarea { padding: 10px 14px; border-radius: 10px; border: 1px solid #e2e8f0; font-size: 0.9rem; }
+.rc-modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+.rc-btn-save { padding: 10px 20px; border-radius: 10px; border: none; background: #f59e0b; color: #fff; font-weight: 700; cursor: pointer; }
+.rc-btn-cancel { padding: 10px 20px; border-radius: 10px; border: 1px solid #e2e8f0; background: #fff; cursor: pointer; }
+
+/* Receipt Number */
+.rc-receipt-num { font-family: 'Courier New', monospace; font-weight: 800; color: #6366f1; letter-spacing: 1px; }
+
+/* Payment method badge */
+.rc-pay-badge { padding: 3px 10px; border-radius: 12px; font-size: 0.72rem; font-weight: 700; }
+.rc-pay-badge.cod { background: #ecfdf5; color: #059669; }
+.rc-pay-badge.cash { background: #eff6ff; color: #3b82f6; }
+.rc-pay-badge.gcash { background: #f5f3ff; color: #7c3aed; }
+.rc-pay-badge.other { background: #f1f5f9; color: #64748b; }

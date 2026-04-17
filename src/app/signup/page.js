@@ -15,7 +15,10 @@ import Footer from "@/components/footer";
 export default function SignUp() {
   const router = useRouter();
   const [formData, setFormData] = useState({
-    name: "",
+    fname: "",
+    mname: "",
+    lname: "",
+    ext: "",
     email: "",
     password: "",
     confirmPassword: "",
@@ -65,7 +68,10 @@ export default function SignUp() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: formData.name,
+          fname: formData.fname,
+          mname: formData.mname,
+          lname: formData.lname,
+          ext: formData.ext,
           email: formData.email,
           password: formData.password,
           userType: formData.userType,
@@ -91,7 +97,7 @@ export default function SignUp() {
       localStorage.setItem("user", JSON.stringify({
         user_id:    data?.user?.id,
         id:         data?.user?.id,
-        name:       data?.user?.fullname || formData.name,
+        name:       [data?.user?.fname, data?.user?.mname, data?.user?.lname, data?.user?.ext].filter(Boolean).join(" ") || [formData.fname, formData.mname, formData.lname, formData.ext].filter(Boolean).join(" "),
         email:      data?.user?.email || formData.email,
         role:       data?.user?.role || formData.userType,
         student_id: data?.user?.student_id || formData.studentId || null,
@@ -140,13 +146,42 @@ export default function SignUp() {
                 </div>
               )}
 
-              <div className="form-group">
-                <label htmlFor="name">Full Name</label>
-                <input
-                  type="text" id="name" name="name"
-                  value={formData.name} onChange={handleChange}
-                  placeholder="Juan Dela Cruz" required disabled={loading}
-                />
+              <div className="form-group" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '12px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  <label htmlFor="fname">First Name</label>
+                  <input
+                    type="text" id="fname" name="fname"
+                    value={formData.fname} onChange={handleChange}
+                    placeholder="Juan" required disabled={loading} style={{ width: '100%' }}
+                  />
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  <label htmlFor="lname">Last Name</label>
+                  <input
+                    type="text" id="lname" name="lname"
+                    value={formData.lname} onChange={handleChange}
+                    placeholder="Dela Cruz" required disabled={loading} style={{ width: '100%' }}
+                  />
+                </div>
+              </div>
+
+              <div className="form-group" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '12px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  <label htmlFor="mname">Middle Name (Optional)</label>
+                  <input
+                    type="text" id="mname" name="mname"
+                    value={formData.mname} onChange={handleChange}
+                    placeholder="Rizal" disabled={loading} style={{ width: '100%' }}
+                  />
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  <label htmlFor="ext">Extension (Optional)</label>
+                  <input
+                    type="text" id="ext" name="ext"
+                    value={formData.ext} onChange={handleChange}
+                    placeholder="Jr., Sr., III" disabled={loading} style={{ width: '100%' }}
+                  />
+                </div>
               </div>
 
               <div className="form-group">

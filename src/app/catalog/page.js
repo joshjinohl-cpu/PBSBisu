@@ -35,7 +35,7 @@ export default function Catalog() {
       fetch("/api/announcements/check-harvest").catch(() => {});
 
       const [prodRes, servRes, annRes] = await Promise.all([
-        supabase.from("products").select("*, product_category(category_name)").eq("is_deleted", false),
+        supabase.from("products").select("*, product_category(category_name)").eq("is_deleted", false).eq("is_active", 1),
         supabase.from("auxiliary_services").select("*").eq("is_deleted", false),
         supabase
           .from("announcements")

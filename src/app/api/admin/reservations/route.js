@@ -14,7 +14,7 @@ export async function GET() {
       .from("reservations")
       .select(`
         *,
-        users (fullname, email),
+        users (fname, mname, lname, ext, email),
         products (product_name, unit)
       `)
       .eq("is_deleted", false)
@@ -25,7 +25,8 @@ export async function GET() {
     const mapped = data.map(item => ({
        ...item,
        status: STATUS_MAP[item.status_type_id] || "pending",
-       payment_status: PAYMENT_STATUS_MAP[item.payment_status_type_id] || "Pending"
+       payment_status: PAYMENT_STATUS_MAP[item.payment_status_type_id] || "Pending",
+       users: item.users ? { ...item.users, fullname: [item.users.fname, item.users.mname, item.users.lname, item.users.ext].filter(Boolean).join(" ") } : null
     }));
     
     return NextResponse.json(mapped);

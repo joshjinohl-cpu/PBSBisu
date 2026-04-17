@@ -1,0 +1,59 @@
+/* ── Fishpond Income Styles ────────────────────────── */
+.fi-container { padding: 0; }
+.fi-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 24px; flex-wrap: wrap; gap: 12px;
+}
+.fi-header h2 { font-size: 1.4rem; font-weight: 800; color: #1e293b; }
+.fi-header p { font-size: 0.85rem; color: #64748b; margin-top: 2px; }
+
+.fi-summary-row { display: flex; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+.fi-summary-card {
+  flex: 1; min-width: 200px; padding: 20px; border-radius: 14px; background: #fff;
+  box-shadow: 0 1px 6px rgba(0,0,0,0.06);
+}
+.fi-summary-val { font-size: 1.5rem; font-weight: 800; display: block; }
+.fi-summary-label { font-size: 0.78rem; color: #64748b; margin-top: 4px; display: flex; align-items: center; gap: 4px; }
+
+.fi-controls { display: flex; gap: 10px; margin-bottom: 20px; }
+.fi-filter {
+  padding: 8px 14px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 0.85rem; background: #fff;
+}
+
+.fi-add-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 10px 20px; border-radius: 10px; border: none; cursor: pointer;
+  background: linear-gradient(135deg, #10b981, #34d399); color: #fff;
+  font-weight: 700; font-size: 0.85rem;
+}
+
+.fi-table-card { background: #fff; border-radius: 14px; box-shadow: 0 1px 6px rgba(0,0,0,0.06); overflow: hidden; }
+.fi-table { width: 100%; border-collapse: collapse; }
+.fi-table th { padding: 14px 18px; text-align: left; font-size: 0.72rem; color: #64748b; font-weight: 700; text-transform: uppercase; background: #f8fafc; }
+.fi-table td { padding: 14px 18px; font-size: 0.88rem; color: #334155; border-top: 1px solid #f1f5f9; }
+
+.fi-actions { display: flex; gap: 6px; }
+.fi-actions button {
+  width: 32px; height: 32px; border-radius: 8px; border: 1px solid #e2e8f0; background: #fff; cursor: pointer;
+}
+.fi-actions button:hover { background: #f1f5f9; }
+.fi-actions button.delete:hover { border-color: #fecaca; color: #ef4444; background: #fef2f2; }
+
+/* Modal Styles */
+.fi-modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 9999;
+  display: flex; align-items: center; justify-content: center; backdrop-filter: blur(4px);
+}
+.fi-modal {
+  background: #fff; border-radius: 16px; width: 90%; max-width: 520px; padding: 24px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.15); max-height: 90vh; overflow-y: auto;
+}
+.fi-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+.fi-field { display: flex; flex-direction: column; gap: 6px; }
+.fi-field.full { grid-column: span 2; }
+.fi-field label { font-size: 0.8rem; font-weight: 700; color: #475569; }
+.fi-field input, .fi-field select, .fi-field textarea {
+  padding: 10px 14px; border-radius: 10px; border: 1px solid #e2e8f0; font-size: 0.9rem;
+}
+.fi-modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+.fi-btn-save { padding: 10px 20px; border-radius: 10px; border: none; background: #10b981; color: #fff; font-weight: 700; cursor: pointer; }

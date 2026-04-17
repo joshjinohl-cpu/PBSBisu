@@ -4,10 +4,10 @@ import { supabase } from '@/lib/supabase';
 
 export async function POST(req) {
   try {
-    const { name, email, password, userType, studentId, department, employeeId } = await req.json();
+    const { fname, mname, lname, ext, email, password, userType, studentId, department, employeeId } = await req.json();
 
     // 1. Validation
-    if (!name || !email || !password || !userType) {
+    if (!fname || !lname || !email || !password || !userType) {
       return Response.json({ message: 'Missing required fields' }, { status: 400 });
     }
 
@@ -39,7 +39,10 @@ export async function POST(req) {
     const { data: newUser, error: insertError } = await supabase
       .from('users')
       .insert([{
-        fullname:     name,
+        fname:        fname,
+        mname:        mname || null,
+        lname:        lname,
+        ext:          ext || null,
         email:        email,
         password:     hashedPassword,
         user_role_id: roleData.user_role_id,    // ← was user_type_id
@@ -115,7 +118,10 @@ export async function POST(req) {
         token,
         user: {
           id:           newUser.user_id,
-          name:         newUser.fullname,
+          fname:        newUser.fname,
+          mname:        newUser.mname,
+          lname:        newUser.lname,
+          ext:          newUser.ext,
           email:        newUser.email,
           role:         roleData.role_name,     // frontend reads this as "role"
           user_role_id: roleData.user_role_id,

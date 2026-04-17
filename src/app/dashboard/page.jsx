@@ -19,14 +19,19 @@ import CatalogView from "@/components/dashboard-views/catalog-view";
 import AuxiliaryServices from "./auxiliary_services/page";
 import StaffPage from "./staff/page";
 import Sidebar from "@/components/sidebar";
-import ArchivePage from "./archive/page"; // ✅ Added Archive import
+import ArchivePage from "./archive/page";
+import SchoolYearsPage from "./school_years/page";
+import FundsPage from "./funds/page";
+import FishpondIncomePage from "./fishpond_income/page";
+import CutoffsPage from "./cutoffs/page";
+import ReceiptsPage from "./receipts/page";
 
 import {
   LogOut, Settings, X,
   LayoutDashboard, Package, ShoppingCart,
   Users, BarChart3, ChevronLeft, ChevronRight, Menu,
   Megaphone, CalendarCheck, Home, BookOpen, Printer, ShoppingBag, UserCog,
-  Trash2
+  Trash2, GraduationCap, Wallet, Waves, Scissors, Receipt
 } from "lucide-react";
 
 // Admin navigation items including Trash & Archive
@@ -42,7 +47,12 @@ const ADMIN_NAV_ITEMS = [
   { key: "Customers",     label: "Customers",          icon: Users },
   { key: "Staff",         label: "Staff",              icon: UserCog },
   { key: "Reports",       label: "Reports",            icon: BarChart3 },
-  { key: "Archive",       label: "Trash & Archive",    icon: Trash2 }, // ✅ Archive tab
+  { key: "SchoolYears",   label: "School Years",       icon: GraduationCap },
+  { key: "Fishpond",      label: "Fishpond Income",    icon: Waves },
+  { key: "Cutoffs",       label: "Cutoff Periods",     icon: Scissors },
+  { key: "Receipts",      label: "Receipts",           icon: Receipt },
+  { key: "Funds",         label: "Funds & Savings",    icon: Wallet },
+  { key: "Archive",       label: "Trash & Archive",    icon: Trash2 },
 ];
 
 // Customer navigation items
@@ -184,7 +194,12 @@ function Dashboard() {
       case "Customers":     return <Customers />;
       case "Staff":         return <StaffPage />;
       case "Reports":       return <ReportsPage />;
-      case "Archive":       return <ArchivePage />; // ✅ Archive tab content
+      case "SchoolYears":   return <SchoolYearsPage />;
+      case "Fishpond":      return <FishpondIncomePage />;
+      case "Cutoffs":       return <CutoffsPage />;
+      case "Receipts":      return <ReceiptsPage />;
+      case "Funds":         return <FundsPage />;
+      case "Archive":       return <ArchivePage />;
       default:              return <Overview />;
     }
   };

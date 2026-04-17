@@ -36,17 +36,17 @@ export default function Customers() {
       const { data, error } = await supabase
         .from("users")
         .select(`
-          user_id, fullname, email, status, created_at,
+          user_id, fname, mname, lname, ext, email, status, created_at,
           user_roles!inner(user_role_id, role_name),
           student_profiles(student_id_number),
           faculty_profiles(employee_id, departments(department_name))
         `)
         .neq("user_roles.role_name", "admin")
         .neq("user_roles.role_name", "staff")
-        .not("fullname", "is", null)
+        .not("fname", "is", null)
         .not("email", "is", null);
       if (error) throw error;
-      setCustomerList(data || []);
+      setCustomerList((data || []).map(c => ({...c, fullname: [c.fname, c.mname, c.lname, c.ext].filter(Boolean).join(" ")})));
     } catch (error) {
       console.error("Error fetching customers:", error.message);
     } finally {

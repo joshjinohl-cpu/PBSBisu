@@ -1,0 +1,132 @@
+/* ── School Years Management ─────────────────────────── */
+.sy-container { padding: 0; }
+
+.sy-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 24px; flex-wrap: wrap; gap: 12px;
+}
+.sy-header h2 { font-size: 1.4rem; font-weight: 800; color: #1e293b; }
+.sy-header p { font-size: 0.85rem; color: #64748b; margin-top: 2px; }
+
+.sy-add-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 10px 20px; border-radius: 10px; border: none; cursor: pointer;
+  background: linear-gradient(135deg, #6366f1, #818cf8); color: #fff;
+  font-weight: 700; font-size: 0.85rem; transition: all 0.2s;
+}
+.sy-add-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(99,102,241,0.4); }
+
+/* Table Card */
+.sy-table-card {
+  background: #fff; border-radius: 14px;
+  box-shadow: 0 1px 6px rgba(0,0,0,0.06); overflow: hidden;
+}
+.sy-table { width: 100%; border-collapse: collapse; }
+.sy-table thead { background: #f8fafc; }
+.sy-table th {
+  padding: 14px 18px; text-align: left; font-size: 0.72rem;
+  text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; font-weight: 700;
+}
+.sy-table td { padding: 14px 18px; font-size: 0.88rem; color: #334155; border-top: 1px solid #f1f5f9; }
+.sy-table tbody tr:hover { background: #fafbff; }
+
+.sy-active-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700;
+}
+.sy-active-badge.active { background: #dcfce7; color: #15803d; }
+.sy-active-badge.inactive { background: #f1f5f9; color: #94a3b8; }
+
+.sy-actions { display: flex; gap: 6px; }
+.sy-actions button {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: 8px; border: 1px solid #e2e8f0;
+  background: white; cursor: pointer; color: #475569; transition: all 0.15s;
+}
+.sy-actions button:hover { background: #f1f5f9; }
+.sy-actions button.delete:hover { background: #fef2f2; color: #ef4444; border-color: #fecaca; }
+
+.sy-empty { text-align: center; padding: 60px 20px; color: #94a3b8; }
+
+/* Modal */
+.sy-modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 9999;
+  display: flex; align-items: center; justify-content: center;
+  backdrop-filter: blur(4px);
+}
+.sy-modal {
+  background: #fff; border-radius: 16px; width: 90%; max-width: 480px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.15); animation: sySlideUp 0.25s ease;
+}
+@keyframes sySlideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+.sy-modal-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 20px 24px; border-bottom: 1px solid #f1f5f9;
+}
+.sy-modal-header h3 { font-size: 1.1rem; font-weight: 800; color: #1e293b; }
+.sy-modal-close {
+  border: none; background: none; cursor: pointer; color: #94a3b8;
+  padding: 4px; border-radius: 6px;
+}
+.sy-modal-close:hover { background: #f1f5f9; color: #475569; }
+
+.sy-modal-body { padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+.sy-field label {
+  display: block; font-size: 0.8rem; font-weight: 700; color: #475569; margin-bottom: 6px;
+}
+.sy-field input {
+  width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid #e2e8f0;
+  font-size: 0.9rem; outline: none; transition: border-color 0.2s;
+}
+.sy-field input:focus { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,0.1); }
+
+.sy-toggle-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 14px; background: #f8fafc; border-radius: 10px;
+}
+.sy-toggle-row span { font-size: 0.85rem; font-weight: 600; color: #475569; }
+
+/* Toggle Switch */
+.sy-toggle { position: relative; width: 44px; height: 24px; }
+.sy-toggle input { opacity: 0; width: 0; height: 0; }
+.sy-toggle-slider {
+  position: absolute; inset: 0; background: #cbd5e1; border-radius: 24px; cursor: pointer;
+  transition: background 0.25s;
+}
+.sy-toggle-slider::before {
+  content: ""; position: absolute; width: 18px; height: 18px; left: 3px; bottom: 3px;
+  background: white; border-radius: 50%; transition: transform 0.25s;
+}
+.sy-toggle input:checked + .sy-toggle-slider { background: #6366f1; }
+.sy-toggle input:checked + .sy-toggle-slider::before { transform: translateX(20px); }
+
+.sy-modal-footer {
+  display: flex; justify-content: flex-end; gap: 10px; padding: 16px 24px;
+  border-top: 1px solid #f1f5f9;
+}
+.sy-btn-cancel {
+  padding: 10px 20px; border-radius: 10px; border: 1px solid #e2e8f0;
+  background: #fff; font-weight: 600; font-size: 0.85rem; cursor: pointer; color: #475569;
+}
+.sy-btn-cancel:hover { background: #f8fafc; }
+.sy-btn-save {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 10px 20px; border-radius: 10px; border: none; cursor: pointer;
+  background: linear-gradient(135deg, #6366f1, #818cf8); color: #fff;
+  font-weight: 700; font-size: 0.85rem;
+}
+.sy-btn-save:hover { box-shadow: 0 4px 14px rgba(99,102,241,0.35); }
+.sy-btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* Toast */
+.sy-toast {
+  position: fixed; top: 24px; right: 24px; z-index: 99999;
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 20px; border-radius: 10px;
+  font-size: 0.85rem; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+  animation: sySlideIn 0.3s ease;
+}
+@keyframes sySlideIn { from { transform: translateX(100px); opacity: 0; } }
+.sy-toast.success { background: #dcfce7; color: #15803d; }
+.sy-toast.error { background: #fef2f2; color: #ef4444; }

@@ -14,7 +14,7 @@ export async function GET() {
       .from("service_inquiries")
       .select(`
         *,
-        users:user_id (fullname, email),
+        users:user_id (fname, mname, lname, ext, email),
         auxiliary_services:service_id (name, service_category_id, price)
       `)
       .order("created_at", { ascending: false });
@@ -27,7 +27,8 @@ export async function GET() {
       services: {
         ...item.auxiliary_services,
         category: CAT_MAP[item.auxiliary_services?.service_category_id] || "Others"
-      }
+      },
+      users: item.users ? { ...item.users, fullname: [item.users.fname, item.users.mname, item.users.lname, item.users.ext].filter(Boolean).join(" ") } : null
     }));
     return NextResponse.json(mapped);
   } catch (err) {

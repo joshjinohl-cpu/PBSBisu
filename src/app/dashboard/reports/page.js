@@ -125,7 +125,7 @@ export default function ReportsPage() {
       } else if (reportType === "customers") {
         query = supabase.from("users").select(`
           id:user_id,
-          fullname,
+          fname, mname, lname, ext,
           email,
           created_at,
           user_roles(role_name)
@@ -136,9 +136,20 @@ export default function ReportsPage() {
         if (since) query = query.gte("created_at", since);
       }
 
-      const { data, error } = await query;
-      if (error) throw error;
-      downloadCSV(data, filename);
+      let finalData = data;
+      if (reportType === "customers") {
+        finalData = data.map(u => ({
+          id: u.id,
+          fullname: [u.fname, u.mname, u.lname, u.ext].filter(Boolean).join(" "),
+          email: u.email,
+          created_at: u.created_at,
+          role: u.user_roles?.role_name || ""
+        }));
+      } else if (reportType === "orders" || reportType === "sales") {
+        finalData = data.map(o => ({ ...o, status: typeof o.status === "number" ? o.status : o.status })); // Just sanitize generic properties if needed
+      }
+      
+      downloadCSV(finalData, filename);
 
       setSuccess(true);
       setTimeout(() => { setSuccess(false); setModalOpen(false); }, 2000);

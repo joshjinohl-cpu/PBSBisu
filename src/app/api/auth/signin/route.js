@@ -11,7 +11,7 @@ export async function POST(req) {
     const { data: user, error } = await supabase
       .from("users")
       .select(`
-        user_id, email, password, fullname, 
+        user_id, email, password, fname, mname, lname, ext, 
         user_role_id,
         user_roles!inner(role_name),
         student_profiles(student_id_number),
@@ -57,7 +57,7 @@ export async function POST(req) {
         user: { 
           id: user.user_id, 
           email: user.email,
-          fullname: user.fullname,
+          fullname: [user.fname, user.mname, user.lname, user.ext].filter(Boolean).join(" "),
           role: roleName,
           user_role_id: user.user_role_id,
           student_id: studentId,

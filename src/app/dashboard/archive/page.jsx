@@ -56,7 +56,7 @@ export default function ArchivePage() {
       // Fetch deleted orders (admin deleted)
       const { data: ordData } = await supabase
         .from("orders")
-        .select(`*, users!fk_orders_user(fullname)`)
+        .select(`*, users!fk_orders_user(fname, mname, lname, ext)`)
         .eq("is_deleted", true)
         .order("deleted_at", { ascending: false });
 
@@ -69,7 +69,10 @@ export default function ArchivePage() {
         ...s,
         category: CAT_MAP[s.service_category_id] || "Others"
       })));
-      setOrders(ordData || []);
+      setOrders((ordData || []).map(o => ({
+        ...o,
+        users: o.users ? { ...o.users, fullname: [o.users.fname, o.users.mname, o.users.lname, o.users.ext].filter(Boolean).join(" ") } : null
+      })));
     } catch (err) {
       console.error("Failed to fetch archived data:", err.message);
     } finally {

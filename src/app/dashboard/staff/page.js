@@ -47,14 +47,14 @@ export default function StaffPage() {
       const { data, error } = await supabase
         .from("users")
         .select(`
-          user_id, fullname, email, status, created_at,
+          user_id, fname, mname, lname, ext, email, status, created_at,
           user_roles!inner(user_role_id, role_name)
         `)
         .eq("user_roles.role_name", "staff")
-        .not("fullname", "is", null)
+        .not("fname", "is", null)
         .not("email", "is", null);
       if (error) throw error;
-      setStaffList(data || []);
+      setStaffList((data || []).map(s => ({...s, fullname: [s.fname, s.mname, s.lname, s.ext].filter(Boolean).join(" ")})));
     } catch (error) {
       console.error("Error fetching staff:", error.message);
     } finally {

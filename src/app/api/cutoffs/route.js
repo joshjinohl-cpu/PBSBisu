@@ -1,0 +1,45 @@
+import { supabase } from "@/lib/supabase";
+import { NextResponse } from "next/server";
+
+export async function GET() {
+  try {
+    const { data, error } = await supabase
+      .from("cutoffs")
+      .select("*, school_years(year_label)")
+      .order("start_date", { ascending: false });
+
+    if (error) throw error;
+    return NextResponse.json(data || []);
+  } catch (err) {
+    return NextResponse.json({ error: err.message }, { status: 500 });
+  }
+}
+
+export async function POST(request) {
+  try {
+    const body = await request.json();
+    const { cutoff_name, start_date, end_date, school_year_id, notes } = body;
+
+    if (!cutoff_name || !start_date || !end_date) {
+      return NextResponse.json({ error: "cutoff_name, start_date, and end_date are required" }, { status: 400 });
+    }
+
+    const { data, error } = await supabase
+      .from("cutoffs")
+      .insert([{
+        cutoff_name,
+        start_date,
+        end_date,
+        school_year_id: school_year_id ? parseInt(school_year_id) : null,
+        notes: notes || null,
+        status: "open"
+      }])
+      .select("*, school_years(year_label)")
+      .single();
+
+    if (error) throw error;
+    return NextResponse.json(data, { status: 201 });
+  } catch (err) {
+    return NextResponse.json({ error: err.message }, { status: 500 });
+  }
+}

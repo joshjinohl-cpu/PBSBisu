@@ -325,6 +325,8 @@ export default function Inventory() {
                 <th>NAME</th>
                 <th>STOCK</th>
                 <th>PRICE</th>
+                <th>CREATED</th>
+                <th>UPDATED</th>
                 <th>ACTION</th>
               </tr>
             </thead>
@@ -332,7 +334,7 @@ export default function Inventory() {
               <tbody>
                 {[...Array(5)].map((_, i) => (
                   <tr key={i}>
-                    {[...Array(6)].map((_, j) => (
+                    {[...Array(8)].map((_, j) => (
                       <td key={j}>
                         <div className="skeleton-cell" />
                       </td>
@@ -344,7 +346,7 @@ export default function Inventory() {
               <tbody>
                 {filteredProducts.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="empty-state">
+                    <td colSpan={8} className="empty-state">
                       {searchTerm
                         ? `No products found for "${searchTerm}"`
                         : "No products yet. Click Add Product to get started!"}
@@ -403,6 +405,12 @@ export default function Inventory() {
                           )}
                           {item.status}
                         </span>
+                      </td>
+                      <td data-label="Created" className="text-xs text-gray-500">
+                        {item.created_at ? new Date(item.created_at).toLocaleDateString() : 'N/A'}
+                      </td>
+                      <td data-label="Updated" className="text-xs text-gray-500">
+                        {item.updated_at ? new Date(item.updated_at).toLocaleDateString() : 'N/A'}
                       </td>
                       <td data-label="Action" className="action-cell">
                         <button

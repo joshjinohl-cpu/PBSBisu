@@ -138,8 +138,8 @@ export default function OrdersPage() {
       let usersMap = {};
       if (customerIds.length > 0) {
         const { data: usersData } = await supabase
-          .from('users').select('user_id, fullname').in('user_id', customerIds);
-        if (usersData) usersMap = Object.fromEntries(usersData.map(u => [u.user_id, u.fullname]));
+          .from('users').select('user_id, fname, mname, lname, ext').in('user_id', customerIds);
+        if (usersData) usersMap = Object.fromEntries(usersData.map(u => [u.user_id, [u.fname, u.mname, u.lname, u.ext].filter(Boolean).join(" ")]));
       }
 
       // Fetch product names for each order
