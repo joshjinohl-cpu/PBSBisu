@@ -29,7 +29,17 @@ export default function FishpondIncomePage() {
     try {
       const res = await fetch("/api/fishpond-income");
       const json = await res.json();
-      if (res.ok) setData(json);
+      if (res.ok) {
+        // Map database columns to match frontend form state
+        const mappedData = json.map(item => ({
+          ...item,
+          id: item.income_id,
+          species: item.fish_type,
+          total_weight: item.quantity_kg,
+          amount: item.total_amount
+        }));
+        setData(mappedData);
+      }
     } catch (e) {}
     setLoading(false);
   };
@@ -46,7 +56,7 @@ export default function FishpondIncomePage() {
     e.preventDefault();
     setSaving(true);
     try {
-      const url = editing ? `/api/fishpond-income/${editing.id}` : "/api/fishpond-income";
+      const url = editing ? `/api/fishpond-income/${editing.income_id}` : "/api/fishpond-income";
       const method = editing ? "PATCH" : "POST";
       const res = await fetch(url, {
         method,
@@ -150,16 +160,16 @@ export default function FishpondIncomePage() {
           <tbody>
             {loading ? <tr><td colSpan="6" style={{textAlign:"center",padding:"40px"}}>Loading...</td></tr> : filtered.length === 0 ? <tr><td colSpan="6" style={{textAlign:"center",padding:"40px"}}>No records found.</td></tr> :
               filtered.map(item => (
-                <tr key={item.id}>
+                <tr key={item.income_id}>
                   <td>{new Date(item.harvest_date).toLocaleDateString()}</td>
-                  <td style={{fontWeight:700}}>{item.species || "—"}</td>
-                  <td>{item.total_weight}{item.unit} / {item.quantity || 0} pcs</td>
+                  <td style={{fontWeight:700}}>{item.fish_type || "—"}</td>
+                  <td>{item.quantity_kg}kg</td>
                   <td style={{fontWeight:800, color:"#059669"}}>₱{Number(item.amount || 0).toLocaleString()}</td>
                   <td>{item.school_years?.year_label || "—"}</td>
                   <td>
                     <div className="fi-actions">
                       <button onClick={() => openEdit(item)}><Edit size={14} /></button>
-                      <button className="delete" onClick={() => handleDelete(item.id)}><Trash2 size={14} /></button>
+                      <button className="delete" onClick={() => handleDelete(item.income_id)}><Trash2 size={14} /></button>
                     </div>
                   </td>
                 </tr>

@@ -2,8 +2,8 @@ import { supabase } from "@/lib/supabase";
 import { NextResponse } from "next/server";
 
 export async function PATCH(request, { params }) {
+  const { id } = await params;
   try {
-    const { id } = await params;
     const body = await request.json();
 
     const updatePayload = {};
@@ -25,13 +25,14 @@ export async function PATCH(request, { params }) {
     if (error) throw error;
     return NextResponse.json(data);
   } catch (err) {
+    console.error(`PATCH /api/receipts/${id} error:`, err);
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }
 
 export async function DELETE(request, { params }) {
+  const { id } = await params;
   try {
-    const { id } = await params;
     const { error } = await supabase
       .from("receipts")
       .delete()
@@ -40,6 +41,7 @@ export async function DELETE(request, { params }) {
     if (error) throw error;
     return NextResponse.json({ success: true });
   } catch (err) {
+    console.error(`DELETE /api/receipts/${id} error:`, err);
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }

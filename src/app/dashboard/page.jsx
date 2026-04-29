@@ -25,13 +25,14 @@ import FundsPage from "./funds/page";
 import FishpondIncomePage from "./fishpond_income/page";
 import CutoffsPage from "./cutoffs/page";
 import ReceiptsPage from "./receipts/page";
+import CreditsPage from "./credits/page";
 
 import {
   LogOut, Settings, X,
   LayoutDashboard, Package, ShoppingCart,
   Users, BarChart3, ChevronLeft, ChevronRight, Menu,
   Megaphone, CalendarCheck, Home, BookOpen, Printer, ShoppingBag, UserCog,
-  Trash2, GraduationCap, Wallet, Waves, Scissors, Receipt
+  Trash2, GraduationCap, Wallet, Waves, Scissors, Receipt, HandCoins
 } from "lucide-react";
 
 // Admin navigation items including Trash & Archive
@@ -50,6 +51,7 @@ const ADMIN_NAV_ITEMS = [
   { key: "SchoolYears",   label: "School Years",       icon: GraduationCap },
   { key: "Fishpond",      label: "Fishpond Income",    icon: Waves },
   { key: "Cutoffs",       label: "Cutoff Periods",     icon: Scissors },
+  { key: "Credits",       label: "Credits / Utang",     icon: HandCoins },
   { key: "Receipts",      label: "Receipts",           icon: Receipt },
   { key: "Funds",         label: "Funds & Savings",    icon: Wallet },
   { key: "Archive",       label: "Trash & Archive",    icon: Trash2 },
@@ -197,6 +199,7 @@ function Dashboard() {
       case "SchoolYears":   return <SchoolYearsPage />;
       case "Fishpond":      return <FishpondIncomePage />;
       case "Cutoffs":       return <CutoffsPage />;
+      case "Credits":       return <CreditsPage />;
       case "Receipts":      return <ReceiptsPage />;
       case "Funds":         return <FundsPage />;
       case "Archive":       return <ArchivePage />;

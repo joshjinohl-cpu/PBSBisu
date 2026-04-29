@@ -6,7 +6,7 @@ export async function GET() {
   try {
     const { data, error } = await supabase
       .from("funds")
-      .select("*, school_years(year_label)")
+      .select("fund_id, fund_name, description, fund_type, amount, transaction_date, school_year_id, school_years(year_label)")
       .order("created_at", { ascending: false });
 
     if (error) throw error;
@@ -30,13 +30,11 @@ export async function POST(request) {
       .from("funds")
       .insert([{
         fund_name,
-        description: description || null,
-        type: type || "income",
+        description: (description || notes) || null,
+        fund_type: type || "income",
         amount: amount ? parseFloat(amount) : null,
-        date: date || null,
-        school_year_id: school_year_id ? parseInt(school_year_id) : null,
-        notes: notes || null,
-        is_active: 1
+        transaction_date: date || new Date().toISOString().split('T')[0],
+        school_year_id: school_year_id ? parseInt(school_year_id) : null
       }])
       .select()
       .single();

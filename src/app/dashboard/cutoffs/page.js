@@ -15,7 +15,7 @@ export default function CutoffsPage() {
   const [filterSY, setFilterSY] = useState("all");
   const [filterStatus, setFilterStatus] = useState("all");
   const [form, setForm] = useState({
-    cutoff_name: "", start_date: "", end_date: "", school_year_id: "", notes: ""
+    cutoff_name: "", start_date: "", end_date: "", school_year_id: "", notes: "", cutoff_time: "16:00"
   });
 
   useEffect(() => { fetchData(); fetchSchoolYears(); }, []);
@@ -60,7 +60,7 @@ export default function CutoffsPage() {
 
   const openAdd = () => {
     setEditing(null);
-    setForm({ cutoff_name: "", start_date: "", end_date: "", school_year_id: "", notes: "" });
+    setForm({ cutoff_name: "", start_date: "", end_date: "", school_year_id: "", notes: "", cutoff_time: "16:00" });
     setModalOpen(true);
   };
 
@@ -71,7 +71,8 @@ export default function CutoffsPage() {
       start_date: item.start_date || "",
       end_date: item.end_date || "",
       school_year_id: item.school_year_id || "",
-      notes: item.notes || ""
+      notes: item.notes || "",
+      cutoff_time: item.cutoff_time ? item.cutoff_time.slice(0,5) : "16:00"
     });
     setModalOpen(true);
   };
@@ -162,6 +163,7 @@ export default function CutoffsPage() {
             <tr>
               <th>Name</th>
               <th>Period</th>
+              <th>Cutoff Time</th>
               <th>School Year</th>
               <th>Sales</th>
               <th>Orders</th>
@@ -178,6 +180,7 @@ export default function CutoffsPage() {
               <tr key={item.id}>
                 <td style={{ fontWeight: 700 }}>{item.cutoff_name}</td>
                 <td>{new Date(item.start_date).toLocaleDateString()} — {new Date(item.end_date).toLocaleDateString()}</td>
+                <td style={{ fontWeight: 700, color: "#6366f1" }}>{item.cutoff_time ? item.cutoff_time.slice(0,5) : "—"}</td>
                 <td>{item.school_years?.year_label || "—"}</td>
                 <td style={{ fontWeight: 800, color: "#059669" }}>₱{Number(item.total_sales || 0).toLocaleString()}</td>
                 <td>{item.total_orders || 0}</td>
@@ -219,6 +222,10 @@ export default function CutoffsPage() {
                   <option value="">— None —</option>
                   {schoolYears.map(sy => <option key={sy.school_year_id} value={sy.school_year_id}>{sy.year_label}</option>)}
                 </select>
+              </div>
+              <div className="co-field">
+                <label>Cutoff Time</label>
+                <input type="time" value={form.cutoff_time} onChange={e => setForm({ ...form, cutoff_time: e.target.value })} />
               </div>
               <div className="co-field full">
                 <label>Notes</label>

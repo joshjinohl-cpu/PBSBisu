@@ -18,7 +18,7 @@ export async function GET() {
 export async function POST(request) {
   try {
     const body = await request.json();
-    const { cutoff_name, start_date, end_date, school_year_id, notes } = body;
+    const { cutoff_name, start_date, end_date, school_year_id, notes, cutoff_time } = body;
 
     if (!cutoff_name || !start_date || !end_date) {
       return NextResponse.json({ error: "cutoff_name, start_date, and end_date are required" }, { status: 400 });
@@ -32,6 +32,7 @@ export async function POST(request) {
         end_date,
         school_year_id: school_year_id ? parseInt(school_year_id) : null,
         notes: notes || null,
+        cutoff_time: cutoff_time || "16:00:00",
         status: "open"
       }])
       .select("*, school_years(year_label)")

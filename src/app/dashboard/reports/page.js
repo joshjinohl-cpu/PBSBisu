@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase";
 import {
   FileDown, X, FileText, FileSpreadsheet, File,
   TrendingUp, Package, Users, ShoppingCart, CheckCircle2,
-  Calendar, ChevronDown
+  Calendar, ChevronDown, Wallet, HandCoins
 } from "lucide-react";
 import "../dashboard.styles.css";
 import "./reports.styles.css";
@@ -16,6 +16,8 @@ const REPORT_TYPES = [
   { value: "inventory", label: "Inventory Report", iconName: "package"  },
   { value: "customers", label: "Customer Report",  iconName: "users"    },
   { value: "orders",    label: "Orders Report",    iconName: "cart"     },
+  { value: "funds",     label: "Fund Report",      iconName: "wallet"   },
+  { value: "credits",   label: "Credits Report",   iconName: "credits"  },
 ];
 
 const DATE_RANGES = [
@@ -37,6 +39,8 @@ function ReportIcon({ name, size = 15 }) {
   if (name === "package")  return <Package size={size} />;
   if (name === "users")    return <Users size={size} />;
   if (name === "cart")     return <ShoppingCart size={size} />;
+  if (name === "wallet")   return <Wallet size={size} />;
+  if (name === "credits")  return <HandCoins size={size} />;
   if (name === "filetext") return <FileText size={size} />;
   if (name === "filexlsx") return <FileSpreadsheet size={size} />;
   if (name === "filepdf")  return <File size={size} />;
@@ -130,6 +134,12 @@ export default function ReportsPage() {
           created_at,
           user_roles(role_name)
         `);
+        if (since) query = query.gte("created_at", since);
+      } else if (reportType === "funds") {
+        query = supabase.from("funds").select("fund_name,type,amount,date,school_year_id,description,notes");
+        if (since) query = query.gte("created_at", since);
+      } else if (reportType === "credits") {
+        query = supabase.from("credits").select("credit_date,product_name,quantity,unit,unit_price,total_amount,amount_paid,is_paid,user_id");
         if (since) query = query.gte("created_at", since);
       } else {
         query = supabase.from("orders").select("order_id,user_id,total_amount,status,created_at");

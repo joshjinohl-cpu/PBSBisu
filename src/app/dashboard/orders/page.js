@@ -13,12 +13,12 @@ import './orders.styles.css';
 
 const STATUS_MAP = {
   1: "pending", 2: "ready", 3: "rejected", 4: "pending", 5: "archived", 
-  6: "approved", 7: "active", 8: "preparing", 9: "cancelled", 
+  7: "active", 8: "preparing", 9: "cancelled", 
   12: "checking", 13: "confirmed", 14: "delivered", 15: "paid"
 };
 
 const REV_STATUS_MAP = {
-  "pending": 1, "ready": 2, "rejected": 3, "archived": 5, "approved": 6, 
+  "pending": 1, "ready": 2, "rejected": 3, "archived": 5, 
   "active": 7, "preparing": 8, "cancelled": 9, "checking": 12, 
   "confirmed": 13, "delivered": 14, "paid": 15
 };
@@ -355,6 +355,23 @@ export default function OrdersPage() {
         <button className="om-back-btn" onClick={() => router.push('/catalog')}>
           <ArrowLeft size={16} /> Back to Catalog
         </button>
+      )}
+
+      {/* Payment Summary Cards — Admin Only */}
+      {isAdmin && (
+        <div style={{ display: "flex", gap: 16, marginBottom: 20, flexWrap: "wrap" }}>
+          {[
+            { label: "Total Orders", val: orders.length, color: "#3b82f6" },
+            { label: "Paid", val: orders.filter(o => (o.payment_status || "").toLowerCase() === "paid").length, color: "#16a34a" },
+            { label: "Unpaid", val: orders.filter(o => (o.payment_status || "").toLowerCase() !== "paid").length, color: "#ef4444" },
+            { label: "Total Revenue", val: `₱${orders.reduce((s, o) => s + Number(o.total_amount || 0), 0).toLocaleString()}`, color: "#6366f1" },
+          ].map((card, i) => (
+            <div key={i} style={{ flex: 1, minWidth: 150, background: "#fff", borderRadius: 14, padding: "18px 20px", boxShadow: "0 1px 6px rgba(0,0,0,0.06)" }}>
+              <span style={{ fontSize: "1.5rem", fontWeight: 800, color: card.color, display: "block" }}>{card.val}</span>
+              <span style={{ fontSize: "0.78rem", color: "#64748b", marginTop: 2 }}>{card.label}</span>
+            </div>
+          ))}
+        </div>
       )}
 
       <div className="om-card">

@@ -1,0 +1,465 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import {
+  Plus, Edit, Trash2, CheckCircle, AlertCircle, Search,
+  DollarSign, Users, TrendingDown, BadgeCheck, Banknote
+} from "lucide-react";
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts";
+import "./credits.styles.css";
+
+export default function CreditsPage() {
+  const [data, setData] = useState([]);
+  const [customers, setCustomers] = useState([]);
+  const [schoolYears, setSchoolYears] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [payModalOpen, setPayModalOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [payingItem, setPayingItem] = useState(null);
+  const [payAmount, setPayAmount] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState(null);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [filterStatus, setFilterStatus] = useState("all");
+  const [filterSY, setFilterSY] = useState("all");
+  const [form, setForm] = useState({
+    user_id: "", credit_date: "", product_name: "", quantity: "", unit: "kg",
+    unit_price: "", total_amount: "", notes: "", school_year_id: ""
+  });
+
+  useEffect(() => { fetchData(); fetchCustomers(); fetchSchoolYears(); fetchOrders(); }, []);
+
+  const showToast = (msg, type = "success") => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 3000);
+  };
+
+  const fetchData = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/credits");
+      const json = await res.json();
+      if (res.ok) setData(json);
+    } catch (e) {}
+    setLoading(false);
+  };
+
+  const fetchCustomers = async () => {
+    try {
+      const { supabase } = await import("@/lib/supabase");
+      const { data } = await supabase
+        .from("users")
+        .select("user_id, fname, mname, lname, ext")
+        .order("fname");
+      if (data) setCustomers(data.map(u => ({
+        user_id: u.user_id,
+        name: [u.fname, u.mname, u.lname, u.ext].filter(Boolean).join(" ")
+      })));
+    } catch (e) {}
+  };
+
+  const fetchSchoolYears = async () => {
+    try {
+      const res = await fetch("/api/school-years");
+      const json = await res.json();
+      if (res.ok) setSchoolYears(json);
+    } catch (e) {}
+  };
+
+  const fetchOrders = async () => {
+    try {
+      const { supabase } = await import("@/lib/supabase");
+      const { data } = await supabase
+        .from("orders")
+        .select("order_id, user_id, total_amount, created_at")
+        .eq("is_deleted", false)
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (data) setOrders(data);
+    } catch (e) {}
+  };
+
+  const autoFillFromOrder = async (orderId) => {
+    if (!orderId) return;
+    try {
+      const { supabase } = await import("@/lib/supabase");
+      const { data: order } = await supabase
+        .from("orders")
+        .select("order_id, user_id, total_amount, created_at")
+        .eq("order_id", parseInt(orderId))
+        .single();
+      if (!order) return;
+
+      // Fetch order items
+      const { data: items } = await supabase
+        .from("orders_details")
+        .select("quantity, unit_price, sub_total, products(product_name)")
+        .eq("order_id", parseInt(orderId));
+
+      const productNames = (items || []).map(i => i.products?.product_name).filter(Boolean).join(", ");
+      const totalQty = (items || []).reduce((s, i) => s + Number(i.quantity || 0), 0);
+      const firstPrice = items?.[0]?.unit_price || "";
+
+      setForm(prev => ({
+        ...prev,
+        user_id: order.user_id || prev.user_id,
+        credit_date: order.created_at ? order.created_at.split("T")[0] : prev.credit_date,
+        product_name: productNames || prev.product_name,
+        quantity: totalQty || prev.quantity,
+        unit_price: items?.length === 1 ? firstPrice : "",
+        total_amount: order.total_amount || prev.total_amount,
+        order_id: orderId
+      }));
+    } catch (e) { console.error(e); }
+  };
+
+  // Auto-compute total when qty/price change
+  const updateComputed = (updates) => {
+    const newForm = { ...form, ...updates };
+    const qty = parseFloat(newForm.quantity) || 0;
+    const price = parseFloat(newForm.unit_price) || 0;
+    if (qty > 0 && price > 0) newForm.total_amount = (qty * price).toFixed(2);
+    setForm(newForm);
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const url = editing ? `/api/credits/${editing.id}` : "/api/credits";
+      const method = editing ? "PATCH" : "POST";
+      const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
+      if (!res.ok) { const err = await res.json(); throw new Error(err.error || "Failed"); }
+      showToast(editing ? "Credit updated!" : "Credit recorded!");
+      setModalOpen(false);
+      fetchData();
+    } catch (err) { showToast(err.message, "error"); }
+    setSaving(false);
+  };
+
+  const openAdd = () => {
+    setEditing(null);
+    setForm({ user_id: "", credit_date: new Date().toISOString().split("T")[0], product_name: "", quantity: "", unit: "kg", unit_price: "", total_amount: "", notes: "", school_year_id: "" });
+    setModalOpen(true);
+  };
+
+  const openEdit = (item) => {
+    setEditing(item);
+    setForm({
+      user_id: item.user_id || "",
+      credit_date: item.credit_date || "",
+      product_name: item.product_name || "",
+      quantity: item.quantity || "",
+      unit: item.unit || "kg",
+      unit_price: item.unit_price || "",
+      total_amount: item.total_amount || "",
+      notes: item.notes || "",
+      school_year_id: item.school_year_id || ""
+    });
+    setModalOpen(true);
+  };
+
+  const openPay = (item) => {
+    setPayingItem(item);
+    const balance = Number(item.total_amount || 0) - Number(item.amount_paid || 0);
+    setPayAmount(balance.toFixed(2));
+    setPayModalOpen(true);
+  };
+
+  const handlePay = async () => {
+    if (!payingItem) return;
+    setSaving(true);
+    try {
+      const newPaid = Number(payingItem.amount_paid || 0) + Number(payAmount || 0);
+      const isPaid = newPaid >= Number(payingItem.total_amount);
+      const res = await fetch(`/api/credits/${payingItem.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount_paid: newPaid,
+          total_amount: payingItem.total_amount,
+          is_paid: isPaid,
+          paid_date: isPaid ? new Date().toISOString().split("T")[0] : null
+        })
+      });
+      if (!res.ok) throw new Error("Failed to process payment");
+      showToast(isPaid ? "Fully paid! ✅" : "Partial payment recorded!");
+      setPayModalOpen(false);
+      fetchData();
+    } catch (err) { showToast(err.message, "error"); }
+    setSaving(false);
+  };
+
+  const handleDelete = async (id) => {
+    if (!window.confirm("Delete this credit record?")) return;
+    try {
+      const res = await fetch(`/api/credits/${id}`, { method: "DELETE" });
+      if (res.ok) { showToast("Credit deleted!"); fetchData(); }
+    } catch (e) {}
+  };
+
+  // Summaries
+  const totalOwed = data.filter(d => !d.is_paid).reduce((s, d) => s + (Number(d.total_amount || 0) - Number(d.amount_paid || 0)), 0);
+  const totalPaid = data.filter(d => d.is_paid).reduce((s, d) => s + Number(d.total_amount || 0), 0);
+  const unpaidCount = data.filter(d => !d.is_paid).length;
+  const paidCount = data.filter(d => d.is_paid).length;
+  const uniqueDebtors = new Set(data.filter(d => !d.is_paid).map(d => d.user_id)).size;
+
+  const getPayStatus = (item) => {
+    if (item.is_paid) return "paid";
+    if (Number(item.amount_paid || 0) > 0) return "partial";
+    return "unpaid";
+  };
+
+  const filtered = data.filter(d => {
+    const status = getPayStatus(d);
+    if (filterStatus === "paid" && status !== "paid") return false;
+    if (filterStatus === "unpaid" && status === "paid") return false;
+    if (filterSY !== "all" && String(d.school_year_id) !== filterSY) return false;
+    if (searchTerm) {
+      const s = searchTerm.toLowerCase();
+      return (d.customer_name || "").toLowerCase().includes(s) ||
+             (d.product_name || "").toLowerCase().includes(s);
+    }
+    return true;
+  });
+
+  return (
+    <div className="cr-container">
+      {toast && (
+        <div style={{ position: "fixed", top: 20, right: 20, zIndex: 10000, background: toast.type === "success" ? "#ecfdf5" : "#fef2f2", color: toast.type === "success" ? "#059669" : "#dc2626", padding: "12px 20px", borderRadius: 12, fontWeight: 700, fontSize: "0.85rem", display: "flex", alignItems: "center", gap: 8, boxShadow: "0 4px 12px rgba(0,0,0,0.1)" }}>
+          {toast.type === "success" ? <CheckCircle size={14} /> : <AlertCircle size={14} />}
+          {toast.msg}
+        </div>
+      )}
+
+      <div className="cr-header">
+        <div>
+          <h2>Credits / Utang</h2>
+          <p>Track customer credits, payments, and outstanding balances</p>
+        </div>
+        <button className="cr-add-btn" onClick={openAdd}>
+          <Plus size={16} /> Record Credit
+        </button>
+      </div>
+
+      <div className="cr-summary-row">
+        <div className="cr-summary-card">
+          <span className="cr-summary-val" style={{ color: "#ef4444" }}>₱{totalOwed.toLocaleString()}</span>
+          <span className="cr-summary-label"><TrendingDown size={13} /> Total Owed (Utang)</span>
+        </div>
+        <div className="cr-summary-card">
+          <span className="cr-summary-val" style={{ color: "#16a34a" }}>₱{totalPaid.toLocaleString()}</span>
+          <span className="cr-summary-label"><BadgeCheck size={13} /> Total Paid</span>
+        </div>
+        <div className="cr-summary-card">
+          <span className="cr-summary-val" style={{ color: "#f59e0b" }}>{unpaidCount}</span>
+          <span className="cr-summary-label"><DollarSign size={13} /> Unpaid Credits</span>
+        </div>
+        <div className="cr-summary-card">
+          <span className="cr-summary-val" style={{ color: "#6366f1" }}>{uniqueDebtors}</span>
+          <span className="cr-summary-label"><Users size={13} /> People with Utang</span>
+        </div>
+      </div>
+
+      {/* Charts Row */}
+      <div style={{ display: "flex", gap: 20, marginBottom: 24, flexWrap: "wrap" }}>
+        <div style={{ flex: 1, minWidth: 260, background: "#fff", borderRadius: 14, padding: 20, boxShadow: "0 1px 6px rgba(0,0,0,0.06)" }}>
+          <h3 style={{ fontSize: "0.9rem", fontWeight: 700, color: "#334155", marginBottom: 12 }}>Payment Status</h3>
+          <ResponsiveContainer width="100%" height={200}>
+            <PieChart>
+              <Pie
+                data={[
+                  { name: "Paid", value: paidCount },
+                  { name: "Unpaid", value: unpaidCount },
+                ].filter(d => d.value > 0)}
+                cx="50%" cy="50%" innerRadius={45} outerRadius={75}
+                paddingAngle={4} dataKey="value"
+                label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+              >
+                <Cell fill="#16a34a" />
+                <Cell fill="#ef4444" />
+              </Pie>
+              <Tooltip />
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
+        <div style={{ flex: 1, minWidth: 260, background: "#fff", borderRadius: 14, padding: 20, boxShadow: "0 1px 6px rgba(0,0,0,0.06)" }}>
+          <h3 style={{ fontSize: "0.9rem", fontWeight: 700, color: "#334155", marginBottom: 12 }}>Amounts: Owed vs Paid</h3>
+          <ResponsiveContainer width="100%" height={200}>
+            <BarChart data={[{ name: "Credits", Owed: totalOwed, Paid: totalPaid }]}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+              <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+              <YAxis tick={{ fontSize: 11 }} />
+              <Tooltip formatter={(v) => `₱${Number(v).toLocaleString()}`} />
+              <Bar dataKey="Owed" fill="#ef4444" radius={[6,6,0,0]} />
+              <Bar dataKey="Paid" fill="#16a34a" radius={[6,6,0,0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      <div className="cr-controls">
+        <input className="cr-search" type="text" placeholder="Search customer or product..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
+        <select className="cr-filter" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
+          <option value="all">All Status</option>
+          <option value="unpaid">Unpaid / Partial</option>
+          <option value="paid">Paid</option>
+        </select>
+        <select className="cr-filter" value={filterSY} onChange={e => setFilterSY(e.target.value)}>
+          <option value="all">All School Years</option>
+          {schoolYears.map(sy => <option key={sy.school_year_id} value={sy.school_year_id}>{sy.year_label}</option>)}
+        </select>
+      </div>
+
+      <div className="cr-table-card">
+        <table className="cr-table">
+          <thead>
+            <tr>
+              <th>Customer</th>
+              <th>Date</th>
+              <th>Product</th>
+              <th>Qty</th>
+              <th>Unit Price</th>
+              <th>Total</th>
+              <th>Paid</th>
+              <th>Balance</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {loading ? (
+              <tr><td colSpan="10" style={{ textAlign: "center", padding: "40px" }}>Loading...</td></tr>
+            ) : filtered.length === 0 ? (
+              <tr><td colSpan="10" style={{ textAlign: "center", padding: "40px", color: "#94a3b8" }}>No credit records found.</td></tr>
+            ) : filtered.map(item => {
+              const balance = Number(item.total_amount || 0) - Number(item.amount_paid || 0);
+              const status = getPayStatus(item);
+              return (
+                <tr key={item.id}>
+                  <td style={{ fontWeight: 700 }}>{item.customer_name || "—"}</td>
+                  <td>{new Date(item.credit_date).toLocaleDateString()}</td>
+                  <td>{item.product_name || "—"}</td>
+                  <td>{item.quantity ? `${item.quantity} ${item.unit || "kg"}` : "—"}</td>
+                  <td>{item.unit_price ? `₱${Number(item.unit_price).toLocaleString()}` : "—"}</td>
+                  <td style={{ fontWeight: 800 }}>₱{Number(item.total_amount).toLocaleString()}</td>
+                  <td style={{ color: "#16a34a", fontWeight: 700 }}>₱{Number(item.amount_paid || 0).toLocaleString()}</td>
+                  <td style={{ color: balance > 0 ? "#ef4444" : "#16a34a", fontWeight: 800 }}>₱{balance.toLocaleString()}</td>
+                  <td><span className={`cr-badge ${status}`}>{status}</span></td>
+                  <td>
+                    <div className="cr-actions">
+                      {!item.is_paid && <button className="pay" onClick={() => openPay(item)} title="Record Payment"><Banknote size={14} /></button>}
+                      <button onClick={() => openEdit(item)} title="Edit"><Edit size={14} /></button>
+                      <button className="delete" onClick={() => handleDelete(item.id)} title="Delete"><Trash2 size={14} /></button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Add/Edit Modal */}
+      {modalOpen && (
+        <div className="cr-modal-overlay" onClick={e => e.target === e.currentTarget && setModalOpen(false)}>
+          <div className="cr-modal">
+            <h3 style={{ fontWeight: 800, marginBottom: 4 }}>{editing ? "Edit Credit" : "Record New Credit"}</h3>
+            <p style={{ fontSize: "0.82rem", color: "#64748b", marginBottom: 8 }}>Track a customer's utang/credit purchase</p>
+            <form onSubmit={handleSubmit} className="cr-form-grid">
+              <div className="cr-field full">
+                <label>Customer *</label>
+                <select required value={form.user_id} onChange={e => setForm({ ...form, user_id: e.target.value })}>
+                  <option value="">— Select Customer —</option>
+                  {customers.map(c => <option key={c.user_id} value={c.user_id}>{c.name}</option>)}
+                </select>
+              </div>
+              {!editing && (
+                <div className="cr-field full">
+                  <label>Auto-fill from Order (Optional)</label>
+                  <select onChange={e => autoFillFromOrder(e.target.value)} defaultValue="">
+                    <option value="">— Select an Order to auto-fill —</option>
+                    {orders.map(o => (
+                      <option key={o.order_id} value={o.order_id}>
+                        Order #{o.order_id} — ₱{Number(o.total_amount || 0).toLocaleString()} ({new Date(o.created_at).toLocaleDateString()})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              <div className="cr-field">
+                <label>Date of Credit *</label>
+                <input type="date" required value={form.credit_date} onChange={e => setForm({ ...form, credit_date: e.target.value })} />
+              </div>
+              <div className="cr-field">
+                <label>Product Purchased</label>
+                <input type="text" placeholder="e.g., Tilapia, Bangus" value={form.product_name} onChange={e => setForm({ ...form, product_name: e.target.value })} />
+              </div>
+              <div className="cr-field">
+                <label>Quantity</label>
+                <input type="number" step="0.01" placeholder="e.g., 2.5" value={form.quantity} onChange={e => updateComputed({ quantity: e.target.value })} />
+              </div>
+              <div className="cr-field">
+                <label>Unit</label>
+                <select value={form.unit} onChange={e => setForm({ ...form, unit: e.target.value })}>
+                  <option value="kg">kg</option>
+                  <option value="pcs">pcs</option>
+                  <option value="pack">pack</option>
+                </select>
+              </div>
+              <div className="cr-field">
+                <label>Unit Price (₱)</label>
+                <input type="number" step="0.01" placeholder="Price per unit" value={form.unit_price} onChange={e => updateComputed({ unit_price: e.target.value })} />
+              </div>
+              <div className="cr-field">
+                <label>Total Amount (₱) *</label>
+                <input type="number" step="0.01" required value={form.total_amount} onChange={e => setForm({ ...form, total_amount: e.target.value })} />
+              </div>
+              <div className="cr-field">
+                <label>School Year</label>
+                <select value={form.school_year_id} onChange={e => setForm({ ...form, school_year_id: e.target.value })}>
+                  <option value="">— None —</option>
+                  {schoolYears.map(sy => <option key={sy.school_year_id} value={sy.school_year_id}>{sy.year_label}</option>)}
+                </select>
+              </div>
+              <div className="cr-field full">
+                <label>Notes</label>
+                <textarea rows="2" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} />
+              </div>
+              <div className="cr-modal-footer full">
+                <button type="button" className="cr-btn-cancel" onClick={() => setModalOpen(false)}>Cancel</button>
+                <button type="submit" className="cr-btn-save" disabled={saving}>{saving ? "Saving..." : "Save Credit"}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Payment Modal */}
+      {payModalOpen && payingItem && (
+        <div className="cr-modal-overlay" onClick={e => e.target === e.currentTarget && setPayModalOpen(false)}>
+          <div className="cr-modal" style={{ maxWidth: 420 }}>
+            <h3 style={{ fontWeight: 800, marginBottom: 4 }}>Record Payment</h3>
+            <p style={{ fontSize: "0.82rem", color: "#64748b" }}>Process payment for {payingItem.customer_name}'s credit</p>
+            <div className="cr-pay-info">
+              <div className="cr-pay-row"><span>Total Credit:</span><strong>₱{Number(payingItem.total_amount).toLocaleString()}</strong></div>
+              <div className="cr-pay-row"><span>Already Paid:</span><strong style={{ color: "#16a34a" }}>₱{Number(payingItem.amount_paid || 0).toLocaleString()}</strong></div>
+              <div className="cr-pay-row"><span>Balance:</span><strong style={{ color: "#ef4444" }}>₱{(Number(payingItem.total_amount) - Number(payingItem.amount_paid || 0)).toLocaleString()}</strong></div>
+            </div>
+            <div className="cr-field" style={{ marginBottom: 8 }}>
+              <label>Payment Amount (₱)</label>
+              <input type="number" step="0.01" min="0.01" max={Number(payingItem.total_amount) - Number(payingItem.amount_paid || 0)} value={payAmount} onChange={e => setPayAmount(e.target.value)} />
+            </div>
+            <div className="cr-modal-footer">
+              <button className="cr-btn-cancel" onClick={() => setPayModalOpen(false)}>Cancel</button>
+              <button className="cr-btn-pay" onClick={handlePay} disabled={saving || !payAmount}>{saving ? "Processing..." : "Confirm Payment"}</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

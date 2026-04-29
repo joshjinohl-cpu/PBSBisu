@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Plus, Edit, Trash2, X, Save, CheckCircle, AlertCircle, Wallet, TrendingUp, TrendingDown, PiggyBank } from "lucide-react";
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend } from "recharts";
 import "./funds.styles.css";
 
 export default function FundsPage() {
@@ -29,8 +30,19 @@ export default function FundsPage() {
     setLoading(true);
     try {
       const res = await fetch("/api/funds");
-      const data = await res.json();
-      if (res.ok) setFunds(data);
+      const json = await res.json();
+      if (res.ok) {
+        // Map database columns to match frontend form state
+        const mappedData = json.map(item => ({
+          ...item,
+          id: item.fund_id,
+          type: item.fund_type,
+          date: item.transaction_date,
+          // If description is null, attempt to use notes if it exists in data
+          description: item.description || item.notes || ""
+        }));
+        setFunds(mappedData);
+      }
     } catch (e) { console.error(e); }
     setLoading(false);
   };
@@ -67,7 +79,7 @@ export default function FundsPage() {
     e.preventDefault();
     setSaving(true);
     try {
-      const url = editing ? `/api/funds/${editing.id}` : "/api/funds";
+      const url = editing ? `/api/funds/${editing.fund_id}` : "/api/funds";
       const method = editing ? "PATCH" : "POST";
       const res = await fetch(url, {
         method,
@@ -143,6 +155,55 @@ export default function FundsPage() {
         <div className="fn-summary-card">
           <span className="fn-summary-val" style={{ color: "#6366f1" }}>₱{(totalIncome - totalExpense + totalSavings).toLocaleString()}</span>
           <span className="fn-summary-label">Net Balance</span>
+        </div>
+      </div>
+
+      {/* Charts Row */}
+      <div style={{ display: "flex", gap: 20, marginBottom: 24, flexWrap: "wrap" }}>
+        <div style={{ flex: 1, minWidth: 280, background: "#fff", borderRadius: 14, padding: 20, boxShadow: "0 1px 6px rgba(0,0,0,0.06)" }}>
+          <h3 style={{ fontSize: "0.9rem", fontWeight: 700, color: "#334155", marginBottom: 12 }}>Fund Distribution</h3>
+          <ResponsiveContainer width="100%" height={220}>
+            <PieChart>
+              <Pie
+                data={[
+                  { name: "Income", value: totalIncome },
+                  { name: "Expense", value: totalExpense },
+                  { name: "Savings", value: totalSavings },
+                ].filter(d => d.value > 0)}
+                cx="50%" cy="50%" innerRadius={50} outerRadius={80}
+                paddingAngle={4} dataKey="value"
+                label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+              >
+                <Cell fill="#16a34a" />
+                <Cell fill="#ef4444" />
+                <Cell fill="#2563eb" />
+              </Pie>
+              <Tooltip formatter={(v) => `₱${Number(v).toLocaleString()}`} />
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
+        <div style={{ flex: 1, minWidth: 280, background: "#fff", borderRadius: 14, padding: 20, boxShadow: "0 1px 6px rgba(0,0,0,0.06)" }}>
+          <h3 style={{ fontSize: "0.9rem", fontWeight: 700, color: "#334155", marginBottom: 12 }}>By School Year</h3>
+          <ResponsiveContainer width="100%" height={220}>
+            <BarChart data={schoolYears.map(sy => {
+              const syFunds = funds.filter(f => f.school_year_id === sy.school_year_id);
+              return {
+                name: sy.year_label,
+                Income: syFunds.filter(f => f.type === "income").reduce((s, f) => s + Number(f.amount || 0), 0),
+                Expense: syFunds.filter(f => f.type === "expense").reduce((s, f) => s + Number(f.amount || 0), 0),
+                Savings: syFunds.filter(f => f.type === "savings").reduce((s, f) => s + Number(f.amount || 0), 0),
+              };
+            }).filter(d => d.Income > 0 || d.Expense > 0 || d.Savings > 0)}>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+              <XAxis dataKey="name" tick={{ fontSize: 11 }} />
+              <YAxis tick={{ fontSize: 11 }} />
+              <Tooltip formatter={(v) => `₱${Number(v).toLocaleString()}`} />
+              <Legend />
+              <Bar dataKey="Income" fill="#16a34a" radius={[4,4,0,0]} />
+              <Bar dataKey="Expense" fill="#ef4444" radius={[4,4,0,0]} />
+              <Bar dataKey="Savings" fill="#2563eb" radius={[4,4,0,0]} />
+            </BarChart>
+          </ResponsiveContainer>
         </div>
       </div>
 

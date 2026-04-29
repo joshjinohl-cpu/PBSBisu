@@ -5,7 +5,7 @@ export async function GET() {
   try {
     const { data, error } = await supabase
       .from("fishpond_income")
-      .select("*, school_years(year_label)")
+      .select("income_id, harvest_date, fish_type, quantity_kg, price_per_kg, total_amount, notes, school_year_id, school_years(year_label)")
       .order("harvest_date", { ascending: false });
 
     if (error) throw error;
@@ -22,18 +22,24 @@ export async function POST(request) {
 
     if (!harvest_date) return NextResponse.json({ error: "harvest_date is required" }, { status: 400 });
 
+    const weight = parseFloat(total_weight) || 0;
+    const total_amt = parseFloat(amount) || 0;
+    const price_per_kg = weight > 0 ? total_amt / weight : 0;
+
+    // Schema alignment: species -> fish_type, total_weight -> quantity_kg
+    // metadata preserved in notes
+    const metadata = `Qty: ${quantity || 0} ${unit || 'pcs'}`;
+    const finalNotes = notes ? `${notes}\n\n[Metadata] ${metadata}` : metadata;
+
     const { data, error } = await supabase
       .from("fishpond_income")
       .insert([{
         harvest_date,
-        species: species || null,
-        total_weight: total_weight ? parseFloat(total_weight) : null,
-        quantity: quantity ? parseInt(quantity) : null,
-        amount: amount ? parseFloat(amount) : null,
-        unit: unit || "kg",
-        notes: notes || null,
-        school_year_id: school_year_id ? parseInt(school_year_id) : null,
-        is_active: 1
+        fish_type: species || null,
+        quantity_kg: weight,
+        price_per_kg: price_per_kg,
+        notes: finalNotes,
+        school_year_id: school_year_id ? parseInt(school_year_id) : null
       }])
       .select()
       .single();
@@ -41,6 +47,7 @@ export async function POST(request) {
     if (error) throw error;
     return NextResponse.json(data, { status: 201 });
   } catch (err) {
+    console.error("POST /api/fishpond-income error:", err);
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }

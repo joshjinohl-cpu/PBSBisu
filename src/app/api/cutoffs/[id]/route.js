@@ -15,6 +15,7 @@ export async function PATCH(request, { params }) {
     if (body.status !== undefined) updatePayload.status = body.status;
     if (body.total_sales !== undefined) updatePayload.total_sales = parseFloat(body.total_sales);
     if (body.total_orders !== undefined) updatePayload.total_orders = parseInt(body.total_orders);
+    if (body.cutoff_time !== undefined) updatePayload.cutoff_time = body.cutoff_time;
 
     const { data, error } = await supabase
       .from("cutoffs")

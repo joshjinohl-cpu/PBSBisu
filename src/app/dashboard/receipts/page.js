@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, Edit, Trash2, Receipt, TrendingUp, Hash, CheckCircle, AlertCircle, Search } from "lucide-react";
+import { Plus, Edit, Trash2, Receipt, TrendingUp, Hash, CheckCircle, AlertCircle, Search, Printer } from "lucide-react";
 import "./receipts.styles.css";
 
 export default function ReceiptsPage() {
@@ -89,6 +89,51 @@ export default function ReceiptsPage() {
     } catch (e) {}
   };
 
+  const printReceipt = (item) => {
+    const win = window.open("", "_blank", "width=400,height=600");
+    win.document.write(`
+      <html>
+      <head>
+        <title>Receipt - ${item.receipt_number}</title>
+        <style>
+          * { margin: 0; padding: 0; box-sizing: border-box; }
+          body { font-family: 'Segoe UI', Arial, sans-serif; padding: 24px; max-width: 380px; margin: 0 auto; }
+          .header { text-align: center; border-bottom: 2px dashed #ccc; padding-bottom: 16px; margin-bottom: 16px; }
+          .header h1 { font-size: 1.2rem; font-weight: 800; }
+          .header p { font-size: 0.8rem; color: #666; margin-top: 4px; }
+          .or-no { font-size: 1.1rem; font-weight: 800; color: #333; text-align: center; margin: 12px 0; }
+          .row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 0.88rem; }
+          .row .label { color: #666; }
+          .row .value { font-weight: 700; }
+          .total-row { border-top: 2px dashed #ccc; margin-top: 12px; padding-top: 12px; }
+          .total-row .value { font-size: 1.2rem; color: #16a34a; }
+          .items { margin: 12px 0; padding: 12px; background: #f8f8f8; border-radius: 8px; font-size: 0.82rem; }
+          .items-label { font-weight: 700; margin-bottom: 6px; }
+          .footer { text-align: center; margin-top: 24px; padding-top: 16px; border-top: 2px dashed #ccc; font-size: 0.75rem; color: #999; }
+          @media print { body { padding: 12px; } }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <h1>PBS BISU</h1>
+          <p>Production Business Services</p>
+        </div>
+        <div class="or-no">OR No. ${item.receipt_number}</div>
+        <div class="row"><span class="label">Date:</span><span class="value">${new Date(item.issued_date).toLocaleDateString()}</span></div>
+        <div class="row"><span class="label">Customer:</span><span class="value">${item.customer_name || 'Walk-in'}</span></div>
+        ${item.order_id ? `<div class="row"><span class="label">Order ID:</span><span class="value">#${item.order_id}</span></div>` : ''}
+        <div class="row"><span class="label">Payment:</span><span class="value">${item.payment_method || 'Cash'}</span></div>
+        ${item.items_summary ? `<div class="items"><div class="items-label">Items:</div>${item.items_summary}</div>` : ''}
+        <div class="row total-row"><span class="label">TOTAL AMOUNT:</span><span class="value">₱${Number(item.amount).toLocaleString()}</span></div>
+        ${item.notes ? `<div style="margin-top:12px;font-size:0.8rem;color:#666"><b>Notes:</b> ${item.notes}</div>` : ''}
+        <div class="footer">Thank you for your purchase!<br>This serves as your official receipt.</div>
+      </body>
+      </html>
+    `);
+    win.document.close();
+    setTimeout(() => { win.print(); }, 300);
+  };
+
   const totalAmount = data.reduce((s, d) => s + Number(d.amount || 0), 0);
   const payBadgeClass = (pm) => {
     const p = (pm || "").toLowerCase();
@@ -144,7 +189,7 @@ export default function ReceiptsPage() {
       </div>
 
       <div className="rc-controls">
-        <input className="rc-search" type="text" placeholder="Search receipt #, customer..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
+        <input className="rc-search" type="text" placeholder="Search OR No., customer..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
         <select className="rc-filter" value={filterPM} onChange={e => setFilterPM(e.target.value)}>
           <option value="all">All Methods</option>
           <option value="Cash">Cash</option>
@@ -157,7 +202,7 @@ export default function ReceiptsPage() {
         <table className="rc-table">
           <thead>
             <tr>
-              <th>Receipt #</th>
+              <th>OR No.</th>
               <th>Customer</th>
               <th>Order ID</th>
               <th>Amount</th>
@@ -181,6 +226,7 @@ export default function ReceiptsPage() {
                 <td>{new Date(item.issued_date).toLocaleDateString()}</td>
                 <td>
                   <div className="rc-actions">
+                    <button onClick={() => printReceipt(item)} title="Print Receipt"><Printer size={14} /></button>
                     <button onClick={() => openEdit(item)} title="Edit"><Edit size={14} /></button>
                     <button className="delete" onClick={() => handleDelete(item.id)} title="Delete"><Trash2 size={14} /></button>
                   </div>
@@ -198,7 +244,7 @@ export default function ReceiptsPage() {
             <p style={{ fontSize: "0.82rem", color: "#64748b", marginBottom: 16 }}>Record a payment receipt for an order</p>
             <form onSubmit={handleSubmit} className="rc-form-grid">
               <div className="rc-field">
-                <label>Receipt Number *</label>
+                <label>OR No. (Official Receipt) *</label>
                 <input type="text" required value={form.receipt_number} onChange={e => setForm({ ...form, receipt_number: e.target.value })} />
               </div>
               <div className="rc-field">

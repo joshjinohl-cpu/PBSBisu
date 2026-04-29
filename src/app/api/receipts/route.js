@@ -11,6 +11,7 @@ export async function GET() {
     if (error) throw error;
     return NextResponse.json(data || []);
   } catch (err) {
+    console.error("GET /api/receipts error:", err);
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }
@@ -41,6 +42,7 @@ export async function POST(request) {
     if (error) throw error;
     return NextResponse.json(data, { status: 201 });
   } catch (err) {
+    console.error("POST /api/receipts error:", err);
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }
