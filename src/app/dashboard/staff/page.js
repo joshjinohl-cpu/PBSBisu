@@ -137,7 +137,8 @@ export default function StaffPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: addForm.fullname,
+          fname: addForm.fullname.split(' ')[0],
+          lname: addForm.fullname.split(' ').slice(1).join(' ') || 'Staff',
           email: addForm.email,
           password: addForm.password,
           userType: addForm.role,
@@ -155,7 +156,7 @@ export default function StaffPage() {
       if (addForm.phone && result.user?.id) {
         await supabase
           .from("users")
-          .update({ phone: addForm.phone, status: addForm.status })
+          .update({ contact_number: addForm.phone, status: addForm.status })
           .eq("user_id", result.user.id);
       } else if (addForm.status !== "active" && result.user?.id) {
         await supabase

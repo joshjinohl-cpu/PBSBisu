@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Navbar from "@/components/navbar";
 import Footer from "@/components/footer";
-import Sidebar from "@/components/sidebar";
+import CartSidebar from "@/components/cart-sidebar";
 import "../globals.css";
 
 export default function SignIn() {
@@ -54,15 +54,26 @@ export default function SignIn() {
       localStorage.setItem("user", JSON.stringify({
         user_id: data.user?.id,
         id:      data.user?.id,
+        fullname: data.user?.fullname,
         name:    data.user?.fullname,
         email:   data.user?.email,
         role:    data.role,
+        user_role_id: data.user?.user_role_id,
+        student_id: data.user?.student_id || null,
+        department: data.user?.department || null,
+        employee_id: data.user?.employee_id || null,
+        contact_number: data.user?.contact_number || null,
+        address: data.user?.address || null,
       }));
 
       router.refresh();
 
-      // Redirect all users to dashboard Home tab
-      router.push("/dashboard?tab=Home");
+      // Redirect admin/staff to Overview, others to Home
+      if (data.role === "admin" || data.role === "staff") {
+        router.push("/dashboard?tab=Overview");
+      } else {
+        router.push("/dashboard?tab=Home");
+      }
 
     } catch (err) {
       setError("Connection Error. Please try again.");
@@ -134,7 +145,7 @@ export default function SignIn() {
       </div>
 
       <Footer />
-      <Sidebar
+      <CartSidebar
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
         cart={cart}

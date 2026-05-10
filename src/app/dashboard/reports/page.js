@@ -136,7 +136,7 @@ export default function ReportsPage() {
         `);
         if (since) query = query.gte("created_at", since);
       } else if (reportType === "funds") {
-        query = supabase.from("funds").select("fund_name,type,amount,date,school_year_id,description,notes");
+        query = supabase.from("funds").select("fund_name,fund_type,amount,transaction_date,school_year_id,description,notes");
         if (since) query = query.gte("created_at", since);
       } else if (reportType === "credits") {
         query = supabase.from("credits").select("credit_date,product_name,quantity,unit,unit_price,total_amount,amount_paid,is_paid,user_id");
@@ -145,6 +145,9 @@ export default function ReportsPage() {
         query = supabase.from("orders").select("order_id,user_id,total_amount,status,created_at");
         if (since) query = query.gte("created_at", since);
       }
+
+      const { data, error } = await query;
+      if (error) throw error;
 
       let finalData = data;
       if (reportType === "customers") {
@@ -156,7 +159,7 @@ export default function ReportsPage() {
           role: u.user_roles?.role_name || ""
         }));
       } else if (reportType === "orders" || reportType === "sales") {
-        finalData = data.map(o => ({ ...o, status: typeof o.status === "number" ? o.status : o.status })); // Just sanitize generic properties if needed
+        finalData = data.map(o => ({ ...o, status: o.status }));
       }
       
       downloadCSV(finalData, filename);

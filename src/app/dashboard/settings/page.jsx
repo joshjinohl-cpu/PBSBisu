@@ -181,7 +181,7 @@ export default function SystemSettings() {
       if (role === "student") {
         await supabase
           .from("student_profiles")
-          .upsert({ user_id: userId, student_id_number: profile.student_id_number.trim() })
+          .upsert({ user_id: userId, student_id_number: profile.student_id_number.trim() }, { onConflict: 'user_id' })
       } else if (role === "faculty") {
         let deptId = null;
         if (profile.department) {
@@ -199,7 +199,7 @@ export default function SystemSettings() {
             user_id: userId,
             department_id: deptId,
             employee_id: profile.employee_id.trim()
-          });
+          }, { onConflict: 'user_id' });
       }
 
       // Update localStorage so checkout can read it immediately

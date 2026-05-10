@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Search, Plus, Minus, Send, X, Info, Clock, ShoppingCart, Calendar } from "lucide-react";
 import "./catalog.styles.css";
 import Navbar from "@/components/navbar";
-import Sidebar from "@/components/sidebar";
+import CartSidebar from "@/components/cart-sidebar";
 
 export default function Catalog() {
   const router = useRouter();
@@ -26,6 +26,22 @@ export default function Catalog() {
   const [selectedService, setSelectedService] = useState(null);
   const [inquiryMsg, setInquiryMsg] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  // Redirect admin/staff users to the dashboard catalog view
+  useEffect(() => {
+    const userStr = localStorage.getItem("user");
+    const token = localStorage.getItem("token");
+    if (token && userStr) {
+      try {
+        const user = JSON.parse(userStr);
+        const role = (user.role || "").toLowerCase();
+        if (role === "admin" || role === "staff") {
+          router.replace("/dashboard?tab=Catalog");
+          return;
+        }
+      } catch (e) {}
+    }
+  }, [router]);
 
   useEffect(() => {
     async function fetchData() {
@@ -64,6 +80,21 @@ export default function Catalog() {
       setLoading(false);
     }
     fetchData();
+  }, []);
+
+  // Sync cart to localStorage so checkout page can read it
+  useEffect(() => {
+    if (cart.length > 0) {
+      localStorage.setItem("pendingOrder", JSON.stringify(cart));
+    }
+  }, [cart]);
+
+  // Load saved cart on mount
+  useEffect(() => {
+    const savedCart = localStorage.getItem("pendingOrder");
+    if (savedCart) {
+      try { setCart(JSON.parse(savedCart)); } catch (e) {}
+    }
   }, []);
 
   // --- Get announcement for a fish product ---
@@ -331,7 +362,7 @@ export default function Catalog() {
   if (loading) return <div className="spinner-overlay"><div className="spinner" /></div>;
 
   return (
-    <div className="Product & Services-wrapper">
+    <div className="catalog-page-wrapper">
       <Navbar cartCount={cart.reduce((t, i) => t + i.qty, 0)} onCartClick={() => setIsCartOpen(true)} />
 
       <main className="catalog-container">
@@ -517,7 +548,7 @@ export default function Catalog() {
         </div>
       )}
 
-      <Sidebar isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} cart={cart} onUpdateCart={setCart} />
+      <CartSidebar isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} cart={cart} onUpdateCart={setCart} />
     </div>
   );
 }

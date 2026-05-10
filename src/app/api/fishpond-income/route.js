@@ -5,11 +5,17 @@ export async function GET() {
   try {
     const { data, error } = await supabase
       .from("fishpond_income")
-      .select("income_id, harvest_date, fish_type, quantity_kg, price_per_kg, total_amount, notes, school_year_id, school_years(year_label)")
+      .select("income_id, harvest_date, fish_type, quantity_kg, price_per_kg, notes, school_year_id, school_years(year_label)")
       .order("harvest_date", { ascending: false });
 
     if (error) throw error;
-    return NextResponse.json(data || []);
+
+    const processedData = (data || []).map(item => ({
+      ...item,
+      total_amount: (item.quantity_kg || 0) * (item.price_per_kg || 0)
+    }));
+
+    return NextResponse.json(processedData);
   } catch (err) {
     return NextResponse.json({ error: err.message }, { status: 500 });
   }

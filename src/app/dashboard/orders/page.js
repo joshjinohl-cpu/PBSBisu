@@ -23,8 +23,8 @@ const REV_STATUS_MAP = {
   "confirmed": 13, "delivered": 14, "paid": 15
 };
 
-const PM_MAP = { 1: "COD", 2: "Cash", 3: "GCASH" };
-const REV_PM_MAP = { "cod": 1, "cash": 2, "gcash": 3 };
+const PM_MAP = { 1: "COD", 2: "Cash", 3: "GCASH", 4: "Maya", 5: "Credit" };
+const REV_PM_MAP = { "cod": 1, "cash": 2, "gcash": 3, "maya": 4, "credit": 5 };
 
 // Order progress steps shown in the view modal
 const STATUS_STEPS = [
@@ -109,7 +109,7 @@ export default function OrdersPage() {
     try {
       const loggedUserId = localStorage.getItem("user_id");
       const role = (localStorage.getItem("userRole") || "").toLowerCase();
-      const adminMode = role === "admin" || role === "staff" || role === "faculty";
+      const adminMode = role === "admin" || role === "staff";
       setIsAdmin(adminMode);
 
       // Base query — exclude soft deleted orders
@@ -133,8 +133,31 @@ export default function OrdersPage() {
       const { data: ordersData, error: ordersError } = await query;
       if (ordersError) throw ordersError;
 
-      // Fetch customer names for all orders
-      const customerIds = [...new Set((ordersData || []).map(o => o.user_id).filter(Boolean))];
+      // ────────────────────────────────────────────────────────────────────────
+      // NEW: Fetch Service Inquiries to merge into the table
+      // ────────────────────────────────────────────────────────────────────────
+      let inqQuery = supabase
+        .from('service_inquiries')
+        .select('*, auxiliary_services(name, price)')
+        .order('created_at', { ascending: false });
+
+      if (!adminMode) {
+        if (loggedUserId) inqQuery = inqQuery.eq('user_id', loggedUserId);
+        else inqQuery = null;
+      }
+      
+      let inqData = [];
+      if (inqQuery) {
+        const { data } = await inqQuery;
+        inqData = data || [];
+      }
+
+      // Fetch customer names
+      const customerIds = [...new Set([
+        ...(ordersData || []).map(o => o.user_id),
+        ...inqData.map(i => i.user_id)
+      ].filter(Boolean))];
+
       let usersMap = {};
       if (customerIds.length > 0) {
         const { data: usersData } = await supabase
@@ -142,7 +165,7 @@ export default function OrdersPage() {
         if (usersData) usersMap = Object.fromEntries(usersData.map(u => [u.user_id, [u.fname, u.mname, u.lname, u.ext].filter(Boolean).join(" ")]));
       }
 
-      // Fetch product names for each order
+      // Fetch product names for orders
       const orderIds = (ordersData || []).map(o => o.order_id);
       let orderNamesMap = {};
       if (orderIds.length > 0) {
@@ -168,14 +191,34 @@ export default function OrdersPage() {
         }
       }
 
-      setOrders((ordersData || []).map(o => ({
+      const formattedOrders = (ordersData || []).map(o => ({
         ...o,
         customer:   usersMap[o.user_id] || "Guest Customer",
         order_name: orderNamesMap[o.order_id] ? orderNamesMap[o.order_id].join(', ') : '',
-        status: STATUS_MAP[o.status_type_id] || "pending",
+        status:     STATUS_MAP[o.status_type_id] || "pending",
         payment_method: PM_MAP[o.payment_method_id] || "COD",
-        payment_status: STATUS_MAP[o.payment_status_type_id] || "pending"
-      })));
+        payment_status: STATUS_MAP[o.payment_status_type_id] || "pending",
+        is_inquiry: false
+      }));
+
+      const formattedInquiries = inqData.map(i => ({
+        ...i,
+        order_id:   i.id, // Use ID as order_id for internal keying
+        customer:   usersMap[i.user_id] || "Guest Customer",
+        order_name: i.auxiliary_services?.name || "Service Inquiry",
+        status:     STATUS_MAP[i.status_type_id] || "pending",
+        total_amount: (i.auxiliary_services?.price || 0) * (i.quantity || 1),
+        payment_method: "Inquiry",
+        payment_status: "pending",
+        order_date: i.created_at,
+        is_inquiry: true
+      }));
+
+      const combined = [...formattedOrders, ...formattedInquiries].sort((a, b) => 
+        new Date(b.order_date || b.created_at) - new Date(a.order_date || a.created_at)
+      );
+
+      setOrders(combined);
 
     } catch (err) {
       console.error("Fetch error:", err.message);
@@ -191,17 +234,32 @@ export default function OrdersPage() {
     setIsViewOpen(true);
     setItemsLoading(true);
     try {
-      const { data } = await supabase
-        .from("orders_details")
-        .select(`
-          order_details_id,
-          quantity,
-          unit_price,
-          sub_total,
-          products (product_name, image_url, price)
-        `)
-        .eq("order_id", order.order_id);
-      setOrderItems(data || []);
+      if (order.is_inquiry) {
+        // Transform the inquiry into a list of 1 item for the modal
+        setOrderItems([{
+          order_details_id: order.id,
+          quantity: order.quantity || 1,
+          unit_price: order.auxiliary_services?.price || 0,
+          sub_total: (order.auxiliary_services?.price || 0) * (order.quantity || 1),
+          products: {
+            product_name: order.auxiliary_services?.name || "Service",
+            image_url: order.image_url || "/image/placeholder.png",
+            price: order.auxiliary_services?.price || 0
+          }
+        }]);
+      } else {
+        const { data } = await supabase
+          .from("orders_details")
+          .select(`
+            order_details_id,
+            quantity,
+            unit_price,
+            sub_total,
+            products (product_name, image_url, price)
+          `)
+          .eq("order_id", order.order_id);
+        setOrderItems(data || []);
+      }
     } catch { 
       setOrderItems([]); 
     } finally { 
@@ -219,8 +277,15 @@ export default function OrdersPage() {
   const updateStatus = async (orderId, newStatus) => {
     setStatusLoading(true);
     try {
+      const order = orders.find(o => o.order_id === orderId);
+      const table = order?.is_inquiry ? 'service_inquiries' : 'orders';
+      const idKey = order?.is_inquiry ? 'id' : 'order_id';
+      
       const { error } = await supabase
-        .from('orders').update({ status_type_id: REV_STATUS_MAP[(newStatus||"").toLowerCase()] || 1 }).eq('order_id', orderId);
+        .from(table)
+        .update({ status_type_id: REV_STATUS_MAP[(newStatus||"").toLowerCase()] || 1 })
+        .eq(idKey, orderId);
+
       if (error) throw error;
       setOrders(prev => prev.map(o => o.order_id === orderId ? { ...o, status: newStatus } : o));
       if (selectedOrder?.order_id === orderId) 
@@ -242,28 +307,28 @@ export default function OrdersPage() {
     if (!cancelOrder) return;
     setCancelLoading(true);
     try {
+      const table = cancelOrder.is_inquiry ? 'service_inquiries' : 'orders';
+      const idKey = cancelOrder.is_inquiry ? 'id' : 'order_id';
+
       if (isAdmin) {
-        // Admin: soft delete — moves order to Trash & Archive instead of permanent delete
+        // Admin: soft delete
         const { error } = await supabase
-          .from('orders')
+          .from(table)
           .update({ 
             is_deleted: true, 
             deleted_at: new Date().toISOString() 
           })
-          .eq('order_id', cancelOrder.order_id);
+          .eq(idKey, cancelOrder.order_id);
 
         if (error) throw error;
-
-        // Remove from current orders list view
         setOrders(prev => prev.filter(o => o.order_id !== cancelOrder.order_id));
         if (selectedOrder?.order_id === cancelOrder.order_id) closeView();
-
       } else {
-        // Customer: mark order as cancelled (not deleted)
+        // Customer: mark as cancelled
         const { error } = await supabase
-          .from('orders')
+          .from(table)
           .update({ status_type_id: REV_STATUS_MAP['cancelled'] || 9 })
-          .eq('order_id', cancelOrder.order_id);
+          .eq(idKey, cancelOrder.order_id);
 
         if (error) throw error;
 
@@ -273,7 +338,6 @@ export default function OrdersPage() {
         if (selectedOrder?.order_id === cancelOrder.order_id)
           setSelectedOrder(prev => ({ ...prev, status: 'cancelled' }));
       }
-
       setCancelOrder(null);
     } catch (err) { 
       console.error("Delete/Cancel error:", err.message); 
@@ -327,10 +391,12 @@ export default function OrdersPage() {
 
   // Filter orders by search term and status
   const filtered = orders.filter(o => {
+    const inquiryID = o.is_inquiry ? `INQ-${o.order_id.toString().padStart(4, '0')}` : "";
     const matchSearch =
       o.customer.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      encodeOrderId(o.order_id).toLowerCase().includes(searchTerm.toLowerCase()) ||
-      o.order_id.toString().includes(searchTerm);
+      (o.is_inquiry ? inquiryID.toLowerCase().includes(searchTerm.toLowerCase()) : encodeOrderId(o.order_id).toLowerCase().includes(searchTerm.toLowerCase())) ||
+      o.order_id.toString().includes(searchTerm) ||
+      o.order_name.toLowerCase().includes(searchTerm.toLowerCase());
     const matchStatus =
       statusFilter === "all" ||
       (o.status || "").toLowerCase() === statusFilter.toLowerCase();
@@ -475,7 +541,8 @@ export default function OrdersPage() {
                 {filtered.map(order => (
                   <tr key={order.order_id} className="om-row">
                     <td data-label="Order ID" className="om-id-cell">
-                      {encodeOrderId(order.order_id)}
+                      {order.is_inquiry ? `INQ-${order.order_id.toString().padStart(4, '0')}` : encodeOrderId(order.order_id)}
+                      {order.is_inquiry && <span className="om-inquiry-badge">Inquiry</span>}
                     </td>
                     <td data-label="Customer">
                       <div className="om-customer-name">{order.customer}</div>
@@ -493,9 +560,13 @@ export default function OrdersPage() {
                         : <span className="om-dash">—</span>}
                     </td>
                     <td data-label="Payment">
-                      <span className={`om-method ${order.payment_method === 'GCASH' ? 'gcash' : 'cod'}`}>
-                        {order.payment_method || 'COD'}
-                      </span>
+                      {order.is_inquiry ? (
+                        <span className="om-method inquiry">SERVICE</span>
+                      ) : (
+                        <span className={`om-method ${order.payment_method === 'GCASH' ? 'gcash' : 'cod'}`}>
+                          {order.payment_method || 'COD'}
+                        </span>
+                      )}
                     </td>
                     <td data-label="Reference No.">
                       {order.reference_number
@@ -575,7 +646,9 @@ export default function OrdersPage() {
           <div className="om-modal" onClick={e => e.stopPropagation()}>
             <div className="om-modal-header">
               <div>
-                <div className="om-modal-order-id">{encodeOrderId(selectedOrder.order_id)}</div>
+                <div className="om-modal-order-id">
+                  {selectedOrder.is_inquiry ? `INQ-${selectedOrder.order_id.toString().padStart(4, '0')}` : encodeOrderId(selectedOrder.order_id)}
+                </div>
                 <div className="om-modal-date">
                   {(selectedOrder.order_date || selectedOrder.created_at)
                     ? new Date(selectedOrder.order_date || selectedOrder.created_at).toLocaleDateString("en-PH", { 

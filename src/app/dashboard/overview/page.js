@@ -31,7 +31,11 @@ function Overview() {
       )
       .subscribe();
 
-    return () => supabase.removeChannel(channel);
+    return () => {
+      if (channel) {
+        supabase.removeChannel(channel);
+      }
+    };
   }, []);
 
   const handleNewOrder = (order) => {

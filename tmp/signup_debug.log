@@ -1,0 +1,9 @@
+[2026-05-09T17:22:43.513Z] Signup request body: {"fname":"Test","lname":"External","email":"test_curldiag_1778347362505@example.com","password":"password123","userType":"external"}
+[2026-05-09T17:22:43.848Z] Role found: {"user_role_id":3,"role_name":"external"}
+[2026-05-09T17:22:44.196Z] User inserted: 32
+[2026-05-09T17:23:39.524Z] Signup request body: {"fname":"Test","lname":"External","email":"test_curldiag_1778347418953@example.com","password":"password123","userType":"external"}
+[2026-05-09T17:23:40.045Z] Role found: {"user_role_id":3,"role_name":"external"}
+[2026-05-09T17:23:40.393Z] User inserted: 33
+[2026-05-09T17:23:40.394Z] Generating JWT for user: 33
+[2026-05-09T17:23:40.398Z] JWT generated successfully
+[2026-05-09T17:23:40.398Z] Returning success response

@@ -223,6 +223,14 @@ export default function CheckoutPage() {
       return;
     }
     setRefError("");
+
+    // 2b. Confirm credit
+    if (paymentMethod === "CREDIT") {
+      const confirmed = window.confirm(
+        `You are placing this order on CREDIT (Utang).\n\nTotal: ₱${total.toLocaleString()}\n\nA credit record will be created and must be paid later. Continue?`
+      );
+      if (!confirmed) return;
+    }
     setLoading(true);
 
     try {
@@ -240,7 +248,7 @@ export default function CheckoutPage() {
         .from("orders")
         .insert([{
           total_amount: calculateTotal(),
-          payment_method_id: paymentMethod === "GCASH" ? 3 : (paymentMethod === "Cash" ? 2 : 1),
+          payment_method_id: paymentMethod === "GCASH" ? 3 : paymentMethod === "MAYA" ? 4 : paymentMethod === "COD" ? 2 : paymentMethod === "CREDIT" ? 5 : 1,
           reference_number: paymentMethod === "GCASH" ? referenceNumber : null,
           user_id: userId ? (typeof userId === 'string' && !isNaN(userId) ? Number(userId) : userId) : null,
           delivery_address: deliveryAddress,
@@ -298,7 +306,7 @@ export default function CheckoutPage() {
             .not("max_reservation_limit", "is", null)
             .order("created_at", { ascending: false })
             .limit(1)
-            .single();
+            .maybeSingle();
 
           if (activeAnn && activeAnn.max_reservation_limit) {
             const newMaxLimit = Math.max(0, Number(activeAnn.max_reservation_limit) - item.qty);
@@ -307,6 +315,29 @@ export default function CheckoutPage() {
               .update({ max_reservation_limit: newMaxLimit })
               .eq("announcement_id", activeAnn.announcement_id);
           }
+        }
+      }
+
+      // ── Create credit record if payment method is Credit (Utang) ──
+      if (paymentMethod === "CREDIT") {
+        try {
+          const creditPayload = {
+            user_id: userId,
+            order_id: order.order_id,
+            total_amount: calculateTotal(),
+            product_name: cart.map(i => `${i.product_name} x${i.qty}`).join(", "),
+            quantity: cart.reduce((sum, i) => sum + i.qty, 0),
+            unit: "pcs",
+            unit_price: cart.length === 1 ? cart[0].price : null,
+            notes: `Credit order placed via checkout. Delivery: ${deliveryAddress}`,
+          };
+          await fetch("/api/credits", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(creditPayload),
+          });
+        } catch (creditErr) {
+          console.error("Credit record creation failed:", creditErr);
         }
       }
 
@@ -549,6 +580,23 @@ export default function CheckoutPage() {
             </div>
           </button>
 
+          {/* Credit (Utang) */}
+          <button
+            className={`ck-pay-option ${paymentMethod === "CREDIT" ? "active" : ""}`}
+            onClick={() => setPaymentMethod("CREDIT")}
+          >
+            <div className="ck-pay-option-icon ck-pay-credit">
+              <CreditCard size={20} />
+            </div>
+            <div className="ck-pay-option-text">
+              <span className="ck-pay-option-name">Credit (Utang)</span>
+              <span className="ck-pay-option-desc">Pay later — record kept on file</span>
+            </div>
+            <div className={`ck-pay-radio ${paymentMethod === "CREDIT" ? "checked" : ""}`}>
+              {paymentMethod === "CREDIT" && <div className="ck-pay-radio-dot" />}
+            </div>
+          </button>
+
           {/* View all options */}
           <div className="ck-pay-view-all">
             <Building size={14} />
@@ -592,6 +640,17 @@ export default function CheckoutPage() {
                   ? <p className="ck-ref-msg error">{refError}</p>
                   : <p className="ck-ref-msg">Find this in GCash → Transaction History</p>
                 }
+              </div>
+            </div>
+          )}
+
+          {/* Credit (Utang) Info */}
+          {paymentMethod === "CREDIT" && (
+            <div className="ck-credit-info">
+              <div className="ck-credit-info-icon">📋</div>
+              <div>
+                <p><strong>Credit (Utang)</strong> — Your order will be recorded as unpaid.</p>
+                <p style={{marginTop: 6, fontSize: 13, opacity: 0.85}}>A credit entry of <strong>₱{total.toLocaleString()}</strong> will be created. You can settle this at the PBS office or during your next visit.</p>
               </div>
             </div>
           )}

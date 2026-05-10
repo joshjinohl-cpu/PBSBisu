@@ -8,7 +8,7 @@ import "./page.styles.css";
 // Components
 import Navbar from "@/components/navbar";
 import Footer from "@/components/footer";
-import Sidebar from "@/components/sidebar";
+import CartSidebar from "@/components/cart-sidebar";
 import AnnouncementsBanner from "@/components/announcements-banner";
 
 export default function Home() {
@@ -21,7 +21,20 @@ export default function Home() {
   useEffect(() => {
     // Redirect logged-in users to dashboard unified shell
     const token = localStorage.getItem("token");
-    if (token) {
+    const userStr = localStorage.getItem("user");
+    
+    if (token && userStr) {
+      try {
+        const user = JSON.parse(userStr);
+        const role = (user.role || "").toLowerCase();
+        if (role === "admin" || role === "staff") {
+          router.replace("/dashboard?tab=Overview");
+        } else {
+          router.replace("/dashboard?tab=Home");
+        }
+        return;
+      } catch (e) {}
+    } else if (token) {
       router.replace("/dashboard?tab=Home");
       return;
     }
@@ -96,27 +109,19 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Latest Updates from Supabase */}
-      <AnnouncementsBanner />
 
-      {/* Why Use Our Online Services? */}
-      <section className="features-section">
+      {/* Features Section */}
+      <section className="features-section" id="features">
         <div className="features-container">
-          <div className="features-header">
-            <h2 className="features-title">Why use our Online Services?</h2>
-            <p className="features-subtitle">
-              Streamlining operations for a better campus experience.
-            </p>
-          </div>
-
+          <h2 className="features-title">Why choose PBS?</h2>
           <div className="features-grid">
             <div className="feature-card">
               <div className="feature-icon-wrapper">
                 <Package className="feature-icon-svg" />
               </div>
-              <h3 className="feature-card-title">Easy Ordering</h3>
+              <h3 className="feature-card-title">Diverse Catalog</h3>
               <p className="feature-card-desc">
-                Browse our complete catalog of fish products and auxiliary services from anywhere.
+                From fresh fish to office supplies and specialized services, we have everything you need.
               </p>
             </div>
 
@@ -157,7 +162,7 @@ export default function Home() {
       <Footer />
 
       {/* Sidebar - Added onUpdateCart prop for syncing */}
-      <Sidebar
+      <CartSidebar
         isOpen={isCartOpen}
         onClose={() => setIsCartOpen(false)}
         cart={cart}

@@ -26,7 +26,7 @@ export default function CreditsPage() {
   const [filterSY, setFilterSY] = useState("all");
   const [form, setForm] = useState({
     user_id: "", credit_date: "", product_name: "", quantity: "", unit: "kg",
-    unit_price: "", total_amount: "", notes: "", school_year_id: ""
+    unit_price: "", total_amount: "", notes: "", school_year_id: "", order_id: ""
   });
 
   useEffect(() => { fetchData(); fetchCustomers(); fetchSchoolYears(); fetchOrders(); }, []);
@@ -141,7 +141,7 @@ export default function CreditsPage() {
 
   const openAdd = () => {
     setEditing(null);
-    setForm({ user_id: "", credit_date: new Date().toISOString().split("T")[0], product_name: "", quantity: "", unit: "kg", unit_price: "", total_amount: "", notes: "", school_year_id: "" });
+    setForm({ user_id: "", credit_date: new Date().toISOString().split("T")[0], product_name: "", quantity: "", unit: "kg", unit_price: "", total_amount: "", notes: "", school_year_id: "", order_id: "" });
     setModalOpen(true);
   };
 
@@ -156,7 +156,8 @@ export default function CreditsPage() {
       unit_price: item.unit_price || "",
       total_amount: item.total_amount || "",
       notes: item.notes || "",
-      school_year_id: item.school_year_id || ""
+      school_year_id: item.school_year_id || "",
+      order_id: item.order_id || ""
     });
     setModalOpen(true);
   };
@@ -372,7 +373,7 @@ export default function CreditsPage() {
             <form onSubmit={handleSubmit} className="cr-form-grid">
               <div className="cr-field full">
                 <label>Customer *</label>
-                <select required value={form.user_id} onChange={e => setForm({ ...form, user_id: e.target.value })}>
+                <select required value={form.user_id} onChange={e => setForm({ ...form, user_id: e.target.value, order_id: "" })}>
                   <option value="">— Select Customer —</option>
                   {customers.map(c => <option key={c.user_id} value={c.user_id}>{c.name}</option>)}
                 </select>
@@ -380,13 +381,28 @@ export default function CreditsPage() {
               {!editing && (
                 <div className="cr-field full">
                   <label>Auto-fill from Order (Optional)</label>
-                  <select onChange={e => autoFillFromOrder(e.target.value)} defaultValue="">
-                    <option value="">— Select an Order to auto-fill —</option>
-                    {orders.map(o => (
-                      <option key={o.order_id} value={o.order_id}>
-                        Order #{o.order_id} — ₱{Number(o.total_amount || 0).toLocaleString()} ({new Date(o.created_at).toLocaleDateString()})
-                      </option>
-                    ))}
+                  <select 
+                    onChange={e => autoFillFromOrder(e.target.value)} 
+                    value={form.order_id || ""}
+                  >
+                    {!form.user_id ? (
+                      <option value="">— Select a customer first —</option>
+                    ) : (
+                      <>
+                        <option value="">— Select an Order to auto-fill —</option>
+                        {orders.filter(o => String(o.user_id) === String(form.user_id)).length === 0 ? (
+                          <option value="" disabled>No order found</option>
+                        ) : (
+                          orders
+                            .filter(o => String(o.user_id) === String(form.user_id))
+                            .map(o => (
+                              <option key={o.order_id} value={o.order_id}>
+                                Order #{o.order_id} — ₱{Number(o.total_amount || 0).toLocaleString()} ({new Date(o.created_at).toLocaleDateString()})
+                              </option>
+                            ))
+                        )}
+                      </>
+                    )}
                   </select>
                 </div>
               )}

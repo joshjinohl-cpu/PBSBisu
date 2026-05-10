@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   ShoppingCart,
   LogOut,
@@ -13,14 +13,14 @@ import {
   Home,
   BookOpen,
   Package,
-  LayoutDashboard,
   ChevronRight,
   Bell,
   CalendarCheck,
-  Trash2, // ✅ Added for Archive link
 } from "lucide-react";
 import "./navbar.styles.css";
 import SystemSettings from "@/app/dashboard/settings/page";
+import AnnouncementDropdown from "./announcement-dropdown";
+import { useModal } from "@/context/ModalContext";
 
 const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
   const [mounted, setMounted] = useState(false);
@@ -30,7 +30,9 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
   const [isStaff, setIsStaff] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [isAnnDropdownOpen, setIsAnnDropdownOpen] = useState(false);
   const pathname = usePathname();
+  const router = useRouter();
 
   const [cartToast, setCartToast] = useState(false);
   const [cartPulse, setCartPulse] = useState(false);
@@ -38,6 +40,7 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
   const prevCartCount = useRef(cartCount);
 
   // Initialize user session from localStorage on mount
+  // Admin/Staff are immediately redirected to the full dashboard
   useEffect(() => {
     const token = localStorage.getItem("token");
     const userString = localStorage.getItem("user");
@@ -45,17 +48,16 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
     if (token && userString) {
       try {
         const userData = JSON.parse(userString);
-        setIsLoggedIn(true);
-        setDisplayName(userData.name || "User");
-
-        // Check user role for admin or staff access
         const role = (userData.role || "").toLowerCase();
-        if (role === "admin" || userData.name === "pakman") {
-          setIsAdmin(true);
+
+        // Redirect admin/staff to the full dashboard immediately
+        if (role === "admin" || role === "staff") {
+          router.replace("/dashboard");
+          return;
         }
-        if (role === "staff") {
-          setIsStaff(true);
-        }
+
+        setIsLoggedIn(true);
+        setDisplayName(userData.fullname || userData.name || "User");
       } catch (e) {
         console.error("Error parsing user data", e);
         localStorage.removeItem("user");
@@ -66,7 +68,7 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
     }
 
     setMounted(true);
-  }, []);
+  }, [router]);
 
   // Listen for openSettingsModal event triggered from other components
   useEffect(() => {
@@ -142,18 +144,14 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
     onCartClick?.();
   };
 
-  // Handle bell click — mark announcements as seen and scroll to section
+  // Handle bell click — toggle announcement dropdown
   const handleBellClick = () => {
-    setUnreadAnnouncements(0);
-    localStorage.setItem("lastSeenAnnouncement", Date.now().toString());
-
-    if (pathname === "/") {
-      const annSection = document.querySelector(".ann-section");
-      if (annSection) {
-        annSection.scrollIntoView({ behavior: "smooth" });
-      }
-    } else {
-      window.location.href = "/#announcements";
+    setIsAnnDropdownOpen(!isAnnDropdownOpen);
+    
+    // Reset unread count when opening
+    if (!isAnnDropdownOpen) {
+      setUnreadAnnouncements(0);
+      localStorage.setItem("lastSeenAnnouncement", Date.now().toString());
     }
   };
 
@@ -200,26 +198,6 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
           }] : []),
         ]
       : []),
-
-    // Show Admin or Staff Dashboard link when not already on dashboard
-    ...(isAdminOrStaff && !pathname.includes("/dashboard")
-      ? [{ 
-          href: "/dashboard", 
-          label: isAdmin ? "Admin Dashboard" : "Staff Dashboard", 
-          icon: LayoutDashboard, 
-          isAdmin: true 
-        }]
-      : []),
-
-    // ✅ Show Archive/Trash link for admin or staff only when on dashboard
-    ...(isAdminOrStaff && pathname.includes("/dashboard")
-      ? [{
-          href: "/dashboard/archive",
-          label: "Trash & Archive",
-          icon: Trash2,
-          isAdmin: true
-        }]
-      : []),
   ];
 
   return (
@@ -239,16 +217,18 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
       {/* Top Navbar */}
       <nav className="navbar">
         <div className="navbar-container">
-          {/* Hamburger button — opens sidebar */}
-          <button
-            className={`hamburger ${sidebarOpen ? "open" : ""} ${mounted && isLoggedIn ? "force-show" : ""}`}
-            onClick={() => setSidebarOpen(true)}
-            aria-label="Open menu"
-          >
-            <span />
-            <span />
-            <span />
-          </button>
+          {/* Hamburger button — opens sidebar (Hidden for admin/staff to remove limited view) */}
+          {!isAdminOrStaff && (
+            <button
+              className={`hamburger ${sidebarOpen ? "open" : ""} ${mounted && isLoggedIn ? "force-show" : ""}`}
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open menu"
+            >
+              <span />
+              <span />
+              <span />
+            </button>
+          )}
 
           {/* Desktop Nav Links — visible for guest users only */}
           {!isLoggedIn && mounted && (
@@ -281,14 +261,20 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
           {/* Right Side Actions */}
           <div className="navbar-right-actions">
             {/* Announcement Bell with unread badge */}
-            <div 
-              className="navbar-bell-indicator" 
-              onClick={handleBellClick} 
-              title="View Announcements"
-            >
-              <Bell size={18} className={unreadAnnouncements > 0 ? "bell-pulse" : ""} />
-              {unreadAnnouncements > 0 && (
-                <span className="notification-badge">{unreadAnnouncements}</span>
+            <div className="ann-notif-wrapper">
+              <div 
+                className="navbar-bell-indicator" 
+                onClick={handleBellClick} 
+                title="View Announcements"
+              >
+                <Bell size={18} className={unreadAnnouncements > 0 ? "bell-pulse" : ""} />
+                {unreadAnnouncements > 0 && (
+                  <span className="notification-badge">{unreadAnnouncements}</span>
+                )}
+              </div>
+
+              {isAnnDropdownOpen && (
+                <AnnouncementDropdown onClose={() => setIsAnnDropdownOpen(false)} />
               )}
             </div>
 

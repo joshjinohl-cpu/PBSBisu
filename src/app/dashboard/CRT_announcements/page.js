@@ -11,9 +11,11 @@ import NiceModal from "@/components/ui/nice-modal";
 
 export default function PostAnnouncement() {
   const [products, setProducts] = useState([]);
+  const [services, setServices] = useState([]);
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [selectedProduct, setSelectedProduct] = useState("");
+  const [selectedService, setSelectedService] = useState("");
   const [harvestDate, setHarvestDate] = useState("");
   const [announcements, setAnnouncements] = useState([]);
   const [currentEditingId, setCurrentEditingId] = useState(null);
@@ -63,11 +65,16 @@ export default function PostAnnouncement() {
   // Fetch all active products for the product dropdown
   const fetchProducts = async () => {
     try {
-      const res = await fetch("/api/products");
-      const data = await res.json();
-      setProducts(data);
+      const [prodRes, servRes] = await Promise.all([
+        fetch("/api/products"),
+        fetch("/api/auxiliary-services")
+      ]);
+      const prods = await prodRes.json();
+      const servs = await servRes.json();
+      setProducts(prods);
+      setServices(servs);
     } catch (e) {
-      console.error("Failed to fetch products", e);
+      console.error("Failed to fetch products or services", e);
     }
   };
 
@@ -94,22 +101,23 @@ export default function PostAnnouncement() {
       return;
     }
 
-    if (isReservationEnabled && !selectedProduct) {
-      showToast("error", "Please link a Product to enable reservations.");
+    if (isReservationEnabled && !selectedProduct && !selectedService) {
+      showToast("error", "Please link a Product or Service to enable reservations.");
       return;
     }
     setLoading(true);
 
     // Build payload without estimated_stock — stock is managed by products table
     const payload = {
-      title: title.trim() || "Harvest Update",
+      title: title.trim() || (selectedService ? "Service Update" : "Harvest Update"),
       message: message.trim(),
       product_id: selectedProduct || null,
+      service_id: selectedService || null,
       available_date: harvestDate || null,
       max_reservation_limit: maxReservationLimit || null,
       preorder_deadline: preorderDeadline || null,
       is_reservation_enabled: isReservationEnabled,
-      announcement_type: selectedProduct ? "harvest_update" : "general"
+      announcement_type: (selectedProduct || selectedService) ? "harvest_update" : "general"
     };
 
     try {
@@ -178,6 +186,7 @@ export default function PostAnnouncement() {
     setTitle(ann.title || "");
     setMessage(ann.message || "");
     setSelectedProduct(ann.product_id || "");
+    setSelectedService(ann.service_id || "");
 
     if (ann.available_date) {
       setHarvestDate(new Date(ann.available_date).toISOString().split('T')[0]);
@@ -241,6 +250,7 @@ export default function PostAnnouncement() {
     setTitle("");
     setMessage("");
     setSelectedProduct("");
+    setSelectedService("");
     setHarvestDate("");
     setMaxReservationLimit("");
     setPreorderDeadline("");
@@ -312,15 +322,36 @@ export default function PostAnnouncement() {
                 </label>
                 <select
                   className="ann-input"
-                  value={selectedProduct}
-                  onChange={(e) => setSelectedProduct(e.target.value)}
+                  value={selectedProduct ? `prod-${selectedProduct}` : (selectedService ? `serv-${selectedService}` : "")}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val.startsWith("prod-")) {
+                      setSelectedProduct(val.replace("prod-", ""));
+                      setSelectedService("");
+                    } else if (val.startsWith("serv-")) {
+                      setSelectedService(val.replace("serv-", ""));
+                      setSelectedProduct("");
+                    } else {
+                      setSelectedProduct("");
+                      setSelectedService("");
+                    }
+                  }}
                 >
-                  <option value="">-- Select Product (Optional) --</option>
-                  {products.map(p => (
-                    <option key={p.product_id} value={p.product_id}>
-                      {p.product_name} (Stock: {p.stock_quantity})
-                    </option>
-                  ))}
+                  <option value="">-- Select Item (Optional) --</option>
+                  <optgroup label="Products">
+                    {products.map(p => (
+                      <option key={`p-${p.product_id}`} value={`prod-${p.product_id}`}>
+                        {p.product_name} (Stock: {p.stock_quantity})
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Services">
+                    {services.map(s => (
+                      <option key={`s-${s.id}`} value={`serv-${s.id}`}>
+                        {s.name} ({s.category})
+                      </option>
+                    ))}
+                  </optgroup>
                 </select>
               </div>
               {selectedProduct && (

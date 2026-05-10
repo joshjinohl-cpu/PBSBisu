@@ -16,6 +16,7 @@ export async function PATCH(request, { params }) {
         announcement_type_id: body.announcement_type === "harvest_update" ? 1 : (body.announcement_type === "general" ? 2 : 2),
         status_type_id: body.status === "archived" ? 5 : (body.status === "active" ? 7 : 7),
         product_id: body.product_id || null,
+        service_id: body.service_id || null,
         available_date: body.available_date || null,
         max_reservation_limit: body.max_reservation_limit || null,
         preorder_deadline: body.preorder_deadline || null,

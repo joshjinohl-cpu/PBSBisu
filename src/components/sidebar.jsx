@@ -1,103 +1,151 @@
 "use client";
 
-import React from 'react';
-import { X, Plus, Minus, Trash2 } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import './sidebar.styles.css';
+import React from "react";
+import { useRouter } from "next/navigation";
+import {
+  LogOut, Settings, 
+  LayoutDashboard, Package, ShoppingCart,
+  Users, BarChart3, ChevronLeft, ChevronRight, Menu,
+  Megaphone, CalendarCheck, Home, BookOpen, Printer, ShoppingBag, UserCog,
+  Trash2, GraduationCap, Wallet, Waves, Scissors, Receipt, HandCoins
+} from "lucide-react";
 
-export default function Sidebar({ isOpen, onClose, cart, onUpdateCart = () => {} }) {
+// Admin navigation items
+const ADMIN_NAV_ITEMS = [
+  { key: "Home",          label: "Home",               icon: Home },
+  { key: "Catalog",       label: "Product & Services", icon: BookOpen },
+  { key: "Overview",      label: "Overview",           icon: LayoutDashboard },
+  { key: "Announcements", label: "Post Announcement",  icon: Megaphone },
+  { key: "Inventory",     label: "Inventory",          icon: Package },
+  { key: "Orders",        label: "Orders",             icon: ShoppingBag },
+  { key: "Services",      label: "Services",           icon: Printer },
+  { key: "Reservations",  label: "Reservations",       icon: CalendarCheck },
+  { key: "Customers",     label: "Customers",          icon: Users },
+  { key: "Staff",         label: "Staff",              icon: UserCog },
+  { key: "Reports",       label: "Reports",            icon: BarChart3 },
+  { key: "SchoolYears",   label: "School Years",       icon: GraduationCap },
+  { key: "Fishpond",      label: "Fishpond Income",    icon: Waves },
+  { key: "Cutoffs",       label: "Cutoff Periods",     icon: Scissors },
+  { key: "Credits",       label: "Credits / Utang",     icon: HandCoins },
+  { key: "Receipts",      label: "Receipts",           icon: Receipt },
+  { key: "Funds",         label: "Funds & Savings",    icon: Wallet },
+  { key: "Archive",       label: "Trash & Archive",    icon: Trash2 },
+];
+
+// Customer navigation items
+const CUSTOMER_NAV_ITEMS = [
+  { key: "Home",         label: "Home",               icon: Home },
+  { key: "Catalog",      label: "Product & Services", icon: BookOpen },
+  { key: "Orders",       label: "My Orders",          icon: ShoppingBag },
+  { key: "Reservations", label: "My Reservations",    icon: CalendarCheck },
+];
+
+// Staff navigation items
+const STAFF_NAV_ITEMS = [
+  { key: "Home",         label: "Home",               icon: Home },
+  { key: "Inventory",    label: "Inventory",          icon: Package },
+  { key: "Orders",       label: "Orders",             icon: ShoppingBag },
+  { key: "Announcements",label: "Post Announcement",  icon: Megaphone },
+  { key: "Services",     label: "Services",           icon: Printer },
+  { key: "Reservations", label: "Reservations",       icon: CalendarCheck },
+  { key: "Reports",      label: "Reports",            icon: BarChart3 },
+  { key: "Archive",      label: "Trash & Archive",    icon: Trash2 },
+];
+
+export default function Sidebar({ 
+  userData, 
+  activeTab, 
+  setActiveTab, 
+  sidebarCollapsed, 
+  setSidebarCollapsed, 
+  mobileSidebarOpen, 
+  setMobileSidebarOpen,
+  setIsCartOpen,
+  cartCount = 0,
+  newCustomerCount = 0,
+  onLogout,
+  onOpenSettings
+}) {
   const router = useRouter();
 
-  const calculateTotal = () => cart.reduce((total, item) => total + (item.price * item.qty), 0);
-
-  const handleIncrease = (product_id) => {
-    const updated = cart.map(item =>
-      item.product_id === product_id ? { ...item, qty: item.qty + 1 } : item
-    );
-    onUpdateCart(updated);
-    localStorage.setItem('pendingOrder', JSON.stringify(updated));
-  };
-
-  const handleDecrease = (product_id) => {
-    const updated = cart
-      .map(item => item.product_id === product_id ? { ...item, qty: item.qty - 1 } : item)
-      .filter(item => item.qty > 0);
-    onUpdateCart(updated);
-    localStorage.setItem('pendingOrder', JSON.stringify(updated));
-  };
-
-  const handleRemove = (product_id) => {
-    const updated = cart.filter(item => item.product_id !== product_id);
-    onUpdateCart(updated);
-    localStorage.setItem('pendingOrder', JSON.stringify(updated));
-  };
-
-  const handleProceedToCheckout = () => {
-    if (cart.length === 0) return;
-    const token = localStorage.getItem("token");
-    if (!token) {
-      localStorage.setItem('pendingOrder', JSON.stringify(cart));
-      alert("Please login or create an account to proceed with your order.");
-      router.push('/signin');
-    } else {
-      localStorage.setItem('pendingOrder', JSON.stringify(cart));
-      router.push('/checkout');
-    }
+  const getNavItems = () => {
+    const role = userData?.role?.toLowerCase();
+    if (role === "admin") return ADMIN_NAV_ITEMS;
+    if (role === "staff") return STAFF_NAV_ITEMS;
+    return CUSTOMER_NAV_ITEMS;
   };
 
   return (
-    <>
-      {/* MOVED OVERLAY BEFORE SIDEBAR */}
-      {isOpen && <div className="cart-overlay" onClick={onClose}></div>}
-
-      <div className={`cart-sidebar ${isOpen ? 'open' : ''}`}>
-        <div className="cart-sidebar-header">
-          <h2>Shopping Cart</h2>
-          <button className="close-sidebar" onClick={onClose}><X /></button>
+    <aside className={`db-sidebar ${mobileSidebarOpen ? "db-sidebar-mobile-open" : ""} ${sidebarCollapsed ? "db-collapsed" : ""}`}>
+      {/* Sidebar Brand/Logo */}
+      <div className="db-sidebar-brand">
+        <div className="db-brand-logo">
+          <img src="/logo.png" alt="PBS Logo" className="db-brand-image" />
         </div>
-        
-        <div className="cart-sidebar-content">
-          {cart.length === 0 ? (
-            <p className="empty-msg">Your cart is empty.</p>
-          ) : (
-            cart.map((item) => (
-              <div key={item.product_id} className="cart-sidebar-item">
-                <img 
-                  src={item.image_url || "/image/placeholder.png"} 
-                  alt={item.product_name} 
-                  className="cart-item-img" 
-                />
-                <div className="cart-item-details">
-                  <h4>{item.product_name}</h4>
-                  <p className="cart-item-price">₱{(item.price * item.qty).toLocaleString()}</p>
-                  <div className="cart-item-controls">
-                    <div className="qty-control">
-                      <button onClick={() => handleDecrease(item.product_id)}><Minus size={14} /></button>
-                      <span>{item.qty}</span>
-                      <button onClick={() => handleIncrease(item.product_id)}><Plus size={14} /></button>
-                    </div>
-                    <button className="btn-remove" onClick={() => handleRemove(item.product_id)}>
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-
-        {cart.length > 0 && (
-          <div className="cart-sidebar-footer">
-            <div className="total-row">
-              <span>Total:</span>
-              <span>₱{calculateTotal().toLocaleString()}</span>
-            </div>
-            <button className="checkout-btn" onClick={handleProceedToCheckout}>
-              Proceed to Checkout
-            </button>
-          </div>
-        )}
+        <button
+          className="db-collapse-btn db-desktop-only"
+          onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+        >
+          {sidebarCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+        </button>
       </div>
-    </>
+
+      {/* Navigation Links based on user role */}
+      <nav className="db-sidebar-nav">
+        <div className="db-nav-label">{!sidebarCollapsed && "MAIN MENU"}</div>
+        {getNavItems().map(({ key, label, icon: Icon, href }) => (
+          <button
+            key={key}
+            className={`db-nav-item ${activeTab === key ? "db-nav-active" : ""}`}
+            onClick={() => { 
+              if (href) {
+                router.push(href);
+              } else {
+                router.push(`/dashboard?tab=${key}`);
+              }
+              setMobileSidebarOpen(false); 
+            }}
+          >
+            <span className="db-nav-icon"><Icon size={19} /></span>
+            {!sidebarCollapsed && (
+              <>
+                <span className="db-nav-text">{label}</span>
+                {key === "Customers" && newCustomerCount > 0 && (
+                  <span className="db-sidebar-badge db-badge-new">{newCustomerCount}</span>
+                )}
+              </>
+            )}
+          </button>
+        ))}
+        
+        {/* Shopping Cart button — visible for customers only */}
+        {userData?.role !== "admin" && userData?.role !== "staff" && (
+          <button
+            className="db-nav-item db-nav-cart-btn"
+            onClick={() => { setIsCartOpen(true); setMobileSidebarOpen(false); }}
+          >
+            <span className="db-nav-icon"><ShoppingCart size={19} /></span>
+            {!sidebarCollapsed && (
+              <>
+                <span className="db-nav-text">Shopping Cart</span>
+                {cartCount > 0 && <span className="db-sidebar-badge">{cartCount}</span>}
+              </>
+            )}
+          </button>
+        )}
+      </nav>
+
+      {/* Sidebar Footer: Settings and Logout */}
+      <div className="db-sidebar-footer">
+        <button className="db-nav-item" onClick={onOpenSettings}>
+          <span className="db-nav-icon"><Settings size={19} /></span>
+          {!sidebarCollapsed && <span className="db-nav-text">Settings</span>}
+        </button>
+        <button className="db-nav-item db-nav-logout" onClick={onLogout}>
+          <span className="db-nav-icon"><LogOut size={19} /></span>
+          {!sidebarCollapsed && <span className="db-nav-text">Logout</span>}
+        </button>
+      </div>
+    </aside>
   );
 }

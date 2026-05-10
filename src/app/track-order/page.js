@@ -17,7 +17,7 @@ const STATUS_MAP = {
 };
 const PM_MAP = { 1: "COD", 2: "Cash", 3: "GCASH" };
 import Navbar from "@/components/navbar";
-import Sidebar from "@/components/sidebar";
+import CartSidebar from "@/components/cart-sidebar";
 import "./trackorder.style.css"; 
 
 const STATUS_STEPS = [
@@ -324,7 +324,7 @@ export default function TrackOrderPage() {
         </div>
       )}
 
-      <Sidebar isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} cart={cart} />
+      <CartSidebar isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} cart={cart} />
     </div>
   );
 }

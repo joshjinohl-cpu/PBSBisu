@@ -3,29 +3,31 @@
 import { useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation"; 
 import "./dashboard.styles.css";
-
-// Tab Components
-import Overview from "./overview/page";
-import Customers from "./customers/page";
-import Inventory from "./inventory/page";
-import OrdersPage from "./orders/page";
-import ReportsPage from "./reports/page";
-import SystemSettings from "./settings/page";
-import PostAnnouncement from "./CRT_announcements/page";
-import MyReservations from "./reservation/page";
-import AdminReservations from "./admin_reservations/page";
-import HomeView from "@/components/dashboard-views/home-view";
-import CatalogView from "@/components/dashboard-views/catalog-view";
-import AuxiliaryServices from "./auxiliary_services/page";
-import StaffPage from "./staff/page";
 import Sidebar from "@/components/sidebar";
-import ArchivePage from "./archive/page";
-import SchoolYearsPage from "./school_years/page";
-import FundsPage from "./funds/page";
-import FishpondIncomePage from "./fishpond_income/page";
-import CutoffsPage from "./cutoffs/page";
-import ReceiptsPage from "./receipts/page";
-import CreditsPage from "./credits/page";
+import CartSidebar from "@/components/cart-sidebar";
+import dynamic from "next/dynamic";
+
+// Dynamically imported Tab Components for better performance and to fix CSS preload warnings
+const Overview = dynamic(() => import("./overview/page"), { fallback: <div>Loading Overview...</div> });
+const Customers = dynamic(() => import("./customers/page"), { fallback: <div>Loading Customers...</div> });
+const Inventory = dynamic(() => import("./inventory/page"), { fallback: <div>Loading Inventory...</div> });
+const OrdersPage = dynamic(() => import("./orders/page"), { fallback: <div>Loading Orders...</div> });
+const ReportsPage = dynamic(() => import("./reports/page"), { fallback: <div>Loading Reports...</div> });
+const SystemSettings = dynamic(() => import("./settings/page"), { fallback: <div>Loading Settings...</div> });
+const PostAnnouncement = dynamic(() => import("./CRT_announcements/page"), { fallback: <div>Loading...</div> });
+const MyReservations = dynamic(() => import("./reservation/page"), { fallback: <div>Loading...</div> });
+const AdminReservations = dynamic(() => import("./admin_reservations/page"), { fallback: <div>Loading...</div> });
+const HomeView = dynamic(() => import("@/components/dashboard-views/home-view"), { fallback: <div>Loading Home...</div> });
+const CatalogView = dynamic(() => import("@/components/dashboard-views/catalog-view"), { fallback: <div>Loading Catalog...</div> });
+const AuxiliaryServices = dynamic(() => import("./auxiliary_services/page"), { fallback: <div>Loading Services...</div> });
+const StaffPage = dynamic(() => import("./staff/page"), { fallback: <div>Loading Staff...</div> });
+const ArchivePage = dynamic(() => import("./archive/page"), { fallback: <div>Loading Archive...</div> });
+const SchoolYearsPage = dynamic(() => import("./school_years/page"), { fallback: <div>Loading...</div> });
+const FundsPage = dynamic(() => import("./funds/page"), { fallback: <div>Loading...</div> });
+const FishpondIncomePage = dynamic(() => import("./fishpond_income/page"), { fallback: <div>Loading...</div> });
+const CutoffsPage = dynamic(() => import("./cutoffs/page"), { fallback: <div>Loading...</div> });
+const ReceiptsPage = dynamic(() => import("./receipts/page"), { fallback: <div>Loading...</div> });
+const CreditsPage = dynamic(() => import("./credits/page"), { fallback: <div>Loading...</div> });
 
 import {
   LogOut, Settings, X,
@@ -120,8 +122,8 @@ function Dashboard() {
         const user = JSON.parse(storedUser);
         setUserData(user); 
 
-        // Set default tab to Home if no tab query param
-        if (!searchParams.get("tab")) {
+        // Initial tab setting if none provided in URL
+        if (!searchParams.get("tab") && !activeTab) {
           setActiveTab("Home");
         }
 
@@ -211,84 +213,20 @@ function Dashboard() {
     <div className={`db-layout ${sidebarCollapsed ? "db-collapsed" : ""}`}>
       
       {/* Sidebar Navigation */}
-      <aside className={`db-sidebar ${mobileSidebarOpen ? "db-sidebar-mobile-open" : ""}`}>
-        
-        {/* Sidebar Brand/Logo */}
-        <div className="db-sidebar-brand">
-          <div className="db-brand-logo">
-            <img src="/logo.png" alt="PBS Logo" className="db-brand-image" />
-          </div>
-          <button
-            className="db-collapse-btn db-desktop-only"
-            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-          >
-            {sidebarCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-          </button>
-        </div>
-
-        {/* Navigation Links based on user role */}
-        <nav className="db-sidebar-nav">
-          <div className="db-nav-label">{!sidebarCollapsed && "MAIN MENU"}</div>
-          {(() => {
-            const role = userData?.role?.toLowerCase();
-            if (role === "admin") return ADMIN_NAV_ITEMS;
-            if (role === "staff") return STAFF_NAV_ITEMS;
-            return CUSTOMER_NAV_ITEMS;
-          })().map(({ key, label, icon: Icon, href }) => (
-            <button
-              key={key}
-              className={`db-nav-item ${activeTab === key ? "db-nav-active" : ""}`}
-              onClick={() => { 
-                if (href) {
-                  router.push(href);
-                } else {
-                  setActiveTab(key); 
-                }
-                setMobileSidebarOpen(false); 
-              }}
-            >
-              <span className="db-nav-icon"><Icon size={19} /></span>
-              {!sidebarCollapsed && (
-                <>
-                  <span className="db-nav-text">{label}</span>
-                  {/* Show badge on Customers tab if there are pending users */}
-                  {key === "Customers" && newCustomerCount > 0 && (
-                    <span className="db-sidebar-badge db-badge-new">{newCustomerCount}</span>
-                  )}
-                </>
-              )}
-            </button>
-          ))}
-          
-          {/* Shopping Cart button — visible for customers only */}
-          {userData?.role !== "admin" && userData?.role !== "staff" && (
-            <button
-              className="db-nav-item db-nav-cart-btn"
-              onClick={() => { setIsCartOpen(true); setMobileSidebarOpen(false); }}
-            >
-              <span className="db-nav-icon"><ShoppingCart size={19} /></span>
-              {!sidebarCollapsed && (
-                <>
-                  <span className="db-nav-text">Shopping Cart</span>
-                  {cart.length > 0 && <span className="db-sidebar-badge">{cart.length}</span>}
-                </>
-              )}
-            </button>
-          )}
-        </nav>
-
-        {/* Sidebar Footer: Settings and Logout */}
-        <div className="db-sidebar-footer">
-          <button className="db-nav-item" onClick={() => setSettingsOpen(true)}>
-            <span className="db-nav-icon"><Settings size={19} /></span>
-            {!sidebarCollapsed && <span className="db-nav-text">Settings</span>}
-          </button>
-          <button className="db-nav-item db-nav-logout" onClick={handleLogout}>
-            <span className="db-nav-icon"><LogOut size={19} /></span>
-            {!sidebarCollapsed && <span className="db-nav-text">Logout</span>}
-          </button>
-        </div>
-      </aside>
+      <Sidebar 
+        userData={userData}
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        sidebarCollapsed={sidebarCollapsed}
+        setSidebarCollapsed={setSidebarCollapsed}
+        mobileSidebarOpen={mobileSidebarOpen}
+        setMobileSidebarOpen={setMobileSidebarOpen}
+        setIsCartOpen={setIsCartOpen}
+        cartCount={cart.length}
+        newCustomerCount={newCustomerCount}
+        onLogout={handleLogout}
+        onOpenSettings={() => setSettingsOpen(true)}
+      />
 
       {/* Mobile Sidebar Overlay — closes sidebar when tapped outside */}
       {mobileSidebarOpen && (
@@ -373,7 +311,7 @@ function Dashboard() {
       )}
 
       {/* Cart Sidebar Drawer */}
-      <Sidebar 
+      <CartSidebar 
         isOpen={isCartOpen} 
         onClose={() => setIsCartOpen(false)} 
         cart={cart} 

@@ -1,5 +1,4 @@
-import { hash } from 'bcryptjs';
-import jwt from 'jsonwebtoken';
+import { hash } from 'bcryptjs';import jwt from 'jsonwebtoken';
 import { supabase } from '@/lib/supabase';
 
 export async function POST(req) {
@@ -22,9 +21,9 @@ export async function POST(req) {
 
     // 2. Get user_role_id from user_roles table
     const { data: roleData, error: roleError } = await supabase
-      .from('user_roles')                        // ← was user_types
-      .select('user_role_id, role_name')         // ← was user_type_id, type_name
-      .eq('role_name', userType.toLowerCase())   // ← was type_name
+      .from('user_roles')
+      .select('user_role_id, role_name')
+      .eq('role_name', userType.toLowerCase())
       .single();
 
     if (roleError || !roleData) {
@@ -45,7 +44,7 @@ export async function POST(req) {
         ext:          ext || null,
         email:        email,
         password:     hashedPassword,
-        user_role_id: roleData.user_role_id,    // ← was user_type_id
+        user_role_id: roleData.user_role_id,
         status:       'active'
       }])
       .select()
@@ -101,12 +100,12 @@ export async function POST(req) {
       }
     }
 
-    // 6. Generate JWT with role info
+    // 6. Generate JWT (using "role" key for consistency with signin)
     const token = jwt.sign(
       {
         userId:     newUser.user_id,
-        userRole:   roleData.role_name,         // ← was userType / type_name
-        userRoleId: roleData.user_role_id       // ← was userTypeId
+        role:       roleData.role_name,
+        userRoleId: roleData.user_role_id
       },
       process.env.JWT_SECRET || 'your-secret-key',
       { expiresIn: '7d' }
@@ -123,7 +122,7 @@ export async function POST(req) {
           lname:        newUser.lname,
           ext:          newUser.ext,
           email:        newUser.email,
-          role:         roleData.role_name,     // frontend reads this as "role"
+          role:         roleData.role_name,
           user_role_id: roleData.user_role_id,
           student_id:   userType.toLowerCase() === 'student' ? studentId : null
         }

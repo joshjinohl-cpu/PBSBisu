@@ -85,7 +85,7 @@ export default function Customers() {
       if (newRoleName === "student") {
         await supabase
           .from("student_profiles")
-          .upsert({ user_id: editCustomer.user_id, student_id_number: editProfile.studentId });
+          .upsert({ user_id: editCustomer.user_id, student_id_number: editProfile.studentId }, { onConflict: 'user_id' });
       } else if (newRoleName === "faculty") {
         let deptId = null;
         if (editProfile.department) {
@@ -103,7 +103,7 @@ export default function Customers() {
             user_id: editCustomer.user_id, 
             department_id: deptId, 
             employee_id: editProfile.employeeId 
-          });
+          }, { onConflict: 'user_id' });
       }
 
       setCustomerList((prev) =>
