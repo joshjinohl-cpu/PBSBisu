@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import "./dashboard.styles.css";
 import Sidebar from "@/components/sidebar";
 import CartSidebar from "@/components/cart-sidebar";
+import Footer from "@/components/footer";
 import dynamic from "next/dynamic";
 
 // Dynamically imported Tab Components for better performance and to fix CSS preload warnings
@@ -288,6 +289,9 @@ function Dashboard() {
         <main className="db-content">
           {renderContent()}
         </main>
+        
+        {/* Global Footer */}
+        <Footer />
       </div>
 
       {/* System Settings Modal */}
