@@ -2,8 +2,13 @@
 .sy-container { padding: 0; }
 
 .sy-header {
-  display: flex; justify-content: space-between; align-items: center;
-  margin-bottom: 24px; flex-wrap: wrap; gap: 12px;
+  margin-bottom: 24px;
+}
+
+.sy-header-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 .sy-header h2 { font-size: 1.4rem; font-weight: 800; color: #1e293b; }
 .sy-header p { font-size: 0.85rem; color: #64748b; margin-top: 2px; }
@@ -13,6 +18,8 @@
   padding: 10px 20px; border-radius: 10px; border: none; cursor: pointer;
   background: linear-gradient(135deg, #6366f1, #818cf8); color: #fff;
   font-weight: 700; font-size: 0.85rem; transition: all 0.2s;
+  width: fit-content;
+  margin-top: 12px;
 }
 .sy-add-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(99,102,241,0.4); }
 

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { Plus } from "lucide-react";
+import { Plus, RefreshCcw, Search } from "lucide-react";
 import "../customers/customers.styles.css";
 
 export default function StaffPage() {
@@ -192,33 +192,37 @@ export default function StaffPage() {
 
   return (
     <div className="customers-section">
-      <div className="table-card">
-
-        {/* HEADER */}
-        <div className="table-header-top">
-          <h2>
+      <div className="customers-header">
+        <div>
+          <h2 className="customers-title">
             Staff Members
             <span className="count-pill">{filteredStaff.length}</span>
           </h2>
-          <div className="header-controls">
-            <div className="search-box">
-              <svg className="search-icon" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
-              </svg>
-              <input
-                type="text"
-                placeholder="Search by name or email…"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="search-input"
-              />
-            </div>
-            <button className="btn-add-staff" onClick={openAddModal}>
-              <Plus size={16} /> Add Staff
-            </button>
-          </div>
+          <p className="customers-subtitle">Manage PBS staff accounts, roles, and system access.</p>
         </div>
+        <button className="refresh-btn" onClick={fetchStaff} disabled={loading}>
+          <RefreshCcw size={16} className={loading ? "spin" : ""} />
+          Refresh
+        </button>
+      </div>
 
+      <div className="customers-controls">
+        <div className="search-box">
+          <Search size={18} />
+          <input
+            type="text"
+            placeholder="Search by name or email…"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="search-input"
+          />
+        </div>
+        <button className="btn-add-staff" onClick={openAddModal}>
+          <Plus size={16} /> Add Staff
+        </button>
+      </div>
+
+      <div className="table-card">
         {/* TABLE */}
         <div className="table-container">
           <table className="custom-table">

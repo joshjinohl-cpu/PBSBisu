@@ -48,7 +48,14 @@ const STAFF_NAV_ITEMS = [
   { key: "Announcements",label: "Post Announcement",  icon: Megaphone },
   { key: "Services",     label: "Services",           icon: Printer },
   { key: "Reservations", label: "Reservations",       icon: CalendarCheck },
+  { key: "Customers",    label: "Customers",          icon: Users },
   { key: "Reports",      label: "Reports",            icon: BarChart3 },
+  { key: "SchoolYears",   label: "School Years",       icon: GraduationCap },
+  { key: "Fishpond",      label: "Fishpond Income",    icon: Waves },
+  { key: "Cutoffs",       label: "Cutoff Periods",     icon: Scissors },
+  { key: "Credits",       label: "Credits / Utang",     icon: HandCoins },
+  { key: "Receipts",      label: "Receipts",           icon: Receipt },
+  { key: "Funds",         label: "Funds & Savings",    icon: Wallet },
   { key: "Archive",      label: "Trash & Archive",    icon: Trash2 },
 ];
 

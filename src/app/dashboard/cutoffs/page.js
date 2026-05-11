@@ -1,4 +1,5 @@
 "use client";
+// Forced rebuild to resolve ChunkLoadError
 
 import { useEffect, useState } from "react";
 import { Plus, Edit, Trash2, Lock, CalendarRange, TrendingUp, Hash, CheckCircle, AlertCircle } from "lucide-react";

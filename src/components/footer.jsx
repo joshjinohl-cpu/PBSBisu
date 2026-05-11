@@ -4,7 +4,7 @@ import { X, Code } from "lucide-react";
 import '../app/globals.css';
 import '../app/page.styles.css';
 
-function Footer() {
+function Footer({ variant = 'default' }) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [currentSlide, setCurrentSlide] = useState(0);
 
@@ -27,56 +27,93 @@ function Footer() {
     }
   }, [isModalOpen]);
 
+  const isDashboard = variant === 'dashboard';
+
   return (
     <>
     {/* Footer */}
-    <footer className="footer">
-        <div className="footer-container">
-          <div className="footer-section">
-            <h3 className="footer-title">PBS - BISU Candijay</h3>
-            <p className="footer-description">
-              Production and Business Services Unit. Providing quality products and services to the BISU community and beyond.
-            </p>
-          </div>
+    <footer className={`footer ${isDashboard ? 'footer-dashboard' : ''}`} style={isDashboard ? { background: '#f8fafc', padding: '20px 0', borderTop: '1px solid #e2e8f0' } : {}}>
+        <div className="footer-container" style={isDashboard ? { display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '20px' } : {}}>
+          {!isDashboard ? (
+            <>
+              <div className="footer-section">
+                <h3 className="footer-title">PBS - BISU Candijay</h3>
+                <p className="footer-description">
+                  Production and Business Services Unit. Providing quality products and services to the BISU community and beyond.
+                </p>
+              </div>
 
-          <div className="footer-section">
-            <h4 className="footer-heading">Quick Links</h4>
-            <ul className="footer-links">
-              <li><Link href="/catalog">Catalog</Link></li>
-              <li><Link href="/track-order">Track Order</Link></li>
-              <li><Link href="/about">About Us</Link></li>
-              <li><Link href="/contact">Contact</Link></li>
-            </ul>
-          </div>
+              <div className="footer-section">
+                <h4 className="footer-heading">Quick Links</h4>
+                <ul className="footer-links">
+                  <li><Link href="/catalog">Catalog</Link></li>
+                  <li><Link href="/track-order">Track Order</Link></li>
+                  <li><Link href="/about">About Us</Link></li>
+                  <li><Link href="/contact">Contact</Link></li>
+                </ul>
+              </div>
 
-          <div className="footer-section">
-            <h4 className="footer-heading">Contact Us</h4>
-            <ul className="footer-contact">
-              <li>Cogtong, Candijay, Bohol</li>
-              <li>pbs@bisu.edu.ph</li>
-              <li>+63 912 345 6789</li>
-            </ul>
-          </div>
+              <div className="footer-section">
+                <h4 className="footer-heading">Contact Us</h4>
+                <ul className="footer-contact">
+                  <li>Cogtong, Candijay, Bohol</li>
+                  <li>pbs@bisu.edu.ph</li>
+                  <li>+63 912 345 6789</li>
+                </ul>
+              </div>
 
-          <div className="footer-section">
-            <h4 className="footer-heading">Project Credits</h4>
-            <p className="footer-description" style={{ marginBottom: '10px' }}>
-              Built with precision for the BISU community.
-            </p>
-            <button 
-              className="show-team-btn" 
-              onClick={() => setIsModalOpen(true)}
-              style={{ transform: 'scale(0.9)', originX: '0' }}
-            >
-              <Code size={16} />
-              Meet the Developers
-            </button>
-          </div>
+              <div className="footer-section">
+                <h4 className="footer-heading">Project Credits</h4>
+                <p className="footer-description" style={{ marginBottom: '10px' }}>
+                  Built with precision for the BISU community.
+                </p>
+                <button 
+                  className="show-team-btn" 
+                  onClick={() => setIsModalOpen(true)}
+                  style={{ transform: 'scale(0.9)', originX: '0' }}
+                >
+                  <Code size={16} />
+                  Meet the Developers
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="footer-dashboard-info" style={{ color: '#64748b', fontSize: '0.9rem' }}>
+                <p>© 2026 BISU Candijay Campus. All rights reserved.</p>
+              </div>
+              <div className="footer-dashboard-actions">
+                <button 
+                  className="show-team-btn" 
+                  onClick={() => setIsModalOpen(true)}
+                  style={{ 
+                    background: '#ffffff', 
+                    color: '#3b82f6', 
+                    border: '1px solid #e2e8f0',
+                    padding: '8px 16px',
+                    borderRadius: '8px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    fontSize: '0.85rem',
+                    fontWeight: '500',
+                    boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <Code size={14} />
+                  Meet the Developers
+                </button>
+              </div>
+            </>
+          )}
         </div>
 
-        <div className="footer-bottom">
-          <p>© 2026 BISU Candijay Campus. All rights reserved.</p>
-        </div>
+        {!isDashboard && (
+          <div className="footer-bottom">
+            <p>© 2026 BISU Candijay Campus. All rights reserved.</p>
+          </div>
+        )}
       </footer>
 
       {isModalOpen && (

@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { RefreshCcw, Search, Filter } from "lucide-react";
 import "./customers.styles.css";
 
 export default function Customers() {
@@ -173,41 +174,49 @@ export default function Customers() {
 
   return (
     <div className="customers-section">
-      <div className="table-card">
-
-        {/* HEADER */}
-        <div className="table-header-top">
-          <h2>
+      <div className="customers-header">
+        <div>
+          <h2 className="customers-title">
             Registered Customers
             <span className="count-pill">{filteredCustomers.length}</span>
           </h2>
-          <div className="header-controls">
-            <div className="search-box">
-              <svg className="search-icon" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
-              </svg>
-              <input
-                type="text"
-                placeholder="Search by name or email…"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="search-input"
-              />
-            </div>
-            <select
-              value={roleFilter}
-              onChange={(e) => setRoleFilter(e.target.value)}
-              className="role-filter"
-            >
-              <option value="all">All roles</option>
-              {uniqueRoles.map((role) => (
-                <option key={role} value={role}>
-                  {role.charAt(0).toUpperCase() + role.slice(1)}
-                </option>
-              ))}
-            </select>
-          </div>
+          <p className="customers-subtitle">Manage and track all registered users and their roles.</p>
         </div>
+        <button className="refresh-btn" onClick={fetchCustomers} disabled={loading}>
+          <RefreshCcw size={16} className={loading ? "spin" : ""} />
+          Refresh
+        </button>
+      </div>
+
+      <div className="customers-controls">
+        <div className="search-box">
+          <Search size={18} />
+          <input
+            type="text"
+            placeholder="Search by name or email…"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="search-input"
+          />
+        </div>
+        <div className="filter-group">
+          <Filter size={18} />
+          <select
+            value={roleFilter}
+            onChange={(e) => setRoleFilter(e.target.value)}
+            className="role-filter-select"
+          >
+            <option value="all">All roles</option>
+            {uniqueRoles.map((role) => (
+              <option key={role} value={role}>
+                {role.charAt(0).toUpperCase() + role.slice(1)}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div className="table-card">
 
         {/* TABLE */}
         <div className="table-container">

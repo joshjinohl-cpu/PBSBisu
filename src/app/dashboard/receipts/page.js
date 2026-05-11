@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Plus, Edit, Trash2, Receipt, TrendingUp, Hash, CheckCircle, AlertCircle, Search, Printer } from "lucide-react";
+import { useEffect, useState, useRef } from "react";
+import { supabase } from "@/lib/supabase";
+import { Plus, Edit, Trash2, Receipt, TrendingUp, Hash, CheckCircle, AlertCircle, Search, Printer, ChevronDown } from "lucide-react";
 import "./receipts.styles.css";
 
 export default function ReceiptsPage() {
@@ -17,7 +18,76 @@ export default function ReceiptsPage() {
     order_id: "", receipt_number: "", amount: "", payment_method: "Cash", customer_name: "", items_summary: "", notes: ""
   });
 
-  useEffect(() => { fetchData(); }, []);
+  // Autocomplete states
+  const [ordersList, setOrdersList] = useState([]);
+  const [customersList, setCustomersList] = useState([]);
+  const [showOrderSuggestions, setShowOrderSuggestions] = useState(false);
+  const [showCustomerSuggestions, setShowCustomerSuggestions] = useState(false);
+  const orderRef = useRef(null);
+  const customerRef = useRef(null);
+
+  useEffect(() => { 
+    fetchData(); 
+    fetchAutocompleteData();
+    
+    const handleClickOutside = (e) => {
+      if (orderRef.current && !orderRef.current.contains(e.target)) setShowOrderSuggestions(false);
+      if (customerRef.current && !customerRef.current.contains(e.target)) setShowCustomerSuggestions(false);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const fetchAutocompleteData = async () => {
+    try {
+      // Fetch all registered users
+      const { data: uData } = await supabase
+        .from('users')
+        .select('user_id, fname, lname')
+        .order('fname', { ascending: true });
+      
+      let uMap = {};
+      if (uData) {
+        uMap = Object.fromEntries(uData.map(u => [u.user_id, [u.fname, u.lname].filter(Boolean).join(" ")]));
+        setCustomersList(uData.map(u => ({
+          id: u.user_id,
+          name: uMap[u.user_id]
+        })));
+      }
+
+      // Fetch active orders
+      const { data: oData } = await supabase
+        .from('orders')
+        .select('order_id, total_amount, user_id')
+        .eq('is_deleted', false)
+        .order('order_date', { ascending: false });
+      
+      if (oData) {
+        setOrdersList(oData.map(o => ({
+          id: o.order_id,
+          amount: o.total_amount,
+          customer: uMap[o.user_id] || "Guest"
+        })));
+      }
+    } catch (e) {
+      console.error("Error fetching autocomplete data:", e);
+    }
+  };
+
+  const handleSelectOrder = (order) => {
+    setForm(prev => ({
+      ...prev,
+      order_id: order.id,
+      customer_name: order.customer,
+      amount: order.amount
+    }));
+    setShowOrderSuggestions(false);
+  };
+
+  const handleSelectCustomer = (customer) => {
+    setForm(prev => ({ ...prev, customer_name: customer.name }));
+    setShowCustomerSuggestions(false);
+  };
 
   const showToast = (msg, type = "success") => {
     setToast({ msg, type });
@@ -49,12 +119,31 @@ export default function ReceiptsPage() {
     try {
       const url = editing ? `/api/receipts/${editing.id}` : "/api/receipts";
       const method = editing ? "PATCH" : "POST";
-      const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
-      if (!res.ok) { const err = await res.json(); throw new Error(err.error || "Failed to save"); }
+      
+      const payload = {
+        ...form,
+        issued_by: localStorage.getItem("user_id")
+      };
+
+      const res = await fetch(url, { 
+        method, 
+        headers: { "Content-Type": "application/json" }, 
+        body: JSON.stringify(payload) 
+      });
+      
+      if (!res.ok) { 
+        const err = await res.json(); 
+        console.error("Save error details:", err);
+        throw new Error(err.error || "Failed to save"); 
+      }
+      
       showToast(editing ? "Receipt updated!" : "Receipt created!");
       setModalOpen(false);
       fetchData();
-    } catch (err) { showToast(err.message, "error"); }
+      fetchAutocompleteData(); // Refresh lists
+    } catch (err) { 
+      showToast(err.message, "error"); 
+    }
     setSaving(false);
   };
 
@@ -247,18 +336,85 @@ export default function ReceiptsPage() {
                 <label>OR No. (Official Receipt) *</label>
                 <input type="text" required value={form.receipt_number} onChange={e => setForm({ ...form, receipt_number: e.target.value })} />
               </div>
-              <div className="rc-field">
+              
+              <div className="rc-field" style={{ position: 'relative' }} ref={orderRef}>
                 <label>Order ID</label>
-                <input type="number" placeholder="(Optional)" value={form.order_id} onChange={e => setForm({ ...form, order_id: e.target.value })} />
+                <div className="rc-input-wrap">
+                  <input 
+                    type="text" 
+                    placeholder="Search Order ID..." 
+                    value={form.order_id} 
+                    onFocus={() => setShowOrderSuggestions(true)}
+                    onChange={e => {
+                      setForm({ ...form, order_id: e.target.value });
+                      setShowOrderSuggestions(true);
+                    }} 
+                  />
+                  <ChevronDown size={14} className="rc-input-icon" />
+                </div>
+                {showOrderSuggestions && (
+                  <div className="rc-suggestions">
+                    {ordersList
+                      .filter(o => {
+                        const matchesId = o.id.toString().includes(form.order_id);
+                        const matchesCustomer = !form.customer_name || o.customer.toLowerCase().includes(form.customer_name.toLowerCase());
+                        return matchesId && matchesCustomer;
+                      })
+                      .slice(0, 5)
+                      .map(o => (
+                        <div key={o.id} className="rc-suggestion-item" onClick={() => handleSelectOrder(o)}>
+                          <div>
+                            <strong>#{o.id}</strong>
+                            <span className="rc-suggest-sub">{o.customer}</span>
+                          </div>
+                          <span className="rc-suggest-price">₱{Number(o.amount).toLocaleString()}</span>
+                        </div>
+                      ))}
+                    {ordersList.filter(o => {
+                      const matchesId = o.id.toString().includes(form.order_id);
+                      const matchesCustomer = !form.customer_name || o.customer.toLowerCase().includes(form.customer_name.toLowerCase());
+                      return matchesId && matchesCustomer;
+                    }).length === 0 && (
+                      <div className="rc-suggestion-empty">No orders found</div>
+                    )}
+                  </div>
+                )}
               </div>
-              <div className="rc-field">
+
+              <div className="rc-field" style={{ position: 'relative' }} ref={customerRef}>
                 <label>Customer Name</label>
-                <input type="text" placeholder="Customer name" value={form.customer_name} onChange={e => setForm({ ...form, customer_name: e.target.value })} />
+                <div className="rc-input-wrap">
+                  <input 
+                    type="text" 
+                    placeholder="Search customer..." 
+                    value={form.customer_name} 
+                    onFocus={() => setShowCustomerSuggestions(true)}
+                    onChange={e => {
+                      setForm({ ...form, customer_name: e.target.value });
+                      setShowCustomerSuggestions(true);
+                    }} 
+                  />
+                  <ChevronDown size={14} className="rc-input-icon" />
+                </div>
+                {showCustomerSuggestions && (
+                  <div className="rc-suggestions">
+                    {customersList
+                      .filter(c => c.name.toLowerCase().includes(form.customer_name.toLowerCase()))
+                      .slice(0, 5)
+                      .map(c => (
+                        <div key={c.id} className="rc-suggestion-item" onClick={() => handleSelectCustomer(c)}>
+                          {c.name}
+                        </div>
+                      ))}
+                  </div>
+                )}
               </div>
+
               <div className="rc-field">
                 <label>Amount (₱) *</label>
                 <input type="number" step="0.01" required value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} />
               </div>
+
               <div className="rc-field">
                 <label>Payment Method</label>
                 <select value={form.payment_method} onChange={e => setForm({ ...form, payment_method: e.target.value })}>
@@ -267,6 +423,7 @@ export default function ReceiptsPage() {
                   <option value="GCash">GCash</option>
                 </select>
               </div>
+
               <div className="rc-field full">
                 <label>Items Summary</label>
                 <textarea rows="2" placeholder="List of items purchased..." value={form.items_summary} onChange={e => setForm({ ...form, items_summary: e.target.value })} />

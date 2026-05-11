@@ -94,13 +94,13 @@ export default function SchoolYearsPage() {
       )}
 
       <div className="sy-header">
-        <div>
+        <div className="sy-header-titles">
           <h2>School Year Management</h2>
           <p>Create and manage academic school years for data partitioning</p>
+          <button className="sy-add-btn" onClick={openAdd}>
+            <Plus size={16} /> Add School Year
+          </button>
         </div>
-        <button className="sy-add-btn" onClick={openAdd}>
-          <Plus size={16} /> Add School Year
-        </button>
       </div>
 
       <div className="sy-table-card">

@@ -209,7 +209,7 @@ export default function OrdersPage() {
         status:     STATUS_MAP[i.status_type_id] || "pending",
         total_amount: (i.auxiliary_services?.price || 0) * (i.quantity || 1),
         payment_method: "Inquiry",
-        payment_status: "pending",
+        payment_status: (i.status_type_id === 14 || i.status_type_id === 15) ? "paid" : "pending",
         order_date: i.created_at,
         is_inquiry: true
       }));
@@ -281,9 +281,18 @@ export default function OrdersPage() {
       const table = order?.is_inquiry ? 'service_inquiries' : 'orders';
       const idKey = order?.is_inquiry ? 'id' : 'order_id';
       
+      const updatePayload = { 
+        status_type_id: REV_STATUS_MAP[(newStatus||"").toLowerCase()] || 1 
+      };
+
+      if ((newStatus||"").toLowerCase() === "delivered") {
+        updatePayload.payment_status_type_id = 15; // Paid
+        updatePayload.delivery_status = "delivered";
+      }
+
       const { error } = await supabase
         .from(table)
-        .update({ status_type_id: REV_STATUS_MAP[(newStatus||"").toLowerCase()] || 1 })
+        .update(updatePayload)
         .eq(idKey, orderId);
 
       if (error) throw error;
@@ -428,8 +437,14 @@ export default function OrdersPage() {
         <div style={{ display: "flex", gap: 16, marginBottom: 20, flexWrap: "wrap" }}>
           {[
             { label: "Total Orders", val: orders.length, color: "#3b82f6" },
-            { label: "Paid", val: orders.filter(o => (o.payment_status || "").toLowerCase() === "paid").length, color: "#16a34a" },
-            { label: "Unpaid", val: orders.filter(o => (o.payment_status || "").toLowerCase() !== "paid").length, color: "#ef4444" },
+            { label: "Paid", val: orders.filter(o => 
+              (o.payment_status || "").toLowerCase() === "paid" || 
+              (o.status || "").toLowerCase() === "delivered"
+            ).length, color: "#16a34a" },
+            { label: "Unpaid", val: orders.filter(o => 
+              (o.payment_status || "").toLowerCase() !== "paid" && 
+              (o.status || "").toLowerCase() !== "delivered"
+            ).length, color: "#ef4444" },
             { label: "Total Revenue", val: `₱${orders.reduce((s, o) => s + Number(o.total_amount || 0), 0).toLocaleString()}`, color: "#6366f1" },
           ].map((card, i) => (
             <div key={i} style={{ flex: 1, minWidth: 150, background: "#fff", borderRadius: 14, padding: "18px 20px", boxShadow: "0 1px 6px rgba(0,0,0,0.06)" }}>
