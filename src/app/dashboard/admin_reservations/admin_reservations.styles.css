@@ -256,3 +256,253 @@
     from { opacity: 0; transform: translateY(5px); }
     to { opacity: 1; transform: translateY(0); }
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   RESPONSIVE — ADMIN RESERVATIONS
+═══════════════════════════════════════════════════════════════ */
+
+/* ── TABLET (≤ 900px) ── */
+@media (max-width: 900px) {
+    .admin-res-table th,
+    .admin-res-table td {
+        padding: 12px 10px;
+        font-size: 0.8rem;
+    }
+
+    .admin-res-table th {
+        font-size: 0.68rem;
+    }
+
+    .td-avatar {
+        width: 28px;
+        height: 28px;
+    }
+
+    .td-name {
+        font-size: 0.82rem;
+    }
+
+    .td-email {
+        font-size: 0.7rem;
+    }
+
+    .action-btn {
+        padding: 4px 8px;
+        font-size: 0.7rem;
+    }
+}
+
+/* ── MOBILE (≤ 768px) — Full card conversion ── */
+@media (max-width: 768px) {
+    .admin-res-container {
+        padding: 8px;
+    }
+
+    /* Header stacks */
+    .admin-res-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    .admin-res-title {
+        font-size: 1.25rem;
+    }
+
+    .admin-res-subtitle {
+        font-size: 0.8rem;
+    }
+
+    .refresh-btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    /* Controls stack */
+    .admin-res-controls {
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 16px;
+    }
+
+    .filter-group {
+        width: 100%;
+    }
+
+    .filter-group select {
+        flex: 1;
+    }
+
+    /* ── TABLE → CARD CONVERSION ── */
+    .admin-res-table-wrapper {
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        background: transparent;
+        overflow: visible;
+    }
+
+    .admin-res-table {
+        border-collapse: separate;
+        border-spacing: 0 10px;
+    }
+
+    .admin-res-table thead {
+        display: none;
+    }
+
+    .admin-res-table tbody {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .admin-res-table tr {
+        display: flex;
+        flex-direction: column;
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 0;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        overflow: hidden;
+    }
+
+    .admin-res-table td {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 11px 16px;
+        border-bottom: 1px solid #f1f5f9;
+        font-size: 0.84rem;
+        gap: 10px;
+    }
+
+    .admin-res-table td:last-child {
+        border-bottom: none;
+    }
+
+    /* Data labels — shown as column header on the left */
+    .admin-res-table td::before {
+        content: attr(data-label);
+        font-size: 0.7rem;
+        font-weight: 700;
+        color: #94a3b8;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        flex-shrink: 0;
+        min-width: 80px;
+    }
+
+    /* Customer cell — keep stacked user info on the right */
+    .td-user {
+        flex-direction: row;
+        gap: 8px;
+    }
+
+    .td-avatar {
+        width: 28px;
+        height: 28px;
+    }
+
+    .td-name {
+        font-size: 0.84rem;
+    }
+
+    .td-email {
+        font-size: 0.72rem;
+    }
+
+    /* Actions row — full width buttons */
+    .td-actions {
+        width: 100%;
+        justify-content: flex-end;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+    .action-btn {
+        padding: 6px 14px;
+        font-size: 0.75rem;
+        border-radius: 8px;
+    }
+
+    /* Status & Payment pills */
+    .status-pill {
+        font-size: 0.72rem;
+        padding: 4px 10px;
+    }
+
+    .td-payment-toggle {
+        font-size: 0.72rem;
+        padding: 4px 10px;
+    }
+
+    /* Loading / empty states */
+    .td-loading, .td-empty {
+        padding: 32px 16px !important;
+        font-size: 0.84rem;
+    }
+
+    /* Hide data-label on loading/empty */
+    .td-loading::before,
+    .td-empty::before {
+        display: none;
+    }
+}
+
+/* ── SMALL PHONE (≤ 480px) ── */
+@media (max-width: 480px) {
+    .admin-res-container {
+        padding: 6px;
+    }
+
+    .admin-res-title {
+        font-size: 1.1rem;
+    }
+
+    .admin-res-subtitle {
+        font-size: 0.75rem;
+    }
+
+    .refresh-btn {
+        font-size: 0.8rem;
+        padding: 8px 12px;
+    }
+
+    .search-box input {
+        font-size: 0.82rem;
+    }
+
+    .admin-res-table td {
+        padding: 10px 14px;
+        font-size: 0.8rem;
+    }
+
+    .admin-res-table td::before {
+        font-size: 0.65rem;
+        min-width: 72px;
+    }
+
+    .td-name {
+        font-size: 0.8rem;
+    }
+
+    .td-email {
+        font-size: 0.68rem;
+    }
+
+    .action-btn {
+        padding: 5px 10px;
+        font-size: 0.7rem;
+    }
+
+    .td-product {
+        font-size: 0.8rem;
+    }
+
+    .td-date {
+        font-size: 0.78rem;
+    }
+}

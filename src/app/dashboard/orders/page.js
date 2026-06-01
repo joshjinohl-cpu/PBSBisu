@@ -7,7 +7,7 @@ import { encodeOrderId } from "@/lib/hashOrderId";
 import {
   Search, X, CheckCircle, ShoppingBag, ChevronRight,
   Pencil, Trash2, AlertTriangle, MapPin, Phone, FileText,
-  ArrowLeft, Filter
+  Filter
 } from "lucide-react";
 import './orders.styles.css';
 
@@ -425,12 +425,7 @@ export default function OrdersPage() {
   return (
     <div className="om-container">
 
-      {/* Back button for customer view */}
-      {!isAdmin && (
-        <button className="om-back-btn" onClick={() => router.push('/catalog')}>
-          <ArrowLeft size={16} /> Back to Catalog
-        </button>
-      )}
+
 
       {/* Payment Summary Cards — Admin Only */}
       {isAdmin && (
@@ -546,7 +541,7 @@ export default function OrdersPage() {
                   <th>CUSTOMER</th>
                   <th>ORDER NAME</th>
                   <th>PAYMENT</th>
-                  <th>REFERENCE NO.</th>
+                  <th>CONTACT / REF</th>
                   <th>TOTAL</th>
                   <th>STATUS</th>
                   <th>ACTIONS</th>
@@ -583,10 +578,22 @@ export default function OrdersPage() {
                         </span>
                       )}
                     </td>
-                    <td data-label="Reference No.">
-                      {order.reference_number
-                        ? <span className="om-ref">{order.reference_number}</span>
-                        : <span className="om-dash">—</span>}
+                    <td data-label="Contact / Ref">
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                        {order.contact_number && (
+                          <div style={{ fontSize: '13px', color: '#475569', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                            <Phone size={12} /> {order.contact_number}
+                          </div>
+                        )}
+                        {order.reference_number && (
+                          <div>
+                            <span className="om-ref">{order.reference_number}</span>
+                          </div>
+                        )}
+                        {!order.contact_number && !order.reference_number && (
+                          <span className="om-dash">—</span>
+                        )}
+                      </div>
                     </td>
                     <td data-label="Total" className="om-total-cell">
                       ₱{Number(order.total_amount).toLocaleString("en-PH", { minimumFractionDigits: 2 })}

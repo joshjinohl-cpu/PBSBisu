@@ -19,6 +19,7 @@ import NiceModal from "@/components/ui/nice-modal";
 export default function Inventory() {
   const [products, setProducts] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
+  const [stockFilter, setStockFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [newProduct, setNewProduct] = useState({
@@ -267,9 +268,34 @@ export default function Inventory() {
     else setIsDragging(false);
   };
 
-  const filteredProducts = products.filter((item) =>
-    item.product_name.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // Stock counts for summary cards
+  const totalProducts = products.length;
+  const inStockCount = products.filter(p => p.stock_quantity > 10).length;
+  const lowStockCount = products.filter(p => p.stock_quantity > 0 && p.stock_quantity <= 10).length;
+  const outOfStockCount = products.filter(p => p.stock_quantity <= 0).length;
+
+  const STOCK_FILTER_OPTIONS = [
+    { value: "all", label: "All Products" },
+    { value: "instock", label: "In Stock" },
+    { value: "low", label: "Low Stock" },
+    { value: "out", label: "Out of Stock" },
+  ];
+
+  const stockFilterCounts = {
+    all: totalProducts,
+    instock: inStockCount,
+    low: lowStockCount,
+    out: outOfStockCount,
+  };
+
+  const filteredProducts = products.filter((item) => {
+    const matchSearch = item.product_name.toLowerCase().includes(searchTerm.toLowerCase());
+    let matchStock = true;
+    if (stockFilter === "instock") matchStock = item.stock_quantity > 10;
+    else if (stockFilter === "low") matchStock = item.stock_quantity > 0 && item.stock_quantity <= 10;
+    else if (stockFilter === "out") matchStock = item.stock_quantity <= 0;
+    return matchSearch && matchStock;
+  });
 
   return (
     <div className="inventory-section">
@@ -287,22 +313,33 @@ export default function Inventory() {
         </div>
       )}
 
+      {/* Summary Cards */}
+      <div className="inv-summary-cards">
+        {[
+          { label: "Total Products", val: totalProducts, color: "#3b82f6" },
+          { label: "In Stock", val: inStockCount, color: "#16a34a" },
+          { label: "Low Stock", val: lowStockCount, color: "#f59e0b" },
+          { label: "Out of Stock", val: outOfStockCount, color: "#ef4444" },
+        ].map((card, i) => (
+          <div key={i} className="inv-summary-card">
+            <span className="inv-summary-val" style={{ color: card.color }}>{card.val}</span>
+            <span className="inv-summary-label">{card.label}</span>
+          </div>
+        ))}
+      </div>
+
       <div className="table-card">
         <div className="table-header-container">
-          <div>
-            <h2 className="text-xl font-bold text-gray-800">
-              Product Inventory
-            </h2>
-            <p className="text-sm text-gray-500">
-              Manage your fish stocks and pricing
-            </p>
+          <div className="inv-header-left">
+            <h2 className="inv-title">Product Inventory</h2>
+            <span className="inv-count">{filteredProducts.length} product{filteredProducts.length !== 1 ? 's' : ''}</span>
           </div>
           <div className="header-controls">
             <div className="search-wrapper">
               <Search size={18} className="search-icon" />
               <input
                 type="text"
-                placeholder="Search..."
+                placeholder="Search by product name..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
@@ -314,6 +351,22 @@ export default function Inventory() {
               <Plus size={18} /> Add Product
             </button>
           </div>
+        </div>
+
+        {/* Filter Pills */}
+        <div className="inv-filter-pills">
+          {STOCK_FILTER_OPTIONS.map(opt => (
+            <button
+              key={opt.value}
+              className={`inv-filter-pill ${stockFilter === opt.value ? "inv-pill-active" : ""}`}
+              onClick={() => setStockFilter(opt.value)}
+            >
+              {opt.label}
+              {stockFilterCounts[opt.value] > 0 && (
+                <span className="inv-pill-count">{stockFilterCounts[opt.value]}</span>
+              )}
+            </button>
+          ))}
         </div>
 
         <div className="table-container">

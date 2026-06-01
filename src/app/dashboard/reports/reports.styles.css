@@ -109,7 +109,131 @@
    @media (max-width:1024px) {
      .reports-stat-row, .rpt-quick-grid { grid-template-columns:repeat(2,1fr); }
    }
-   @media (max-width:640px) {
-     .reports-stat-row, .rpt-quick-grid { grid-template-columns:1fr 1fr; gap:10px; }
-     .reports-header { flex-direction:column; align-items:flex-start; }
+
+   @media (max-width:768px) {
+     .reports-container { gap:18px; }
+
+     .reports-header {
+       flex-direction:column;
+       align-items:flex-start;
+       gap:14px;
+     }
+
+     .reports-title { font-size:1.25rem; }
+     .reports-subtitle { font-size:0.8rem; }
+
+     .rpt-export-btn {
+       width:100%;
+       justify-content:center;
+       padding:10px 16px;
+       font-size:0.85rem;
+     }
+
+     .reports-stat-row {
+       grid-template-columns:1fr 1fr;
+       gap:10px;
+     }
+
+     .reports-stat-card { padding:16px; }
+     .reports-stat-val { font-size:1.4rem; }
+     .reports-stat-label { font-size:0.75rem; }
+
+     .rpt-quick-grid {
+       grid-template-columns:1fr 1fr;
+       gap:10px;
+     }
+
+     .rpt-quick-card { padding:14px; gap:10px; }
+     .rpt-quick-icon { width:34px; height:34px; border-radius:8px; }
+     .rpt-quick-title { font-size:.8rem; }
+     .rpt-quick-sub { font-size:.7rem; }
+
+     /* Modal — nearly full screen on mobile */
+     .rpt-modal-overlay { padding:12px; align-items:flex-end; }
+
+     .rpt-modal {
+       max-width:100%;
+       border-radius:18px 18px 0 0;
+       max-height:90vh;
+       overflow-y:auto;
+     }
+
+     .rpt-modal-header { padding:18px 18px 14px; }
+     .rpt-modal-body { padding:18px; gap:16px; }
+     .rpt-modal-footer { padding:14px 18px 18px; }
+     .rpt-modal-title h3 { font-size:0.95rem; }
+     .rpt-modal-title p { font-size:0.78rem; }
+
+     .rpt-title-icon { width:36px; height:36px; }
+
+     .rpt-select-trigger { padding:10px 12px; font-size:0.84rem; }
+     .rpt-option { padding:10px 12px; font-size:0.84rem; }
+
+     .rpt-summary { font-size:0.78rem; padding:10px 14px; }
+
+     .rpt-export-submit { padding:10px 16px; font-size:0.85rem; min-width:120px; }
    }
+
+   @media (max-width:480px) {
+     .reports-container { gap:14px; }
+
+     .reports-title { font-size:1.1rem; }
+     .reports-subtitle { font-size:0.75rem; }
+
+     .rpt-export-btn { font-size:0.8rem; padding:9px 14px; border-radius:8px; }
+
+     .reports-stat-row { gap:8px; }
+
+     .reports-stat-card {
+       padding:14px 12px;
+       border-radius:10px;
+     }
+
+     .reports-stat-val { font-size:1.25rem; }
+     .reports-stat-label { font-size:0.7rem; }
+
+     .rpt-quick-grid { gap:8px; }
+
+     .rpt-quick-card {
+       padding:12px 10px;
+       gap:8px;
+       border-radius:10px;
+     }
+
+     .rpt-quick-icon { width:30px; height:30px; border-radius:7px; }
+     .rpt-quick-title { font-size:.76rem; }
+     .rpt-quick-sub { font-size:.65rem; }
+     .rpt-quick-arrow { display:none; }
+
+     .rpt-modal-overlay { padding:0; }
+
+     .rpt-modal {
+       border-radius:16px 16px 0 0;
+       max-height:92vh;
+     }
+
+     .rpt-modal-header { padding:16px 14px 12px; }
+     .rpt-modal-body { padding:14px; gap:14px; }
+     .rpt-modal-footer { padding:12px 14px 16px; gap:8px; }
+     .rpt-modal-title h3 { font-size:0.9rem; }
+     .rpt-modal-title p { font-size:0.74rem; }
+
+     .rpt-title-icon { width:32px; height:32px; border-radius:8px; }
+
+     .rpt-label { font-size:0.78rem; }
+     .rpt-select-trigger { padding:9px 11px; font-size:0.8rem; border-radius:8px; }
+     .rpt-option { padding:9px 11px; font-size:0.8rem; }
+
+     .rpt-summary { font-size:0.74rem; padding:9px 12px; border-radius:8px; }
+
+     .rpt-export-submit { padding:9px 14px; font-size:0.82rem; min-width:110px; border-radius:8px; }
+   }
+
+   @media (max-width:360px) {
+     .reports-stat-val { font-size:1.1rem; }
+     .reports-stat-label { font-size:0.66rem; }
+
+     .rpt-quick-card { padding:10px 8px; gap:6px; }
+     .rpt-quick-icon { width:28px; height:28px; }
+     .rpt-quick-title { font-size:.72rem; }
+   }

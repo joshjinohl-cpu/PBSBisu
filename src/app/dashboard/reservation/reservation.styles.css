@@ -383,10 +383,34 @@
     }
 }
 
-/* ── MOBILE ── */
+/* ═══════════════════════════════════════════════════════════════
+   RESPONSIVE BREAKPOINTS
+═══════════════════════════════════════════════════════════════ */
+
+/* ── TABLET LANDSCAPE / SMALL DESKTOP (≤ 1024px) ── */
+@media (max-width: 1024px) {
+    .my-res-wrapper {
+        padding: 20px 16px;
+    }
+
+    .my-res-header {
+        padding: 20px 22px;
+    }
+
+    .res-grid-list {
+        grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+        gap: 16px;
+    }
+
+    .res-item-card {
+        padding: 20px;
+    }
+}
+
+/* ── TABLET PORTRAIT / LARGE PHONE (≤ 768px) ── */
 @media (max-width: 768px) {
     .my-res-wrapper {
-        padding: 14px 12px;
+        padding: 16px 12px;
     }
 
     .my-res-header {
@@ -394,6 +418,21 @@
         align-items: flex-start;
         padding: 18px 18px 16px;
         gap: 12px;
+        border-radius: var(--radius-lg);
+        margin-bottom: 20px;
+    }
+
+    .my-res-header h2 {
+        font-size: 1.05rem;
+    }
+
+    .my-res-header p {
+        font-size: 0.8rem;
+    }
+
+    .res-stat-badge {
+        font-size: 0.68rem;
+        padding: 5px 13px;
     }
 
     .res-grid-list {
@@ -403,19 +442,257 @@
 
     .res-item-card {
         padding: 18px;
+        border-radius: var(--radius-lg);
     }
-}
 
-@media (max-width: 480px) {
-    .my-res-header h2 {
-        font-size: 1rem;
+    .res-card-top {
+        margin-bottom: 14px;
+    }
+
+    .res-icon-bg {
+        padding: 8px;
+        border-radius: var(--radius-sm);
+    }
+
+    .res-icon-bg svg {
+        width: 17px;
+        height: 17px;
     }
 
     .res-product-info h4 {
-        font-size: 0.88rem;
+        font-size: 0.9rem;
+    }
+
+    .res-qty {
+        font-size: 0.74rem;
+    }
+
+    .res-payment-row {
+        padding: 11px 14px;
+        border-radius: var(--radius-md);
+        margin-bottom: 14px;
     }
 
     .res-total-price {
         font-size: 1rem;
+    }
+
+    .res-card-details {
+        gap: 8px;
+    }
+
+    .res-detail {
+        font-size: 0.78rem;
+    }
+
+    .res-notice {
+        margin-top: 14px;
+        padding: 10px 12px;
+        font-size: 0.76rem;
+    }
+
+    .res-empty-state {
+        padding: 56px 28px;
+        border-radius: var(--radius-lg);
+    }
+
+    .res-empty-state h3 {
+        font-size: 1rem;
+        margin: 14px 0 6px;
+    }
+
+    .res-empty-state p {
+        font-size: 0.82rem;
+    }
+}
+
+/* ── PHONE (≤ 480px) ── */
+@media (max-width: 480px) {
+    .my-res-wrapper {
+        padding: 12px 10px;
+    }
+
+    .my-res-header {
+        padding: 16px 14px 14px;
+        gap: 10px;
+        margin-bottom: 16px;
+        border-radius: var(--radius-md);
+    }
+
+    .my-res-header h2 {
+        font-size: 0.98rem;
+    }
+
+    .my-res-header p {
+        font-size: 0.76rem;
+    }
+
+    .res-stat-badge {
+        font-size: 0.65rem;
+        padding: 4px 11px;
+    }
+
+    .res-grid-list {
+        gap: 12px;
+    }
+
+    .res-item-card {
+        padding: 16px;
+        border-radius: var(--radius-md);
+    }
+
+    .res-card-top {
+        margin-bottom: 12px;
+        gap: 10px;
+    }
+
+    .res-product-info {
+        gap: 10px;
+    }
+
+    .res-product-info h4 {
+        font-size: 0.86rem;
+    }
+
+    .res-icon-bg {
+        padding: 7px;
+    }
+
+    .res-icon-bg svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    .res-status-pill {
+        font-size: 0.62rem;
+        padding: 4px 9px;
+        gap: 4px;
+    }
+
+    .res-payment-row {
+        padding: 10px 12px;
+        margin-bottom: 12px;
+    }
+
+    .res-payment-badge {
+        font-size: 0.68rem;
+        padding: 4px 9px;
+        gap: 5px;
+    }
+
+    .res-total-price {
+        font-size: 0.95rem;
+    }
+
+    .res-detail {
+        font-size: 0.76rem;
+        gap: 6px;
+    }
+
+    .res-detail svg {
+        width: 13px;
+        height: 13px;
+    }
+
+    .res-notice {
+        margin-top: 12px;
+        padding: 10px 11px;
+        font-size: 0.74rem;
+        border-radius: var(--radius-sm);
+    }
+
+    .res-empty-state {
+        padding: 48px 20px;
+    }
+
+    .res-empty-state svg {
+        width: 40px;
+        height: 40px;
+    }
+
+    .res-empty-state h3 {
+        font-size: 0.95rem;
+    }
+
+    .res-empty-state p {
+        font-size: 0.78rem;
+        max-width: 240px;
+    }
+}
+
+/* ── SMALL PHONE (≤ 360px) ── */
+@media (max-width: 360px) {
+    .my-res-wrapper {
+        padding: 10px 8px;
+    }
+
+    .my-res-header {
+        padding: 14px 12px 12px;
+        gap: 8px;
+        margin-bottom: 14px;
+    }
+
+    .my-res-header h2 {
+        font-size: 0.92rem;
+    }
+
+    .my-res-header p {
+        font-size: 0.72rem;
+    }
+
+    .res-grid-list {
+        gap: 10px;
+    }
+
+    .res-item-card {
+        padding: 14px;
+    }
+
+    .res-card-top {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+        margin-bottom: 12px;
+    }
+
+    .res-product-info h4 {
+        font-size: 0.82rem;
+    }
+
+    .res-qty {
+        font-size: 0.7rem;
+    }
+
+    .res-payment-row {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 10px 12px;
+    }
+
+    .res-total-price {
+        font-size: 0.9rem;
+    }
+
+    .res-detail {
+        font-size: 0.72rem;
+    }
+
+    .res-notice {
+        font-size: 0.7rem;
+        padding: 9px 10px;
+    }
+
+    .res-empty-state {
+        padding: 40px 16px;
+    }
+
+    .res-empty-state h3 {
+        font-size: 0.88rem;
+    }
+
+    .res-empty-state p {
+        font-size: 0.74rem;
+        max-width: 200px;
     }
 }

@@ -179,48 +179,417 @@ export default function ReceiptsPage() {
   };
 
   const printReceipt = (item) => {
-    const win = window.open("", "_blank", "width=400,height=600");
-    win.document.write(`
+    // Generate barcode-like SVG from receipt number
+    const barcodeStr = (item.receipt_number || "PBS-0000").replace(/[^A-Z0-9]/gi, "");
+    let barcodeBars = "";
+    for (let i = 0; i < barcodeStr.length; i++) {
+      const code = barcodeStr.charCodeAt(i);
+      // Generate 4 bars per character with varying widths
+      for (let j = 0; j < 4; j++) {
+        const w = ((code * (j + 1) * 7) % 3) + 1;
+        const gap = ((code * (j + 1) * 13) % 2) + 1;
+        barcodeBars += `<rect x="${i * 12 + j * 3}" y="0" width="${w}" height="40" fill="#1a1a1a"/>`;
+      }
+    }
+    const barcodeWidth = barcodeStr.length * 12;
+
+    // Format date more naturally
+    const d = new Date(item.issued_date);
+    const dateStr = d.toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
+    const timeStr = d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true });
+
+    // Build items list
+    const itemLines = (item.items_summary || "").split(/[,\n]/).filter(Boolean).map(s => s.trim());
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'absolute';
+    iframe.style.top = '-10000px';
+    iframe.style.width = '0px';
+    iframe.style.height = '0px';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow ? iframe.contentWindow.document : iframe.contentDocument;
+    
+    doc.open();
+    doc.write(`
       <html>
       <head>
         <title>Receipt - ${item.receipt_number}</title>
         <style>
+          @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap');
+
           * { margin: 0; padding: 0; box-sizing: border-box; }
-          body { font-family: 'Segoe UI', Arial, sans-serif; padding: 24px; max-width: 380px; margin: 0 auto; }
-          .header { text-align: center; border-bottom: 2px dashed #ccc; padding-bottom: 16px; margin-bottom: 16px; }
-          .header h1 { font-size: 1.2rem; font-weight: 800; }
-          .header p { font-size: 0.8rem; color: #666; margin-top: 4px; }
-          .or-no { font-size: 1.1rem; font-weight: 800; color: #333; text-align: center; margin: 12px 0; }
-          .row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 0.88rem; }
-          .row .label { color: #666; }
-          .row .value { font-weight: 700; }
-          .total-row { border-top: 2px dashed #ccc; margin-top: 12px; padding-top: 12px; }
-          .total-row .value { font-size: 1.2rem; color: #16a34a; }
-          .items { margin: 12px 0; padding: 12px; background: #f8f8f8; border-radius: 8px; font-size: 0.82rem; }
-          .items-label { font-weight: 700; margin-bottom: 6px; }
-          .footer { text-align: center; margin-top: 24px; padding-top: 16px; border-top: 2px dashed #ccc; font-size: 0.75rem; color: #999; }
-          @media print { body { padding: 12px; } }
+
+          html, body {
+            width: 100%;
+            height: 100%;
+            background: #e8e4de;
+            display: flex;
+            justify-content: center;
+            padding: 20px 0;
+          }
+
+          .receipt-wrapper {
+            width: 320px;
+            position: relative;
+          }
+
+          /* Torn edge top */
+          .torn-edge-top {
+            width: 100%;
+            height: 20px;
+            background: #faf8f4;
+            mask-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 320 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 20 L0 12 Q4 8 8 12 Q12 16 16 10 Q20 4 24 10 Q28 15 32 8 Q36 2 40 9 Q44 14 48 7 Q52 1 56 8 Q60 13 64 6 Q68 0 72 7 Q76 12 80 5 Q84 0 88 6 Q92 11 96 4 Q100 0 104 5 Q108 10 112 3 Q116 0 120 6 Q124 11 128 4 Q132 0 136 7 Q140 13 144 6 Q148 0 152 8 Q156 14 160 7 Q164 1 168 9 Q172 15 176 8 Q180 2 184 10 Q188 16 192 9 Q196 3 200 11 Q204 17 208 10 Q212 4 216 12 Q220 18 224 11 Q228 5 232 9 Q236 13 240 6 Q244 0 248 7 Q252 12 256 5 Q260 0 264 8 Q268 14 272 7 Q276 1 280 9 Q284 15 288 8 Q292 2 296 10 Q300 16 304 9 Q308 3 312 11 Q316 17 320 10 L320 20 Z' fill='white'/%3E%3C/svg%3E");
+            -webkit-mask-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 320 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 20 L0 12 Q4 8 8 12 Q12 16 16 10 Q20 4 24 10 Q28 15 32 8 Q36 2 40 9 Q44 14 48 7 Q52 1 56 8 Q60 13 64 6 Q68 0 72 7 Q76 12 80 5 Q84 0 88 6 Q92 11 96 4 Q100 0 104 5 Q108 10 112 3 Q116 0 120 6 Q124 11 128 4 Q132 0 136 7 Q140 13 144 6 Q148 0 152 8 Q156 14 160 7 Q164 1 168 9 Q172 15 176 8 Q180 2 184 10 Q188 16 192 9 Q196 3 200 11 Q204 17 208 10 Q212 4 216 12 Q220 18 224 11 Q228 5 232 9 Q236 13 240 6 Q244 0 248 7 Q252 12 256 5 Q260 0 264 8 Q268 14 272 7 Q276 1 280 9 Q284 15 288 8 Q292 2 296 10 Q300 16 304 9 Q308 3 312 11 Q316 17 320 10 L320 20 Z' fill='white'/%3E%3C/svg%3E");
+            mask-size: 100% 100%;
+            -webkit-mask-size: 100% 100%;
+          }
+
+          /* Main receipt body */
+          .receipt {
+            width: 320px;
+            background: #faf8f4;
+            padding: 8px 28px 20px;
+            font-family: 'IBM Plex Mono', 'Courier New', monospace;
+            color: #1a1a1a;
+            position: relative;
+            box-shadow: 0 2px 20px rgba(0,0,0,0.12);
+          }
+
+          /* Subtle thermal paper texture */
+          .receipt::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 1;
+          }
+
+          .receipt > * { position: relative; z-index: 2; }
+
+          /* Torn edge bottom */
+          .torn-edge-bottom {
+            width: 100%;
+            height: 20px;
+            background: #faf8f4;
+            mask-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 320 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 0 L0 8 Q4 12 8 8 Q12 4 16 10 Q20 16 24 10 Q28 5 32 12 Q36 18 40 11 Q44 6 48 13 Q52 19 56 12 Q60 7 64 14 Q68 20 72 13 Q76 8 80 15 Q84 20 88 14 Q92 9 96 16 Q100 20 104 15 Q108 10 112 17 Q116 20 120 14 Q124 9 128 16 Q132 20 136 13 Q140 7 144 14 Q148 20 152 12 Q156 6 160 13 Q164 19 168 11 Q172 5 176 12 Q180 18 184 10 Q188 4 192 11 Q196 17 200 9 Q204 3 208 10 Q212 16 216 8 Q220 2 224 9 Q228 15 232 11 Q236 7 240 14 Q244 20 248 13 Q252 8 256 15 Q260 20 264 12 Q268 6 272 13 Q276 19 280 11 Q284 5 288 12 Q292 18 296 10 Q300 4 304 11 Q308 17 312 9 Q316 3 320 10 L320 0 Z' fill='white'/%3E%3C/svg%3E");
+            -webkit-mask-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 320 20' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 0 L0 8 Q4 12 8 8 Q12 4 16 10 Q20 16 24 10 Q28 5 32 12 Q36 18 40 11 Q44 6 48 13 Q52 19 56 12 Q60 7 64 14 Q68 20 72 13 Q76 8 80 15 Q84 20 88 14 Q92 9 96 16 Q100 20 104 15 Q108 10 112 17 Q116 20 120 14 Q124 9 128 16 Q132 20 136 13 Q140 7 144 14 Q148 20 152 12 Q156 6 160 13 Q164 19 168 11 Q172 5 176 12 Q180 18 184 10 Q188 4 192 11 Q196 17 200 9 Q204 3 208 10 Q212 16 216 8 Q220 2 224 9 Q228 15 232 11 Q236 7 240 14 Q244 20 248 13 Q252 8 256 15 Q260 20 264 12 Q268 6 272 13 Q276 19 280 11 Q284 5 288 12 Q292 18 296 10 Q300 4 304 11 Q308 17 312 9 Q316 3 320 10 L320 0 Z' fill='white'/%3E%3C/svg%3E");
+            mask-size: 100% 100%;
+            -webkit-mask-size: 100% 100%;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+          }
+
+          /* Typography */
+          .store-name {
+            text-align: center;
+            font-size: 1.4rem;
+            font-weight: 700;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            margin-bottom: 2px;
+          }
+
+          .store-sub {
+            text-align: center;
+            font-size: 0.6rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #555;
+            margin-bottom: 2px;
+          }
+
+          .store-addr {
+            text-align: center;
+            font-size: 0.55rem;
+            color: #888;
+            letter-spacing: 0.5px;
+          }
+
+          /* Dashed separators — mimics dot-matrix / thermal */
+          .sep {
+            border: none;
+            border-top: 1.5px dashed #aaa;
+            margin: 10px 0;
+          }
+
+          .sep-double {
+            border: none;
+            height: 0;
+            border-top: 1.5px dashed #888;
+            border-bottom: 1.5px dashed #888;
+            margin: 10px 0;
+            padding-top: 3px;
+          }
+
+          /* OR Number */
+          .or-number {
+            text-align: center;
+            font-size: 0.82rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            padding: 6px 0;
+          }
+
+          .or-label {
+            font-size: 0.6rem;
+            color: #777;
+            letter-spacing: 1px;
+            display: block;
+            margin-bottom: 2px;
+          }
+
+          /* Detail rows */
+          .detail-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.72rem;
+            padding: 3px 0;
+            line-height: 1.5;
+          }
+
+          .detail-row .lbl {
+            color: #666;
+            text-transform: uppercase;
+            font-size: 0.62rem;
+            letter-spacing: 0.5px;
+          }
+
+          .detail-row .val {
+            font-weight: 600;
+            text-align: right;
+            max-width: 55%;
+            word-break: break-word;
+          }
+
+          /* Items section */
+          .items-section {
+            padding: 6px 0;
+          }
+
+          .items-header {
+            font-size: 0.62rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #777;
+            margin-bottom: 6px;
+          }
+
+          .item-line {
+            font-size: 0.7rem;
+            padding: 2px 0 2px 8px;
+            position: relative;
+            line-height: 1.6;
+          }
+
+          .item-line::before {
+            content: '•';
+            position: absolute;
+            left: 0;
+            color: #999;
+          }
+
+          /* Total */
+          .total-section {
+            text-align: center;
+            padding: 10px 0 4px;
+          }
+
+          .total-label {
+            font-size: 0.6rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #777;
+            margin-bottom: 4px;
+          }
+
+          .total-amount {
+            font-size: 1.6rem;
+            font-weight: 700;
+            letter-spacing: 2px;
+          }
+
+          .total-words {
+            font-size: 0.55rem;
+            color: #999;
+            margin-top: 2px;
+            letter-spacing: 0.5px;
+          }
+
+          /* Notes */
+          .notes-section {
+            font-size: 0.62rem;
+            color: #666;
+            padding: 4px 0;
+            line-height: 1.5;
+          }
+
+          .notes-section strong {
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-size: 0.58rem;
+          }
+
+          /* Footer */
+          .receipt-footer {
+            text-align: center;
+            padding-top: 8px;
+          }
+
+          .footer-msg {
+            font-size: 0.65rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            margin-bottom: 2px;
+          }
+
+          .footer-sub {
+            font-size: 0.52rem;
+            color: #999;
+            letter-spacing: 0.5px;
+          }
+
+          /* Barcode */
+          .barcode-area {
+            text-align: center;
+            padding: 12px 0 4px;
+          }
+
+          .barcode-area svg {
+            display: inline-block;
+          }
+
+          .barcode-num {
+            font-size: 0.52rem;
+            letter-spacing: 2px;
+            color: #555;
+            margin-top: 4px;
+          }
+
+          /* Stars decoration */
+          .stars {
+            text-align: center;
+            font-size: 0.5rem;
+            letter-spacing: 6px;
+            color: #bbb;
+            padding: 4px 0;
+          }
+
+          /* Print overrides */
+          @media print {
+            html, body {
+              background: none !important;
+              padding: 0 !important;
+            }
+            .receipt-wrapper {
+              box-shadow: none !important;
+            }
+            .torn-edge-top, .torn-edge-bottom {
+              display: none !important;
+            }
+            .receipt {
+              box-shadow: none !important;
+              padding: 4px 16px 12px !important;
+              width: 100% !important;
+            }
+          }
         </style>
       </head>
       <body>
-        <div class="header">
-          <h1>PBS BISU</h1>
-          <p>Production Business Services</p>
+        <div class="receipt-wrapper">
+          <div class="torn-edge-top"></div>
+          <div class="receipt">
+
+            <div class="store-name">PBS BISU</div>
+            <div class="store-sub">Production Business Services</div>
+            <div class="store-addr">Bilar, Bohol · Philippines</div>
+
+            <div class="sep-double"></div>
+
+            <div class="or-number">
+              <span class="or-label">OFFICIAL RECEIPT</span>
+              ${item.receipt_number}
+            </div>
+
+            <div class="sep"></div>
+
+            <div class="detail-row">
+              <span class="lbl">Date</span>
+              <span class="val">${dateStr}</span>
+            </div>
+            <div class="detail-row">
+              <span class="lbl">Time</span>
+              <span class="val">${timeStr}</span>
+            </div>
+            <div class="detail-row">
+              <span class="lbl">Customer</span>
+              <span class="val">${item.customer_name || 'Walk-in Customer'}</span>
+            </div>
+            ${item.order_id ? `
+            <div class="detail-row">
+              <span class="lbl">Order ID</span>
+              <span class="val">#${item.order_id}</span>
+            </div>` : ''}
+            <div class="detail-row">
+              <span class="lbl">Payment</span>
+              <span class="val">${item.payment_method || 'Cash'}</span>
+            </div>
+
+            ${itemLines.length > 0 ? `
+            <div class="sep"></div>
+            <div class="items-section">
+              <div class="items-header">Items Purchased</div>
+              ${itemLines.map(il => `<div class="item-line">${il}</div>`).join('')}
+            </div>` : ''}
+
+            <div class="sep-double"></div>
+
+            <div class="total-section">
+              <div class="total-label">Total Amount</div>
+              <div class="total-amount">₱${Number(item.amount).toLocaleString("en-PH", { minimumFractionDigits: 2 })}</div>
+            </div>
+
+            <div class="sep"></div>
+
+            ${item.notes ? `
+            <div class="notes-section">
+              <strong>Notes:</strong> ${item.notes}
+            </div>
+            <div class="sep"></div>` : ''}
+
+            <div class="receipt-footer">
+              <div class="footer-msg">Thank you for your purchase!</div>
+              <div class="footer-sub">This serves as your Official Receipt</div>
+            </div>
+
+            <div class="stars">★ ★ ★ ★ ★</div>
+
+            <div class="barcode-area">
+              <svg viewBox="0 0 ${barcodeWidth} 40" width="${Math.min(barcodeWidth, 200)}" height="36">
+                ${barcodeBars}
+              </svg>
+              <div class="barcode-num">${item.receipt_number}</div>
+            </div>
+
+          </div>
+          <div class="torn-edge-bottom"></div>
         </div>
-        <div class="or-no">OR No. ${item.receipt_number}</div>
-        <div class="row"><span class="label">Date:</span><span class="value">${new Date(item.issued_date).toLocaleDateString()}</span></div>
-        <div class="row"><span class="label">Customer:</span><span class="value">${item.customer_name || 'Walk-in'}</span></div>
-        ${item.order_id ? `<div class="row"><span class="label">Order ID:</span><span class="value">#${item.order_id}</span></div>` : ''}
-        <div class="row"><span class="label">Payment:</span><span class="value">${item.payment_method || 'Cash'}</span></div>
-        ${item.items_summary ? `<div class="items"><div class="items-label">Items:</div>${item.items_summary}</div>` : ''}
-        <div class="row total-row"><span class="label">TOTAL AMOUNT:</span><span class="value">₱${Number(item.amount).toLocaleString()}</span></div>
-        ${item.notes ? `<div style="margin-top:12px;font-size:0.8rem;color:#666"><b>Notes:</b> ${item.notes}</div>` : ''}
-        <div class="footer">Thank you for your purchase!<br>This serves as your official receipt.</div>
       </body>
       </html>
     `);
-    win.document.close();
-    setTimeout(() => { win.print(); }, 300);
+    doc.close();
+
+    // Wait a bit for the font to load, then print
+    setTimeout(() => { 
+      if (iframe.contentWindow) {
+        iframe.contentWindow.focus();
+        iframe.contentWindow.print();
+      }
+      // Remove iframe after a delay so print dialog can finish
+      setTimeout(() => {
+        document.body.removeChild(iframe);
+      }, 10000);
+    }, 500);
   };
 
   const totalAmount = data.reduce((s, d) => s + Number(d.amount || 0), 0);

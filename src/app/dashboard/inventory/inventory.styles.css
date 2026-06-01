@@ -2,6 +2,109 @@
   padding: 24px;
 }
 
+/* ── Summary Cards ── */
+.inv-summary-cards {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.inv-summary-card {
+  flex: 1;
+  min-width: 150px;
+  background: #fff;
+  border-radius: 14px;
+  padding: 18px 20px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.inv-summary-val {
+  font-size: 1.5rem;
+  font-weight: 800;
+  display: block;
+  line-height: 1.2;
+}
+
+.inv-summary-label {
+  font-size: 0.78rem;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+/* ── Header Title & Count ── */
+.inv-header-left {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.inv-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0;
+}
+
+.inv-count {
+  font-size: 0.82rem;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+/* ── Filter Pills ── */
+.inv-filter-pills {
+  display: flex;
+  gap: 6px;
+  padding: 0 24px 16px;
+  flex-wrap: wrap;
+}
+
+.inv-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 16px;
+  border-radius: 20px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  color: #64748b;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.inv-filter-pill:hover {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+}
+
+.inv-filter-pill.inv-pill-active {
+  background: #2563eb;
+  color: white;
+  border-color: #2563eb;
+}
+
+.inv-pill-count {
+  background: rgba(0, 0, 0, 0.08);
+  padding: 1px 7px;
+  border-radius: 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.inv-pill-active .inv-pill-count {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+
 .table-card {
   background: white;
   border-radius: 16px;
@@ -715,6 +818,45 @@
 @media (max-width: 768px) {
   .inventory-section {
     padding: 12px;
+  }
+
+  .inv-summary-cards {
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .inv-summary-card {
+    min-width: calc(50% - 10px);
+    padding: 14px 16px;
+    border-radius: 12px;
+  }
+
+  .inv-summary-val {
+    font-size: 1.25rem;
+  }
+
+  .inv-header-left {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .inv-filter-pills {
+    padding: 0 16px 12px;
+    gap: 6px;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE/Edge */
+  }
+
+  .inv-filter-pills::-webkit-scrollbar {
+    display: none; /* Chrome/Safari/Opera */
+  }
+
+  .inv-filter-pill {
+    padding: 6px 12px;
+    font-size: 0.78rem;
   }
 
   .table-header-container {

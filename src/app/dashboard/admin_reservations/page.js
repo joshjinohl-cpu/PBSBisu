@@ -137,7 +137,7 @@ export default function AdminReservations() {
             ) : (
               filtered.map((res) => (
                 <tr key={res.reservation_id}>
-                  <td>
+                  <td data-label="Customer">
                     <div className="td-user">
                       <div className="td-avatar"><User size={14} /></div>
                       <div>
@@ -146,20 +146,20 @@ export default function AdminReservations() {
                       </div>
                     </div>
                   </td>
-                  <td>
+                  <td data-label="Product">
                     <div className="td-product">
                       <Package size={14} />
                       {res.products?.product_name}
                     </div>
                   </td>
-                  <td>{res.quantity} {res.products?.unit}</td>
-                  <td>
+                  <td data-label="Quantity">{res.quantity} {res.products?.unit}</td>
+                  <td data-label="Pickup Date">
                     <div className="td-date">
                       <Calendar size={14} />
                       {new Date(res.pickup_date).toLocaleDateString()}
                     </div>
                   </td>
-                   <td>
+                   <td data-label="Payment">
                     <div
                       className={`td-payment-toggle ${res.payment_status === 'Paid' ? 'paid' : 'pending'}`}
                       onClick={() => togglePayment(res.reservation_id, res.payment_status)}
@@ -168,13 +168,13 @@ export default function AdminReservations() {
                       {res.payment_status || 'Pending'}
                     </div>
                   </td>
-                  <td>
+                  <td data-label="Status">
                     <span className={`status-pill ${res.status}`}>
                       {getStatusIcon(res.status)}
                       {res.status}
                     </span>
                   </td>
-                  <td>
+                  <td data-label="Actions">
                     <div className="td-actions">
                       {res.status === 'pending' && (
                         <>

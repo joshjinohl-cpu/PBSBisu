@@ -3,10 +3,9 @@
 import React, { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
-import { Search, Plus, Minus, Send, X, Info, Clock, ShoppingCart, Calendar } from "lucide-react";
+import { Search, Plus, Minus, Send, X, Info, Clock, ShoppingCart, Calendar, Trash2 } from "lucide-react";
 import "./catalog.styles.css";
 import Navbar from "@/components/navbar";
-import CartSidebar from "@/components/cart-sidebar";
 
 export default function Catalog() {
   const router = useRouter();
@@ -18,7 +17,7 @@ export default function Catalog() {
   const [activeType, setActiveType] = useState("Products");
   const [quantities, setQuantities] = useState({});
   const [cart, setCart] = useState([]);
-  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isMobileCartOpen, setIsMobileCartOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
   // --- Inquiry States ---
@@ -162,6 +161,49 @@ export default function Catalog() {
       alert("Error sending inquiry: " + err.message);
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  // --- Cart Panel Functions ---
+  const calculateTotal = () => cart.reduce((total, item) => total + (item.price * item.qty), 0);
+
+  const handleIncreaseCart = (product_id) => {
+    const updated = cart.map(item => {
+      if (item.product_id === product_id) {
+        const maxStock = item.stock_quantity || Infinity;
+        if (item.qty >= maxStock) return item;
+        return { ...item, qty: item.qty + 1 };
+      }
+      return item;
+    });
+    setCart(updated);
+    localStorage.setItem('pendingOrder', JSON.stringify(updated));
+  };
+
+  const handleDecreaseCart = (product_id) => {
+    const updated = cart
+      .map(item => item.product_id === product_id ? { ...item, qty: item.qty - 1 } : item)
+      .filter(item => item.qty > 0);
+    setCart(updated);
+    localStorage.setItem('pendingOrder', JSON.stringify(updated));
+  };
+
+  const handleRemoveCart = (product_id) => {
+    const updated = cart.filter(item => item.product_id !== product_id);
+    setCart(updated);
+    localStorage.setItem('pendingOrder', JSON.stringify(updated));
+  };
+
+  const handleProceedToCheckout = () => {
+    if (cart.length === 0) return;
+    const token = localStorage.getItem("token");
+    if (!token) {
+      localStorage.setItem('pendingOrder', JSON.stringify(cart));
+      alert("Please login or create an account to proceed with your order.");
+      router.push('/signin');
+    } else {
+      localStorage.setItem('pendingOrder', JSON.stringify(cart));
+      router.push('/checkout');
     }
   };
 
@@ -363,11 +405,12 @@ export default function Catalog() {
 
   return (
     <div className="catalog-page-wrapper">
-      <Navbar cartCount={cart.reduce((t, i) => t + i.qty, 0)} onCartClick={() => setIsCartOpen(true)} />
+      <Navbar cartCount={cart.reduce((t, i) => t + i.qty, 0)} onCartClick={() => setIsMobileCartOpen(true)} />
 
-      <main className="catalog-container">
+      <div className="catalog-split-layout">
+        <main className="catalog-container">
 
-        <header className="catalog-header">
+          <header className="catalog-header">
           <div className="header-left">
             <h1 className="catalog-title">Products and Services</h1>
             <p className="catalog-subtitle">Browse our fresh produce and auxiliary services.</p>
@@ -516,7 +559,73 @@ export default function Catalog() {
             );
           })}
         </section>
-      </main>
+        </main>
+
+        {/* --- Cart Panel --- */}
+        <aside className={`catalog-cart-panel ${isMobileCartOpen ? 'mobile-open' : ''}`}>
+          {/* Cart Header */}
+          <div className="catalog-cart-header">
+            <h2>Shopping Cart</h2>
+            <button className="mobile-close-btn" onClick={() => setIsMobileCartOpen(false)}>
+              <X size={20} />
+            </button>
+          </div>
+
+          {/* Cart Content */}
+          <div className="catalog-cart-content">
+            {cart.length === 0 ? (
+              <p className="catalog-cart-empty">Your cart is empty.</p>
+            ) : (
+              cart.map((item) => (
+                <div key={item.product_id} className="catalog-cart-item">
+                  <img 
+                    src={item.image_url || "/image/placeholder.png"} 
+                    alt={item.product_name} 
+                    className="catalog-cart-item-img" 
+                  />
+                  <div className="catalog-cart-item-details">
+                    <h4>{item.product_name}</h4>
+                    <p className="catalog-cart-item-price">₱{(item.price * item.qty).toLocaleString()}</p>
+                    <div className="catalog-cart-item-controls">
+                      <div className="catalog-cart-qty">
+                        <button onClick={() => handleDecreaseCart(item.product_id)}><Minus size={14} /></button>
+                        <span>{item.qty}</span>
+                        <button onClick={() => handleIncreaseCart(item.product_id)}><Plus size={14} /></button>
+                      </div>
+                      <button className="catalog-cart-remove" onClick={() => handleRemoveCart(item.product_id)}>
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Cart Footer */}
+          {cart.length > 0 && (
+            <div className="catalog-cart-footer">
+              <div className="catalog-cart-total">
+                <span>Total:</span>
+                <span>₱{calculateTotal().toLocaleString()}</span>
+              </div>
+              <button className="catalog-cart-checkout" onClick={handleProceedToCheckout}>
+                Proceed to Checkout
+              </button>
+            </div>
+          )}
+        </aside>
+      </div>
+
+      {/* Mobile Cart Bar */}
+      {cart.length > 0 && !isMobileCartOpen && (
+        <div className="catalog-mobile-cart-bar">
+          <button className="catalog-mobile-cart-btn" onClick={() => setIsMobileCartOpen(true)}>
+            <span>🛒 {cart.reduce((t, i) => t + i.qty, 0)} item{cart.length > 1 ? 's' : ''}</span>
+            <span>₱{calculateTotal().toLocaleString()}</span>
+          </button>
+        </div>
+      )}
 
       {/* --- Inquiry Modal --- */}
       {isInquiryOpen && selectedService && (
@@ -547,8 +656,6 @@ export default function Catalog() {
           </div>
         </div>
       )}
-
-      <CartSidebar isOpen={isCartOpen} onClose={() => setIsCartOpen(false)} cart={cart} onUpdateCart={setCart} />
     </div>
   );
 }
