@@ -21,6 +21,7 @@ export default function Sidebar({ isOpen, onClose, cart, onUpdateCart = () => {}
     });
     onUpdateCart(updated);
     localStorage.setItem('pendingOrder', JSON.stringify(updated));
+    window.dispatchEvent(new Event('storage'));
   };
 
   const handleDecrease = (product_id) => {
@@ -29,12 +30,18 @@ export default function Sidebar({ isOpen, onClose, cart, onUpdateCart = () => {}
       .filter(item => item.qty > 0);
     onUpdateCart(updated);
     localStorage.setItem('pendingOrder', JSON.stringify(updated));
+    window.dispatchEvent(new Event('storage'));
   };
 
   const handleRemove = (product_id) => {
     const updated = cart.filter(item => item.product_id !== product_id);
     onUpdateCart(updated);
-    localStorage.setItem('pendingOrder', JSON.stringify(updated));
+    if (updated.length > 0) {
+      localStorage.setItem('pendingOrder', JSON.stringify(updated));
+    } else {
+      localStorage.removeItem('pendingOrder');
+    }
+    window.dispatchEvent(new Event('storage'));
   };
 
   const handleProceedToCheckout = () => {
@@ -52,8 +59,7 @@ export default function Sidebar({ isOpen, onClose, cart, onUpdateCart = () => {}
 
   return (
     <>
-      {/* MOVED OVERLAY BEFORE SIDEBAR */}
-      {isOpen && <div className="cart-overlay" onClick={onClose}></div>}
+      {/* Overlay removed so customer can browse while cart is open */}
 
       <div className={`cart-sidebar ${isOpen ? 'open' : ''}`}>
         <div className="cart-sidebar-header">

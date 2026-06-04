@@ -175,6 +175,13 @@ function Dashboard() {
     return () => window.removeEventListener("storage", syncCart);
   }, []);
 
+  // Listen for custom event to open the cart sidebar
+  useEffect(() => {
+    const handler = () => setIsCartOpen(true);
+    window.addEventListener("openCartSidebar", handler);
+    return () => window.removeEventListener("openCartSidebar", handler);
+  }, []);
+
   const handleLogout = () => {
     localStorage.clear();
     window.location.href = "/";

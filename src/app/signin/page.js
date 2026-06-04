@@ -6,6 +6,7 @@ import Link from "next/link";
 import Navbar from "@/components/navbar";
 import Footer from "@/components/footer";
 import CartSidebar from "@/components/cart-sidebar";
+import { supabase } from "@/lib/supabase";
 import "../globals.css";
 
 export default function SignIn() {
@@ -26,6 +27,23 @@ export default function SignIn() {
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
     if (error) setError("");
+  };
+
+  const handleGoogleSignIn = async () => {
+    try {
+      setLoading(true);
+      setError("");
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`
+        }
+      });
+      if (error) throw error;
+    } catch (err) {
+      setError(err.message || "Failed to initialize Google login.");
+      setLoading(false);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -131,6 +149,25 @@ export default function SignIn() {
                 disabled={loading}
               >
                 {loading ? "Signing in..." : "Sign In"}
+              </button>
+
+              <div className="auth-divider">
+                <span>OR</span>
+              </div>
+
+              <button
+                type="button"
+                className="auth-button google-button"
+                disabled={loading}
+                onClick={handleGoogleSignIn}
+              >
+                <svg width="20" height="20" viewBox="0 0 48 48" fill="none">
+                  <path fill="#4285F4" d="M47.532 24.5528C47.532 22.9214 47.3997 21.2811 47.1175 19.6761H24.48V28.5181H37.4434C36.9055 31.8988 34.917 34.5356 32.0106 36.6112V42.2977H39.7584C44.2981 38.16 47.532 31.9566 47.532 24.5528Z" />
+                  <path fill="#34A853" d="M24.48 48.0016C30.9529 48.0016 36.4116 45.8764 40.488 42.2977L32.7402 36.6112C30.4357 38.2515 27.5684 39.1171 24.48 39.1171C18.6653 39.1171 13.7388 35.1583 11.9029 29.8391H4.15515V35.617C8.01633 43.1497 15.7766 48.0016 24.48 48.0016Z" />
+                  <path fill="#FBBC05" d="M11.9029 29.8391C10.963 27.0267 10.963 23.9765 11.9029 21.1641V15.3862H4.15515C-0.384566 24.321 -0.384566 32.6823 4.15515 41.6171L11.9029 29.8391Z" />
+                  <path fill="#EA4335" d="M24.48 9.8845C27.9157 9.7997 31.2582 11.0854 33.7431 13.4353L40.7525 6.4258C36.3117 2.2285 30.4746 -0.1345 24.48 0.00160003C15.7766 0.00160003 8.01633 4.8535 4.15515 12.3862L11.9029 18.1641C13.7388 12.8449 18.6653 8.8861 24.48 9.8845Z" />
+                </svg>
+                {loading ? "Please wait..." : "Continue with Google"}
               </button>
 
               <div className="auth-footer">

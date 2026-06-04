@@ -8,6 +8,17 @@ cloudinary.config({
 });
 
 export async function POST(request) {
+  const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
+  const apiKey = process.env.CLOUDINARY_API_KEY;
+  const apiSecret = process.env.CLOUDINARY_API_SECRET;
+
+  if (!cloudName || !apiKey || !apiSecret) {
+    return NextResponse.json(
+      { error: "Missing Cloudinary credentials. Please add NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET to .env.local." }, 
+      { status: 500 }
+    );
+  }
+
   const { imageUrl } = await request.json();
   
   // Kunin ang Public ID mula sa URL (e.g., "products/v12345/image_name")

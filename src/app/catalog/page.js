@@ -254,7 +254,7 @@ export default function Catalog() {
     });
 
     setQuantities(prev => ({ ...prev, [product.product_id]: 1 }));
-    alert(`${product.product_name} added to cart!`);
+    setIsMobileCartOpen(true);
   };
 
   const filteredItems = (activeType === "Products" ? products : services).filter((item) => {
@@ -411,32 +411,33 @@ export default function Catalog() {
         <main className="catalog-container">
 
           <header className="catalog-header">
-          <div className="header-left">
-            <h1 className="catalog-title">Products and Services</h1>
-            <p className="catalog-subtitle">Browse our fresh produce and auxiliary services.</p>
-          </div>
-          <div className="header-right">
-            <div className="header-right-top">
-              <div className="search-box">
-                <Search className="search-icon" size={18} />
-                <input
-                  type="text"
-                  placeholder="Search..."
-                  className="search-input"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
+            <div className="catalog-header-top">
+              <div className="header-left">
+                <h1 className="catalog-title">Products & Services</h1>
+                <p className="catalog-subtitle">Browse our fresh produce and auxiliary services</p>
               </div>
-              <div className="type-tabs">
-                {["Products", "Services"].map(type => (
-                  <button
-                    key={type}
-                    className={`type-tab ${activeType === type ? 'active' : ''}`}
-                    onClick={() => { setActiveType(type); setFilter("All"); }}
-                  >
-                    {type}
-                  </button>
-                ))}
+              <div className="header-right">
+                <div className="search-box">
+                  <Search className="search-icon" size={16} />
+                  <input
+                    type="text"
+                    placeholder="Search..."
+                    className="search-input"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
+                </div>
+                <div className="type-tabs">
+                  {["Products", "Services"].map(type => (
+                    <button
+                      key={type}
+                      className={`type-tab ${activeType === type ? 'active' : ''}`}
+                      onClick={() => { setActiveType(type); setFilter("All"); }}
+                    >
+                      {type}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
             <div className="cat-tabs">
@@ -453,8 +454,7 @@ export default function Catalog() {
                 </button>
               ))}
             </div>
-          </div>
-        </header>
+          </header>
 
         <section className="products-grid">
           {filteredItems.map((item) => {
@@ -534,10 +534,9 @@ export default function Catalog() {
                     ) : (
 
                       /* ── SERVICES ── */
-                      <div className="product-actions" style={{ marginTop: 'auto' }}>
+                      <div className="product-actions">
                         <button
-                          className="add-to-cart-btn"
-                          style={{ width: '100%', background: '#6366f1' }}
+                          className="inquire-btn"
                           onClick={() => {
                             const userStr = localStorage.getItem("user");
                             if (!userStr) {
@@ -549,7 +548,7 @@ export default function Catalog() {
                             setIsInquiryOpen(true);
                           }}
                         >
-                          <Send size={16} /> Inquire Now
+                          <Send size={14} /> Inquire Now
                         </button>
                       </div>
                     )

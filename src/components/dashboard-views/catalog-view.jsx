@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { Search, Plus, Minus, Send, X, Info, Clock, ShoppingCart, Calendar, Trash2 } from "lucide-react";
 import "@/app/catalog/catalog.styles.css";
@@ -17,6 +17,7 @@ export default function CatalogView() {
   const [userRole, setUserRole] = useState("");
   const [isMobileCartOpen, setIsMobileCartOpen] = useState(false);
   const router = useRouter();
+  const isLocalCartUpdate = useRef(false);
   
   // --- Inquiry States ---
   const [isInquiryOpen, setIsInquiryOpen] = useState(false);
@@ -83,14 +84,32 @@ export default function CatalogView() {
     }
   }, []);
 
+  // Save cart TO localStorage when it changes
   useEffect(() => {
     if (cart.length > 0) {
       localStorage.setItem("pendingOrder", JSON.stringify(cart));
     } else {
       localStorage.removeItem("pendingOrder");
     }
+    isLocalCartUpdate.current = true;
     window.dispatchEvent(new Event("storage"));
   }, [cart]);
+
+  // Sync cart FROM localStorage when CartSidebar (or other components) update it
+  useEffect(() => {
+    const syncCartFromStorage = () => {
+      if (isLocalCartUpdate.current) {
+        isLocalCartUpdate.current = false;
+        return;
+      }
+      const saved = localStorage.getItem("pendingOrder");
+      try {
+        setCart(saved ? JSON.parse(saved) : []);
+      } catch (e) {}
+    };
+    window.addEventListener("storage", syncCartFromStorage);
+    return () => window.removeEventListener("storage", syncCartFromStorage);
+  }, []);
 
   // --- Get announcement for a product ---
   const getAnnouncementForProduct = (productId) => {
@@ -190,6 +209,7 @@ export default function CatalogView() {
       return [...prevCart, { ...product, qty }];
     });
     setQuantities((prev) => ({ ...prev, [product.product_id]: 1 }));
+    window.dispatchEvent(new Event("openCartSidebar"));
   }
 
   // --- Cart Panel Functions ---
@@ -392,54 +412,54 @@ export default function CatalogView() {
   return (
     <div className="catalog-split-layout">
       <div className="catalog-container">
-        <header className="catalog-header">
-        <div className="header-left">
-          <h1 className="catalog-title">Products and Services</h1>
-          <p className="catalog-subtitle">
-            Browse our fresh produce and auxiliary services.
-          </p>
-        </div>
-        <div className="header-right">
-          <div className="header-right-top">
-            <div className="search-box">
-              <Search className="search-icon" size={18} />
-              <input
-                type="text"
-                placeholder="Search products..."
-                className="search-input"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
+      <header className="catalog-header">
+            <div className="catalog-header-top">
+              <div className="header-left">
+                <h1 className="catalog-title">Products & Services</h1>
+                <p className="catalog-subtitle">Browse our fresh produce and auxiliary services</p>
+              </div>
+              <div className="header-right">
+                {userRole !== "external" && (
+                  <>
+                    <div className="search-box">
+                      <Search className="search-icon" size={16} />
+                      <input
+                        type="text"
+                        placeholder="Search..."
+                        className="search-input"
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                      />
+                    </div>
+                    <div className="type-tabs">
+                      {["Products", "Services"].map(type => (
+                        <button 
+                          key={type} 
+                          className={`type-tab ${activeType === type ? 'active' : ''}`}
+                          onClick={() => { setActiveType(type); setFilter("All"); }}
+                        >
+                          {type}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
             {userRole !== "external" && (
-              <div className="type-tabs">
-                {["Products", "Services"].map(type => (
-                  <button 
-                    key={type} 
-                    className={`type-tab ${activeType === type ? 'active' : ''}`}
-                    onClick={() => { setActiveType(type); setFilter("All"); }}
+              <div className="cat-tabs">
+                {["All", ...(activeType === "Products" ? ["Fresh Fish", "Auxiliary Services"] : ["Printing", "Binding", "School Supplies"])].map((cat) => (
+                  <button
+                    key={cat}
+                    className={`filter-tab ${filter === cat ? "active" : ""}`}
+                    onClick={() => setFilter(cat)}
                   >
-                    {type}
+                    {cat}
                   </button>
                 ))}
               </div>
             )}
-          </div>
-          {userRole !== "external" && (
-            <div className="cat-tabs">
-              {["All", ...(activeType === "Products" ? ["Fresh Fish", "Auxiliary Services"] : ["Printing", "Binding", "School Supplies"])].map((cat) => (
-                <button
-                  key={cat}
-                  className={`filter-tab ${filter === cat ? "active" : ""}`}
-                  onClick={() => setFilter(cat)}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      </header>
+          </header>
 
       <section className="products-grid">
         {filteredItems.length > 0 ? (
@@ -482,8 +502,8 @@ export default function CatalogView() {
                     </div>
                   </div>
 
-                  <p className="product-description" style={{ fontSize: '14px', margin: '12px 0' }}>
-                    {item.description || (activeType === "Products" ? "Fresh produce from BISU." : "High-quality auxiliary service.")}
+                  <p className="product-description">
+                    {item.description || (isFish ? "Fresh catch from BISU." : (activeType === "Products" ? "Premium quality product from BISU." : "High-quality auxiliary service."))}
                   </p>
 
                   {/* FISH: announcement-based actions */}
@@ -511,16 +531,15 @@ export default function CatalogView() {
                     ) : (
 
                       /* SERVICES */
-                      <div className="product-actions" style={{ marginTop: 'auto' }}>
+                      <div className="product-actions">
                         <button 
-                          className="add-to-cart-btn" 
-                          style={{ width: '100%', background: '#6366f1' }}
+                          className="inquire-btn" 
                           onClick={() => {
                             setSelectedService(item);
                             setIsInquiryOpen(true);
                           }}
                         >
-                          <Send size={16} /> Inquire Now
+                          <Send size={14} /> Inquire Now
                         </button>
                       </div>
                     )
@@ -539,67 +558,7 @@ export default function CatalogView() {
       </section>
       </div>
 
-      {/* --- Cart Panel --- */}
-      <aside className={`catalog-cart-panel ${isMobileCartOpen ? 'mobile-open' : ''}`}>
-        <div className="catalog-cart-header">
-          <h2>Shopping Cart</h2>
-          <button className="mobile-close-btn" onClick={() => setIsMobileCartOpen(false)}>
-            <X size={20} />
-          </button>
-        </div>
 
-        <div className="catalog-cart-content">
-          {cart.length === 0 ? (
-            <p className="catalog-cart-empty">Your cart is empty.</p>
-          ) : (
-            cart.map((item) => (
-              <div key={item.product_id} className="catalog-cart-item">
-                <img 
-                  src={item.image_url || "/image/placeholder.png"} 
-                  alt={item.product_name} 
-                  className="catalog-cart-item-img" 
-                />
-                <div className="catalog-cart-item-details">
-                  <h4>{item.product_name}</h4>
-                  <p className="catalog-cart-item-price">₱{(item.price * item.qty).toLocaleString()}</p>
-                  <div className="catalog-cart-item-controls">
-                    <div className="catalog-cart-qty">
-                      <button onClick={() => handleDecreaseCart(item.product_id)}><Minus size={14} /></button>
-                      <span>{item.qty}</span>
-                      <button onClick={() => handleIncreaseCart(item.product_id)}><Plus size={14} /></button>
-                    </div>
-                    <button className="catalog-cart-remove" onClick={() => handleRemoveCart(item.product_id)}>
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-
-        {cart.length > 0 && (
-          <div className="catalog-cart-footer">
-            <div className="catalog-cart-total">
-              <span>Total:</span>
-              <span>₱{calculateTotal().toLocaleString()}</span>
-            </div>
-            <button className="catalog-cart-checkout" onClick={handleProceedToCheckout}>
-              Proceed to Checkout
-            </button>
-          </div>
-        )}
-      </aside>
-
-      {/* Mobile Cart Bar */}
-      {cart.length > 0 && !isMobileCartOpen && (
-        <div className="catalog-mobile-cart-bar">
-          <button className="catalog-mobile-cart-btn" onClick={() => setIsMobileCartOpen(true)}>
-            <span>🛒 {cart.reduce((t, i) => t + i.qty, 0)} item{cart.length > 1 ? 's' : ''}</span>
-            <span>₱{calculateTotal().toLocaleString()}</span>
-          </button>
-        </div>
-      )}
 
       {/* Inquiry Modal */}
       {isInquiryOpen && selectedService && (

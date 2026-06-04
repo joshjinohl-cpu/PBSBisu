@@ -114,8 +114,12 @@ export default function Inventory() {
       let image_url = null;
 
       if (imageFile) {
-        // Use shared helper
-        image_url = await uploadToCloudinary(imageFile);
+        try {
+          image_url = await uploadToCloudinary(imageFile);
+        } catch (uploadErr) {
+          showToast("Image upload skipped: " + uploadErr.message, "error");
+          // Continue saving the product without the image
+        }
       }
 
       const { data: insertedProduct, error } = await supabase
@@ -196,8 +200,12 @@ export default function Inventory() {
       let image_url = editingProduct.image_url;
 
       if (editImageFile) {
-        // Kung may bagong file, upload sa Cloudinary gamit ang shared helper
-        image_url = await uploadToCloudinary(editImageFile);
+        try {
+          image_url = await uploadToCloudinary(editImageFile);
+        } catch (uploadErr) {
+          showToast("Image upload skipped: " + uploadErr.message, "error");
+          // Keep the existing image and continue saving other changes
+        }
       }
 
       const { error } = await supabase
@@ -411,11 +419,12 @@ export default function Inventory() {
                       <td data-label="Product ID">#PROD-{item.product_id}</td>
                       <td data-label="Image">
                         <img
-                          src={item.image_url || "/placeholder.png"}
+                          src={item.image_url || "/image/placeholder.png"}
                           alt={item.product_name}
                           className="product-thumb"
                           onError={(e) => {
-                            e.target.src = "/placeholder.png";
+                            e.target.onerror = null;
+                            e.target.src = "/image/placeholder.png";
                           }}
                         />
                       </td>
