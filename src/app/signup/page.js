@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { 
   ArrowLeft, Eye, EyeOff, Loader2, Mail, 
   Lock, User, UserPlus, CheckCircle2,
-  Building2, BadgeCheck
+  Building2, BadgeCheck, GraduationCap
 } from "lucide-react";
 import "../globals.css";
 import Navbar from "@/components/navbar";
@@ -25,9 +25,24 @@ export default function SignUp() {
     confirmPassword: "",
     userType: "student",
     studentId: "",
+    courseId: "",
     department: "",
     employeeId: "",
   });
+  const [coursesList, setCoursesList] = useState([]);
+  const [departmentsList, setDepartmentsList] = useState([]);
+
+  useEffect(() => {
+    async function fetchLookups() {
+      const [coursesRes, deptsRes] = await Promise.all([
+        supabase.from("courses").select("course_id, course_name, college").order("college"),
+        supabase.from("departments").select("department_id, department_name").order("department_name"),
+      ]);
+      if (coursesRes.data) setCoursesList(coursesRes.data);
+      if (deptsRes.data) setDepartmentsList(deptsRes.data);
+    }
+    fetchLookups();
+  }, []);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
@@ -93,7 +108,10 @@ export default function SignUp() {
           email: formData.email,
           password: formData.password,
           userType: formData.userType,
-          ...(formData.userType === "student" && { studentId: formData.studentId }),
+          ...(formData.userType === "student" && { 
+            studentId: formData.studentId,
+            courseId: formData.courseId ? Number(formData.courseId) : null
+          }),
           ...(formData.userType === "faculty" && { 
             department: formData.department,
             employeeId: formData.employeeId 
@@ -268,50 +286,98 @@ export default function SignUp() {
                     borderRadius: "12px",
                     padding: "16px",
                     marginTop: "-4px",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "12px"
                   }}
                 >
-                  <label
-                    htmlFor="studentId"
-                    style={{ display: "flex", alignItems: "center", gap: "6px", color: "#1e40af", fontWeight: "600" }}
-                  >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1e40af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <rect x="2" y="5" width="20" height="14" rx="2"/>
-                      <line x1="2" y1="10" x2="22" y2="10"/>
-                    </svg>
-                    Student ID Number
-                    <span style={{ color: "#ef4444", marginLeft: "2px" }}>*</span>
-                  </label>
-                  <input
-                    type="text"
-                    id="studentId"
-                    name="studentId"
-                    value={formData.studentId}
-                    onChange={(e) => {
-                      // Only allow digits, max 6
-                      const val = e.target.value.replace(/\D/g, "").slice(0, 6);
-                      setFormData({ ...formData, studentId: val });
-                      if (error) setError("");
-                    }}
-                    placeholder="e.g. 637212"
-                    required={formData.userType === "student"}
-                    disabled={loading}
-                    maxLength={6}
-                    inputMode="numeric"
-                    style={{
-                      letterSpacing: "0.15em",
-                      fontWeight: "600",
-                      fontSize: "1.05rem",
-                      color: "#1e3a8a",
-                      background: "#fff",
-                      border: "1.5px solid #93c5fd",
-                    }}
-                  />
-                  <p style={{ margin: "6px 0 0", fontSize: "0.78rem", color: "#6b7280", display: "flex", alignItems: "center", gap: "4px" }}>
-                    <svg width="13" height="13" viewBox="0 0 20 20" fill="#9ca3af">
-                      <path d="M10 0C4.48 0 0 4.48 0 10s4.48 10 10 10 10-4.48 10-10S15.52 0 10 0zm1 15H9v-2h2v2zm0-4H9V5h2v6z"/>
-                    </svg>
-                    Enter your 6-digit BISU student ID number
-                  </p>
+                  <div>
+                    <label
+                      htmlFor="studentId"
+                      style={{ display: "flex", alignItems: "center", gap: "6px", color: "#1e40af", fontWeight: "600" }}
+                    >
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1e40af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="2" y="5" width="20" height="14" rx="2"/>
+                        <line x1="2" y1="10" x2="22" y2="10"/>
+                      </svg>
+                      Student ID Number
+                      <span style={{ color: "#ef4444", marginLeft: "2px" }}>*</span>
+                    </label>
+                    <input
+                      type="text"
+                      id="studentId"
+                      name="studentId"
+                      value={formData.studentId}
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/\D/g, "").slice(0, 6);
+                        setFormData({ ...formData, studentId: val });
+                        if (error) setError("");
+                      }}
+                      placeholder="e.g. 637212"
+                      required={formData.userType === "student"}
+                      disabled={loading}
+                      maxLength={6}
+                      inputMode="numeric"
+                      style={{
+                        letterSpacing: "0.15em",
+                        fontWeight: "600",
+                        fontSize: "1.05rem",
+                        color: "#1e3a8a",
+                        background: "#fff",
+                        border: "1.5px solid #93c5fd",
+                      }}
+                    />
+                    <p style={{ margin: "6px 0 0", fontSize: "0.78rem", color: "#6b7280", display: "flex", alignItems: "center", gap: "4px" }}>
+                      <svg width="13" height="13" viewBox="0 0 20 20" fill="#9ca3af">
+                        <path d="M10 0C4.48 0 0 4.48 0 10s4.48 10 10 10 10-4.48 10-10S15.52 0 10 0zm1 15H9v-2h2v2zm0-4H9V5h2v6z"/>
+                      </svg>
+                      Enter your 6-digit BISU student ID number
+                    </p>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="courseId"
+                      style={{ display: "flex", alignItems: "center", gap: "6px", color: "#1e40af", fontWeight: "600" }}
+                    >
+                      <GraduationCap size={16} color="#1e40af" />
+                      Course / Program
+                      <span style={{ color: "#ef4444", marginLeft: "2px" }}>*</span>
+                    </label>
+                    <select
+                      id="courseId"
+                      name="courseId"
+                      value={formData.courseId}
+                      onChange={handleChange}
+                      required={formData.userType === "student"}
+                      disabled={loading}
+                      style={{
+                        background: "#fff",
+                        border: "1.5px solid #93c5fd",
+                        width: "100%",
+                        padding: "10px 12px",
+                        borderRadius: "8px",
+                        fontSize: "0.95rem",
+                        color: "#1e3a8a",
+                      }}
+                    >
+                      <option value="">— Select your course —</option>
+                      {(() => {
+                        const grouped = {};
+                        coursesList.forEach(c => {
+                          if (!grouped[c.college]) grouped[c.college] = [];
+                          grouped[c.college].push(c);
+                        });
+                        return Object.entries(grouped).map(([college, courses]) => (
+                          <optgroup key={college} label={college}>
+                            {courses.map(c => (
+                              <option key={c.course_id} value={c.course_id}>{c.course_name}</option>
+                            ))}
+                          </optgroup>
+                        ));
+                      })()}
+                    </select>
+                  </div>
                 </div>
               )}
 
@@ -336,20 +402,23 @@ export default function SignUp() {
                       style={{ display: "flex", alignItems: "center", gap: "6px", color: "#166534", fontWeight: "600" }}
                     >
                       <Building2 size={16} color="#166534" />
-                      Department
+                      Department / Office
                       <span style={{ color: "#ef4444", marginLeft: "2px" }}>*</span>
                     </label>
-                    <input
-                      type="text"
+                    <select
                       id="department"
                       name="department"
                       value={formData.department}
                       onChange={handleChange}
-                      placeholder="e.g. College of Engineering"
                       required={formData.userType === "faculty"}
                       disabled={loading}
-                      style={{ background: "#fff", border: "1.5px solid #86efac" }}
-                    />
+                      style={{ background: "#fff", border: "1.5px solid #86efac", width: "100%", padding: "10px 12px", borderRadius: "8px", fontSize: "0.95rem" }}
+                    >
+                      <option value="">— Select department —</option>
+                      {departmentsList.map(d => (
+                        <option key={d.department_id} value={d.department_name}>{d.department_name}</option>
+                      ))}
+                    </select>
                   </div>
 
                   <div>

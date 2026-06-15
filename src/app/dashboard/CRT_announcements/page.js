@@ -1,10 +1,10 @@
 "use client";
 import { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
-import { 
-  Megaphone, Send, Clock, Type, 
-  Calendar, Package, Tag, Trash2, 
-  Edit3, CheckCircle, AlertCircle 
+import {
+  Megaphone, Send, Clock, Type,
+  Calendar, Package, Tag, Trash2,
+  Edit3, CheckCircle, AlertCircle
 } from "lucide-react";
 import "./announcements.styles.css";
 import NiceModal from "@/components/ui/nice-modal";
@@ -47,7 +47,7 @@ export default function PostAnnouncement() {
       message,
       type: "warning",
       onConfirm,
-      onCancel: () => {}
+      onCancel: () => { }
     });
   };
 
@@ -128,13 +128,13 @@ export default function PostAnnouncement() {
           const oldStock = product.stock_quantity || 0;
           const newStock = parseInt(addStock);
           const delta = newStock - oldStock;
-          
+
           // Update products table - SET instead of ADD
           const { error: prodErr } = await supabase
             .from("products")
             .update({ stock_quantity: newStock })
             .eq("product_id", selectedProduct);
-          
+
           if (prodErr) throw prodErr;
 
           // Log in inventory_log with calculated delta
@@ -147,7 +147,7 @@ export default function PostAnnouncement() {
                 action: `Stock updated via Announcement (Set to ${newStock})`,
               }]);
           }
-          
+
           // Refresh products
           fetchProducts();
         }
@@ -155,8 +155,8 @@ export default function PostAnnouncement() {
 
       const id = currentEditingId;
       const method = isEditing && id ? "PATCH" : "POST";
-      const url = isEditing && id 
-        ? `/api/announcements/${id}` 
+      const url = isEditing && id
+        ? `/api/announcements/${id}`
         : "/api/announcements";
 
       const res = await fetch(url, {
@@ -304,7 +304,7 @@ export default function PostAnnouncement() {
             <div className="ann-form-row">
               <div className="ann-field">
                 <label className="ann-label">
-                  <Type size={13} /> Title 
+                  <Type size={13} /> Title
                   <span className="ann-label-optional">(optional)</span>
                 </label>
                 <input
@@ -415,7 +415,7 @@ export default function PostAnnouncement() {
             <div className="ann-form-row ann-form-row-msg">
               <div className="ann-field" style={{ flex: 1 }}>
                 <label className="ann-label">
-                  <Type size={13} /> Message 
+                  <Type size={13} /> Message
                   <span className="ann-label-required">*</span>
                 </label>
                 <textarea

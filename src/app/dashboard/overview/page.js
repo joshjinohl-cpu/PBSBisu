@@ -1,3 +1,5 @@
+
+
 "use client";
 
 import React, { useEffect, useState, useRef } from 'react';
@@ -60,8 +62,8 @@ function Overview() {
         .select('*', { count: 'exact', head: true });
 
       // ── Sales Chart ─────────────────────────────────────────────────────
-      const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun',
-                      'Jul','Aug','Sep','Oct','Nov','Dec'];
+      const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
       const monthlySales = Array(12).fill(0);
       ordersData?.forEach(order => {
         const month = new Date(order.created_at).getMonth();
@@ -101,8 +103,8 @@ function Overview() {
   }
 
   // ── Helpers ──────────────────────────────────────────────────────────────
-  const salesMax  = Math.max(...salesChart.map(d => d.value), 1);
-  const stockMax  = Math.max(...inventoryChart.map(d => d.stock), 1);
+  const salesMax = Math.max(...salesChart.map(d => d.value), 1);
+  const stockMax = Math.max(...inventoryChart.map(d => d.stock), 1);
 
   const truncate = (str, len = 9) =>
     str.length > len ? str.substring(0, len) + '…' : str;
@@ -113,10 +115,10 @@ function Overview() {
   // ── Build SVG polyline points for inventory line chart ──────────────────
   const LINE_W = 520;
   const LINE_H = 180;
-  const PAD_L  = 48;
-  const PAD_R  = 16;
-  const PAD_T  = 16;
-  const PAD_B  = 40;
+  const PAD_L = 48;
+  const PAD_R = 16;
+  const PAD_T = 16;
+  const PAD_B = 40;
   const chartW = LINE_W - PAD_L - PAD_R;
   const chartH = LINE_H - PAD_T - PAD_B;
 
@@ -134,8 +136,8 @@ function Overview() {
 
   const areaPoints = inventoryChart.length > 0
     ? `${getX(0)},${PAD_T + chartH} ` +
-      inventoryChart.map((d, i) => `${getX(i)},${getY(d.stock)}`).join(' ') +
-      ` ${getX(inventoryChart.length - 1)},${PAD_T + chartH}`
+    inventoryChart.map((d, i) => `${getX(i)},${getY(d.stock)}`).join(' ') +
+    ` ${getX(inventoryChart.length - 1)},${PAD_T + chartH}`
     : '';
 
   const yTicks = [0, 25, 50, 75, 100].map(pct => ({
@@ -171,10 +173,10 @@ function Overview() {
       {/* ── Stats Grid ─────────────────────────────────────────────────── */}
       <div className="stats-grid">
         {[
-          { title: 'Total Revenue',  val: `₱${realStats.revenue.toLocaleString()}`, ic: <DollarSign size={22} />, cl: 'stat-green' },
-          { title: 'Total Orders',   val: realStats.orders,    ic: <ClipboardList size={22} />, cl: 'stat-blue' },
-          { title: 'Low Stock Items',val: realStats.lowStock,  ic: <Package size={22} />,       cl: realStats.lowStock > 0 ? 'stat-red-alert' : 'stat-orange' },
-          { title: 'Active Users',   val: realStats.users,     ic: <Users size={22} />,         cl: 'stat-purple' },
+          { title: 'Total Revenue', val: `₱${realStats.revenue.toLocaleString()}`, ic: <DollarSign size={22} />, cl: 'stat-green' },
+          { title: 'Total Orders', val: realStats.orders, ic: <ClipboardList size={22} />, cl: 'stat-blue' },
+          { title: 'Low Stock Items', val: realStats.lowStock, ic: <Package size={22} />, cl: realStats.lowStock > 0 ? 'stat-red-alert' : 'stat-orange' },
+          { title: 'Active Users', val: realStats.users, ic: <Users size={22} />, cl: 'stat-purple' },
         ].map((s, i) => (
           <div key={i} className={`stat-card ${s.title === 'Low Stock Items' && realStats.lowStock > 0 ? 'pulse-border' : ''}`}>
             <div className="stat-header">
@@ -258,7 +260,7 @@ function Overview() {
               >
                 <defs>
                   <linearGradient id="lineAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%"   stopColor="#10b981" stopOpacity="0.18" />
+                    <stop offset="0%" stopColor="#10b981" stopOpacity="0.18" />
                     <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
                   </linearGradient>
                 </defs>

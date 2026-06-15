@@ -20,11 +20,23 @@ export default function Customers() {
   const [deleteModal, setDeleteModal] = useState(false);
   const [deleteCustomer, setDeleteCustomer] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [coursesList, setCoursesList] = useState([]);
+  const [departmentsList, setDepartmentsList] = useState([]);
 
   useEffect(() => { 
     fetchRoles();
-    fetchCustomers(); 
+    fetchCustomers();
+    fetchLookups();
   }, []);
+
+  async function fetchLookups() {
+    const [coursesRes, deptsRes] = await Promise.all([
+      supabase.from("courses").select("course_id, course_name, college").order("college"),
+      supabase.from("departments").select("department_id, department_name").order("department_name"),
+    ]);
+    if (coursesRes.data) setCoursesList(coursesRes.data);
+    if (deptsRes.data) setDepartmentsList(deptsRes.data);
+  }
 
   async function fetchRoles() {
     const { data } = await supabase.from("user_roles").select("*");
@@ -39,8 +51,8 @@ export default function Customers() {
         .select(`
           user_id, fname, mname, lname, ext, email, status, created_at,
           user_roles!inner(user_role_id, role_name),
-          student_profiles(student_id_number),
-          faculty_profiles(employee_id, departments(department_name))
+          student_profiles(student_id_number, course_id),
+          faculty_profiles(employee_id, department_id)
         `)
         .neq("user_roles.role_name", "admin")
         .neq("user_roles.role_name", "staff")
@@ -59,13 +71,14 @@ export default function Customers() {
     const sp = Array.isArray(customer.student_profiles) ? customer.student_profiles[0] : customer.student_profiles;
     const fp = Array.isArray(customer.faculty_profiles) ? customer.faculty_profiles[0] : customer.faculty_profiles;
     setEditCustomer(customer);
-    setEditRoleId(customer.user_role_id || "");
+    setEditRoleId(customer.user_roles?.user_role_id || "");
     setEditProfile({
       name: customer.fullname,
       email: customer.email,
       role: customer.user_roles?.role_name || "customer",
       studentId: sp?.student_id_number || "",
-      department: fp?.departments?.department_name || "",
+      courseId: sp?.course_id || "",
+      department: fp?.department_id ? departmentsList.find(d => d.department_id === fp.department_id)?.department_name || "" : "",
       employeeId: fp?.employee_id || ""
     });
     setEditModal(true);
@@ -74,19 +87,24 @@ export default function Customers() {
   async function handleEditSave() {
     setEditLoading(true);
     try {
+      const roleIdNum = editRoleId ? Number(editRoleId) : null;
       const { error } = await supabase
         .from("users")
-        .update({ user_role_id: editRoleId })
+        .update({ user_role_id: roleIdNum })
         .eq("user_id", editCustomer.user_id);
       if (error) throw error;
       
-      const newRoleName = roles.find(r => r.user_role_id === Number(editRoleId))?.role_name || "";
+      const newRoleName = roles.find(r => r.user_role_id.toString() === editRoleId.toString())?.role_name || "";
 
       // Update role-specific profile
       if (newRoleName === "student") {
         await supabase
           .from("student_profiles")
-          .upsert({ user_id: editCustomer.user_id, student_id_number: editProfile.studentId }, { onConflict: 'user_id' });
+          .upsert({ 
+            user_id: editCustomer.user_id, 
+            student_id_number: editProfile.studentId,
+            course_id: editProfile.courseId ? Number(editProfile.courseId) : null
+          }, { onConflict: 'user_id' });
       } else if (newRoleName === "faculty") {
         let deptId = null;
         if (editProfile.department) {
@@ -112,10 +130,10 @@ export default function Customers() {
           c.user_id === editCustomer.user_id 
             ? { 
                 ...c, 
-                user_role_id: editRoleId, 
+                user_role_id: roleIdNum, 
                 user_roles: { ...c.user_roles, role_name: newRoleName },
-                student_profiles: newRoleName === "student" ? [{ student_id_number: editProfile.studentId }] : c.student_profiles,
-                faculty_profiles: newRoleName === "faculty" ? [{ department: editProfile.department, employee_id: editProfile.employeeId }] : c.faculty_profiles
+                student_profiles: newRoleName === "student" ? { student_id_number: editProfile.studentId, course_id: editProfile.courseId ? Number(editProfile.courseId) : null } : c.student_profiles,
+                faculty_profiles: newRoleName === "faculty" ? { department_id: deptId, employee_id: editProfile.employeeId } : c.faculty_profiles
               } 
             : c
         )
@@ -257,10 +275,15 @@ export default function Customers() {
                           const fp = Array.isArray(customer.faculty_profiles) ? customer.faculty_profiles[0] : customer.faculty_profiles;
                           return (
                             <>
-                              {customer.user_roles?.role_name === 'student' && sp?.student_id_number}
+                              {customer.user_roles?.role_name === 'student' && (
+                                <div>
+                                  {sp?.student_id_number && <div>ID: {sp.student_id_number}</div>}
+                                  {sp?.course_id && <div>{coursesList.find(c => c.course_id === sp.course_id)?.course_name}</div>}
+                                </div>
+                              )}
                               {customer.user_roles?.role_name === 'faculty' && (
                                 <div className="cs-faculty-info">
-                                  {fp?.departments?.department_name && <div>Dept: {fp.departments.department_name}</div>}
+                                  {fp?.department_id && <div>Dept: {departmentsList.find(d => d.department_id === fp.department_id)?.department_name}</div>}
                                   {fp?.employee_id && <div>ID: {fp.employee_id}</div>}
                                 </div>
                               )}
@@ -323,29 +346,58 @@ export default function Customers() {
             </div>
 
             {roles.find(r => r.user_role_id === Number(editRoleId))?.role_name === "student" && (
-              <div className="modal-field">
-                <label>Student ID</label>
-                <input
-                  type="text"
-                  value={editProfile.studentId}
-                  onChange={(e) => setEditProfile({ ...editProfile, studentId: e.target.value })}
-                  className="modal-input"
-                  placeholder="6-digit ID"
-                />
-              </div>
+              <>
+                <div className="modal-field">
+                  <label>Student ID</label>
+                  <input
+                    type="text"
+                    value={editProfile.studentId}
+                    onChange={(e) => setEditProfile({ ...editProfile, studentId: e.target.value })}
+                    className="modal-input"
+                    placeholder="6-digit ID"
+                  />
+                </div>
+                <div className="modal-field">
+                  <label>Course / Program</label>
+                  <select
+                    value={editProfile.courseId}
+                    onChange={(e) => setEditProfile({ ...editProfile, courseId: e.target.value })}
+                    className="modal-select"
+                  >
+                    <option value="">— Select course —</option>
+                    {(() => {
+                      const grouped = {};
+                      coursesList.forEach(c => {
+                        if (!grouped[c.college]) grouped[c.college] = [];
+                        grouped[c.college].push(c);
+                      });
+                      return Object.entries(grouped).map(([college, courses]) => (
+                        <optgroup key={college} label={college}>
+                          {courses.map(c => (
+                            <option key={c.course_id} value={c.course_id}>{c.course_name}</option>
+                          ))}
+                        </optgroup>
+                      ));
+                    })()}
+                  </select>
+                </div>
+              </>
             )}
 
             {roles.find(r => r.user_role_id === Number(editRoleId))?.role_name === "faculty" && (
               <>
                 <div className="modal-field">
-                  <label>Department</label>
-                  <input
-                    type="text"
+                  <label>Department / Office</label>
+                  <select
                     value={editProfile.department}
                     onChange={(e) => setEditProfile({ ...editProfile, department: e.target.value })}
-                    className="modal-input"
-                    placeholder="Department Name"
-                  />
+                    className="modal-select"
+                  >
+                    <option value="">— Select department —</option>
+                    {departmentsList.map(d => (
+                      <option key={d.department_id} value={d.department_name}>{d.department_name}</option>
+                    ))}
+                  </select>
                 </div>
                 <div className="modal-field">
                   <label>Employee ID</label>

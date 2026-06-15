@@ -13,12 +13,12 @@ import './orders.styles.css';
 
 const STATUS_MAP = {
   1: "pending", 2: "ready", 3: "rejected", 4: "pending", 5: "archived", 
-  7: "active", 8: "preparing", 9: "cancelled", 
+  6: "accepted", 7: "active", 8: "preparing", 9: "cancelled", 
   12: "checking", 13: "confirmed", 14: "delivered", 15: "paid"
 };
 
 const REV_STATUS_MAP = {
-  "pending": 1, "ready": 2, "rejected": 3, "archived": 5, 
+  "pending": 1, "ready": 2, "rejected": 3, "archived": 5, "accepted": 6,
   "active": 7, "preparing": 8, "cancelled": 9, "checking": 12, 
   "confirmed": 13, "delivered": 14, "paid": 15
 };
@@ -33,6 +33,12 @@ const STATUS_STEPS = [
   { key: "preparing", label: "Preparing",      icon: "🧑‍🍳", desc: "Your items are being prepared" },
   { key: "ready",     label: "Ready",          icon: "📦", desc: "Order is ready for pickup/delivery" },
   { key: "delivered", label: "Delivered",      icon: "🎉", desc: "Order successfully delivered" },
+];
+
+// Service inquiry progress steps shown in the view modal
+const SERVICE_STATUS_STEPS = [
+  { key: "pending",  label: "Inquiry Submitted", icon: "📋", desc: "Your service inquiry has been submitted" },
+  { key: "accepted", label: "Accepted",           icon: "✅", desc: "Inquiry accepted by PBS staff" },
 ];
 
 // Only pending orders can be edited by customers
@@ -52,6 +58,9 @@ const STATUS_FILTER_OPTIONS = [
 // Status options available for admin to select
 const STATUS_OPTIONS = ["pending", "confirmed", "preparing", "ready", "delivered", "cancelled"];
 
+// Status options for auxiliary service inquiries only
+const SERVICE_STATUS_OPTIONS = ["pending", "accepted", "rejected"];
+
 // Get the current step index based on order status
 function getStepIndex(status) {
   const s = (status || "").toLowerCase();
@@ -60,6 +69,14 @@ function getStepIndex(status) {
   if (s === "preparing")                         return 2;
   if (s === "ready" || s === "ready for pickup") return 3;
   if (s === "delivered" || s === "completed")    return 4;
+  return 0;
+}
+
+// Get the current step index for service inquiries
+function getServiceStepIndex(status) {
+  const s = (status || "").toLowerCase();
+  if (s === "pending")  return 0;
+  if (s === "accepted") return 1;
   return 0;
 }
 
@@ -85,6 +102,8 @@ export default function OrdersPage() {
   const [searchTerm, setSearchTerm]       = useState("");
   const [statusFilter, setStatusFilter]   = useState("all");
   const [isAdmin, setIsAdmin]             = useState(false);
+  const [activeTab, setActiveTab]         = useState("products");
+  const [customerTab, setCustomerTab]     = useState("all");
 
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [orderItems, setOrderItems]       = useState([]);
@@ -161,8 +180,11 @@ export default function OrdersPage() {
       let usersMap = {};
       if (customerIds.length > 0) {
         const { data: usersData } = await supabase
-          .from('users').select('user_id, fname, mname, lname, ext').in('user_id', customerIds);
-        if (usersData) usersMap = Object.fromEntries(usersData.map(u => [u.user_id, [u.fname, u.mname, u.lname, u.ext].filter(Boolean).join(" ")]));
+          .from('users').select('user_id, fname, mname, lname, ext, user_roles(role_name)').in('user_id', customerIds);
+        if (usersData) usersMap = Object.fromEntries(usersData.map(u => [u.user_id, {
+          name: [u.fname, u.mname, u.lname, u.ext].filter(Boolean).join(" "),
+          role: u.user_roles?.role_name || "customer"
+        }]));
       }
 
       // Fetch product names for orders
@@ -193,7 +215,8 @@ export default function OrdersPage() {
 
       const formattedOrders = (ordersData || []).map(o => ({
         ...o,
-        customer:   usersMap[o.user_id] || "Guest Customer",
+        customer:       usersMap[o.user_id]?.name || "Guest Customer",
+        customer_role:  usersMap[o.user_id]?.role || "customer",
         order_name: orderNamesMap[o.order_id] ? orderNamesMap[o.order_id].join(', ') : '',
         status:     STATUS_MAP[o.status_type_id] || "pending",
         payment_method: PM_MAP[o.payment_method_id] || "COD",
@@ -204,7 +227,8 @@ export default function OrdersPage() {
       const formattedInquiries = inqData.map(i => ({
         ...i,
         order_id:   i.id, // Use ID as order_id for internal keying
-        customer:   usersMap[i.user_id] || "Guest Customer",
+        customer:       usersMap[i.user_id]?.name || "Guest Customer",
+        customer_role:  usersMap[i.user_id]?.role || "customer",
         order_name: i.auxiliary_services?.name || "Service Inquiry",
         status:     STATUS_MAP[i.status_type_id] || "pending",
         total_amount: (i.auxiliary_services?.price || 0) * (i.quantity || 1),
@@ -320,14 +344,22 @@ export default function OrdersPage() {
       const idKey = cancelOrder.is_inquiry ? 'id' : 'order_id';
 
       if (isAdmin) {
-        // Admin: soft delete
-        const { error } = await supabase
-          .from(table)
-          .update({ 
-            is_deleted: true, 
-            deleted_at: new Date().toISOString() 
-          })
-          .eq(idKey, cancelOrder.order_id);
+        let error;
+        if (cancelOrder.is_inquiry) {
+          // Hard delete inquiries since they don't have is_deleted/deleted_at
+          const res = await supabase.from(table).delete().eq(idKey, cancelOrder.order_id);
+          error = res.error;
+        } else {
+          // Admin: soft delete for orders
+          const res = await supabase
+            .from(table)
+            .update({ 
+              is_deleted: true, 
+              deleted_at: new Date().toISOString() 
+            })
+            .eq(idKey, cancelOrder.order_id);
+          error = res.error;
+        }
 
         if (error) throw error;
         setOrders(prev => prev.filter(o => o.order_id !== cancelOrder.order_id));
@@ -399,7 +431,22 @@ export default function OrdersPage() {
   };
 
   // Filter orders by search term and status
-  const filtered = orders.filter(o => {
+  // First filter by active tab (all / student / faculty / external) and type (products vs services)
+  const typeFiltered = orders.filter(o => 
+    activeTab === "products" ? !o.is_inquiry : o.is_inquiry
+  );
+
+  const tabFiltered = customerTab === "all"
+    ? typeFiltered
+    : typeFiltered.filter(o => {
+        const r = (o.customer_role || "").toLowerCase();
+        if (customerTab === "student") return r === "student";
+        if (customerTab === "faculty") return r === "faculty";
+        if (customerTab === "external") return r === "customer" || r === "external" || r === "";
+        return true;
+      });
+
+  const filtered = tabFiltered.filter(o => {
     const inquiryID = o.is_inquiry ? `INQ-${o.order_id.toString().padStart(4, '0')}` : "";
     const matchSearch =
       o.customer.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -412,13 +459,16 @@ export default function OrdersPage() {
     return matchSearch && matchStatus;
   });
 
-  const currentStep = selectedOrder ? getStepIndex(selectedOrder.status) : 0;
+  const currentStep = selectedOrder
+    ? (selectedOrder.is_inquiry ? getServiceStepIndex(selectedOrder.status) : getStepIndex(selectedOrder.status))
+    : 0;
+  const isRejected = selectedOrder?.is_inquiry && (selectedOrder.status || "").toLowerCase() === "rejected";
 
   // Count orders per status for filter pill badges
   const statusCounts = STATUS_FILTER_OPTIONS.reduce((acc, opt) => {
     acc[opt.value] = opt.value === "all"
-      ? orders.length
-      : orders.filter(o => (o.status || "").toLowerCase() === opt.value.toLowerCase()).length;
+      ? tabFiltered.length
+      : tabFiltered.filter(o => (o.status || "").toLowerCase() === opt.value.toLowerCase()).length;
     return acc;
   }, {});
 
@@ -431,16 +481,10 @@ export default function OrdersPage() {
       {isAdmin && (
         <div style={{ display: "flex", gap: 16, marginBottom: 20, flexWrap: "wrap" }}>
           {[
-            { label: "Total Orders", val: orders.length, color: "#3b82f6" },
-            { label: "Paid", val: orders.filter(o => 
-              (o.payment_status || "").toLowerCase() === "paid" || 
-              (o.status || "").toLowerCase() === "delivered"
-            ).length, color: "#16a34a" },
-            { label: "Unpaid", val: orders.filter(o => 
-              (o.payment_status || "").toLowerCase() !== "paid" && 
-              (o.status || "").toLowerCase() !== "delivered"
-            ).length, color: "#ef4444" },
-            { label: "Total Revenue", val: `₱${orders.reduce((s, o) => s + Number(o.total_amount || 0), 0).toLocaleString()}`, color: "#6366f1" },
+            { label: "Total Revenue", val: `₱${tabFiltered.reduce((s, o) => s + Number(o.total_amount || 0), 0).toLocaleString()}`, color: "#6366f1" },
+            { label: activeTab === "services" ? "Accepted (Total ₱)" : "Completed (Total ₱)", val: `₱${tabFiltered.filter(o => { const st = (o.status || "").toLowerCase(); return activeTab === "services" ? st === "accepted" : (st === "delivered" || st === "completed"); }).reduce((s, o) => s + Number(o.total_amount || 0), 0).toLocaleString(undefined, {minimumFractionDigits: 2})}`, color: "#16a34a" },
+            { label: "Pending (Total ₱)", val: `₱${tabFiltered.filter(o => (o.status || "").toLowerCase() === "pending").reduce((s, o) => s + Number(o.total_amount || 0), 0).toLocaleString(undefined, {minimumFractionDigits: 2})}`, color: "#eab308" },
+            { label: activeTab === "services" ? "Rejected (Total ₱)" : "Canceled (Total ₱)", val: `₱${tabFiltered.filter(o => { const st = (o.status || "").toLowerCase(); return activeTab === "services" ? st === "rejected" : (st === "cancelled" || st === "rejected"); }).reduce((s, o) => s + Number(o.total_amount || 0), 0).toLocaleString(undefined, {minimumFractionDigits: 2})}`, color: "#ef4444" },
           ].map((card, i) => (
             <div key={i} style={{ flex: 1, minWidth: 150, background: "#fff", borderRadius: 14, padding: "18px 20px", boxShadow: "0 1px 6px rgba(0,0,0,0.06)" }}>
               <span style={{ fontSize: "1.5rem", fontWeight: 800, color: card.color, display: "block" }}>{card.val}</span>
@@ -450,10 +494,57 @@ export default function OrdersPage() {
         </div>
       )}
 
+      {/* Tab Switcher — Product Orders / Auxiliary Services */}
+      <div className="modern-tab-switcher" style={{ marginBottom: 20 }}>
+        <button
+          type="button"
+          className={`modern-tab-btn ${activeTab === "products" ? "active" : ""}`}
+          onClick={() => { setActiveTab("products"); setCustomerTab("all"); setStatusFilter("all"); setSearchTerm(""); }}
+        >
+          Product Orders
+        </button>
+        <button
+          type="button"
+          className={`modern-tab-btn ${activeTab === "services" ? "active" : ""}`}
+          onClick={() => { setActiveTab("services"); setCustomerTab("all"); setStatusFilter("all"); setSearchTerm(""); }}
+        >
+          Auxiliary Services
+        </button>
+      </div>
+
+      {/* Customer Type Filter Tabs */}
+      {isAdmin && (() => {
+        const base = orders.filter(o => activeTab === "products" ? !o.is_inquiry : o.is_inquiry);
+        const countAll      = base.length;
+        const countStudent  = base.filter(o => (o.customer_role || "").toLowerCase() === "student").length;
+        const countFaculty  = base.filter(o => (o.customer_role || "").toLowerCase() === "faculty").length;
+        const countExternal = base.filter(o => { const r = (o.customer_role || "").toLowerCase(); return r === "customer" || r === "external" || r === ""; }).length;
+        return (
+          <div className="om-customer-tabs" style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
+            {[
+              { key: "all",      label: "All Orders",  count: countAll,     icon: "📊" },
+              { key: "student",  label: "Student",      count: countStudent, icon: "🎓" },
+              { key: "faculty",  label: "Faculty",      count: countFaculty, icon: "👨‍🏫" },
+              { key: "external", label: "External",     count: countExternal,icon: "👤" },
+            ].map(tab => (
+              <button
+                key={tab.key}
+                type="button"
+                className={`om-filter-pill ${customerTab === tab.key ? 'om-pill-active' : ''}`}
+                onClick={() => { setCustomerTab(tab.key); setStatusFilter("all"); }}
+              >
+                <span>{tab.icon} {tab.label}</span>
+                <span className="om-pill-count">{tab.count}</span>
+              </button>
+            ))}
+          </div>
+        );
+      })()}
+
       <div className="om-card">
         <div className="om-card-header">
           <div className="om-header-left">
-            <h2 className="om-title">{isAdmin ? "All Orders" : "My Orders"}</h2>
+            <h2 className="om-title">{activeTab === "services" ? (isAdmin ? "All Service Inquiries" : "My Service Inquiries") : (isAdmin ? "All Orders" : "My Orders")}</h2>
             <span className="om-count">
               {filtered.length} order{filtered.length !== 1 ? 's' : ''}
             </span>
@@ -498,23 +589,7 @@ export default function OrdersPage() {
           </div>
         </div>
 
-        {/* Status filter pills — admin only */}
-        {isAdmin && (
-          <div className="om-filter-pills">
-            {STATUS_FILTER_OPTIONS.map(opt => (
-              <button 
-                key={opt.value}
-                className={`om-filter-pill ${statusFilter === opt.value ? "om-pill-active" : ""}`}
-                onClick={() => setStatusFilter(opt.value)}
-              >
-                {opt.label}
-                {statusCounts[opt.value] > 0 && (
-                  <span className="om-pill-count">{statusCounts[opt.value]}</span>
-                )}
-              </button>
-            ))}
-          </div>
-        )}
+
 
         {/* Orders Table */}
         <div className="om-table-wrap">
@@ -606,7 +681,7 @@ export default function OrdersPage() {
                           onChange={e => updateStatus(order.order_id, e.target.value)}
                           disabled={statusLoading}
                         >
-                          {STATUS_OPTIONS.map(s => (
+                          {(order.is_inquiry ? SERVICE_STATUS_OPTIONS : STATUS_OPTIONS).map(s => (
                             <option key={s} value={s}>
                               {s.charAt(0).toUpperCase() + s.slice(1)}
                             </option>
@@ -687,7 +762,7 @@ export default function OrdersPage() {
                     onChange={e => updateStatus(selectedOrder.order_id, e.target.value)}
                     disabled={statusLoading}
                   >
-                    {STATUS_OPTIONS.map(s => (
+                    {(selectedOrder.is_inquiry ? SERVICE_STATUS_OPTIONS : STATUS_OPTIONS).map(s => (
                       <option key={s} value={s}>
                         {s.charAt(0).toUpperCase() + s.slice(1)}
                       </option>
@@ -768,37 +843,66 @@ export default function OrdersPage() {
 
               {/* Order Progress Steps */}
               <div className="om-modal-divider" />
-              <h4 className="om-modal-section-title">Order Progress</h4>
-              <div className="om-steps">
-                {STATUS_STEPS.map((step, i) => {
-                  const isCompleted = i < currentStep;
-                  const isCurrent   = i === currentStep;
-                  return (
-                    <div 
-                      key={step.key}
-                      className={`om-step ${isCompleted ? "done" : ""} ${isCurrent ? "current" : ""} ${i > currentStep ? "pending-step" : ""}`}
-                    >
-                      <div className="om-step-left">
-                        <div className="om-step-icon">
-                          {isCompleted 
-                            ? <CheckCircle size={16} />
-                            : isCurrent 
-                              ? <span className="om-step-emoji">{step.icon}</span>
-                              : <span className="om-step-num">{i + 1}</span>}
-                        </div>
-                        {i < STATUS_STEPS.length - 1 && (
-                          <div className={`om-step-line ${isCompleted ? "done" : ""}`} />
-                        )}
-                      </div>
-                      <div className="om-step-content">
-                        <div className="om-step-label">{step.label}</div>
-                        <div className="om-step-desc">{step.desc}</div>
-                        {isCurrent && <div className="om-step-badge">Current Status</div>}
+              <h4 className="om-modal-section-title">{selectedOrder.is_inquiry ? "Inquiry Progress" : "Order Progress"}</h4>
+              {selectedOrder.is_inquiry && isRejected ? (
+                /* Rejected inquiry — show a simple rejected state */
+                <div className="om-steps">
+                  <div className="om-step done">
+                    <div className="om-step-left">
+                      <div className="om-step-icon"><CheckCircle size={16} /></div>
+                      <div className="om-step-line done" />
+                    </div>
+                    <div className="om-step-content">
+                      <div className="om-step-label">Inquiry Submitted</div>
+                      <div className="om-step-desc">Your service inquiry was submitted</div>
+                    </div>
+                  </div>
+                  <div className="om-step current" style={{ '--step-accent': '#ef4444' }}>
+                    <div className="om-step-left">
+                      <div className="om-step-icon" style={{ background: '#fee2e2', borderColor: '#ef4444', color: '#ef4444' }}>
+                        <span className="om-step-emoji">❌</span>
                       </div>
                     </div>
-                  );
-                })}
-              </div>
+                    <div className="om-step-content">
+                      <div className="om-step-label" style={{ color: '#ef4444' }}>Rejected</div>
+                      <div className="om-step-desc" style={{ color: '#fca5a5' }}>Inquiry was not approved</div>
+                      <div className="om-step-badge" style={{ background: '#fef2f2', color: '#ef4444', borderColor: '#fecaca' }}>Current Status</div>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="om-steps">
+                  {(selectedOrder.is_inquiry ? SERVICE_STATUS_STEPS : STATUS_STEPS).map((step, i) => {
+                    const stepsArr = selectedOrder.is_inquiry ? SERVICE_STATUS_STEPS : STATUS_STEPS;
+                    const isCompleted = i < currentStep;
+                    const isCurrent   = i === currentStep;
+                    return (
+                      <div 
+                        key={step.key}
+                        className={`om-step ${isCompleted ? "done" : ""} ${isCurrent ? "current" : ""} ${i > currentStep ? "pending-step" : ""}`}
+                      >
+                        <div className="om-step-left">
+                          <div className="om-step-icon">
+                            {isCompleted 
+                              ? <CheckCircle size={16} />
+                              : isCurrent 
+                                ? <span className="om-step-emoji">{step.icon}</span>
+                                : <span className="om-step-num">{i + 1}</span>}
+                          </div>
+                          {i < stepsArr.length - 1 && (
+                            <div className={`om-step-line ${isCompleted ? "done" : ""}`} />
+                          )}
+                        </div>
+                        <div className="om-step-content">
+                          <div className="om-step-label">{step.label}</div>
+                          <div className="om-step-desc">{step.desc}</div>
+                          {isCurrent && <div className="om-step-badge">Current Status</div>}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
 
               {/* Order Items List */}
               {itemsLoading ? (

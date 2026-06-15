@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 // GET: All inquiries (for Admin)
 const STATUS_MAP = {
   1: "pending", 2: "ready", 3: "rejected", 4: "pending", 5: "archived", 
-  6: "approved", 7: "active", 8: "processing", 9: "cancelled", 
+  6: "accepted", 7: "active", 8: "processing", 9: "cancelled", 
   12: "checking", 13: "confirmed", 14: "completed", 15: "paid"
 };
 const CAT_MAP = { 1: "School Supplies", 2: "Binding", 3: "Others", 4: "Printing" };

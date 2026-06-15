@@ -218,9 +218,9 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
       <nav className="navbar">
         <div className="navbar-container">
           {/* Hamburger button — opens sidebar (Hidden for admin/staff to remove limited view) */}
-          {!isAdminOrStaff && (
+          {mounted && isLoggedIn && !isAdminOrStaff && (
             <button
-              className={`hamburger ${sidebarOpen ? "open" : ""} ${mounted && isLoggedIn ? "force-show" : ""}`}
+              className={`hamburger ${sidebarOpen ? "open" : ""} force-show`}
               onClick={() => setSidebarOpen(true)}
               aria-label="Open menu"
             >
@@ -255,6 +255,7 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
           <div className="navbar-brand">
             <Link href="/">
               <img src="/logo.png" alt="PBS Logo" className="navbar-brand-image" />
+              <span className="brand-pbs">PBS BISU</span>
             </Link>
           </div>
 
@@ -282,7 +283,7 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
             {cartCount > 0 && (
               <div 
                 className="navbar-cart-indicator" 
-                onClick={() => setSidebarOpen(true)} 
+                onClick={handleViewCart} 
                 title="View Cart"
               >
                 <ShoppingCart size={18} />
@@ -301,8 +302,9 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
         />
       )}
 
-      {/* Left Sidebar */}
-      <aside className={`nav-sidebar ${sidebarOpen ? "sidebar-open" : ""}`}>
+      {/* Left Sidebar - Only available when logged in */}
+      {mounted && isLoggedIn && (
+        <aside className={`nav-sidebar ${sidebarOpen ? "sidebar-open" : ""}`}>
         {/* Sidebar Header */}
         <div className="sidebar-header">
           <div className="sidebar-brand">
@@ -419,6 +421,7 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
           )}
         </div>
       </aside>
+      )}
 
       {/* System Settings Modal */}
       {settingsOpen && (

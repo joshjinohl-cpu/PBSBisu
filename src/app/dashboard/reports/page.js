@@ -12,50 +12,50 @@ import "./reports.styles.css";
 
 // ── No JSX at module level — icons rendered inline in component ────────────
 const REPORT_TYPES = [
-  { value: "sales",     label: "Sales Report",    iconName: "trending" },
-  { value: "inventory", label: "Inventory Report", iconName: "package"  },
-  { value: "customers", label: "Customer Report",  iconName: "users"    },
-  { value: "orders",    label: "Orders Report",    iconName: "cart"     },
-  { value: "funds",     label: "Fund Report",      iconName: "wallet"   },
-  { value: "credits",   label: "Credits Report",   iconName: "credits"  },
+  { value: "sales", label: "Sales Report", iconName: "trending" },
+  { value: "inventory", label: "Inventory Report", iconName: "package" },
+  { value: "customers", label: "Customer Report", iconName: "users" },
+  { value: "orders", label: "Orders Report", iconName: "cart" },
+  { value: "funds", label: "Fund Report", iconName: "wallet" },
+  { value: "credits", label: "Credits Report", iconName: "credits" },
 ];
 
 const DATE_RANGES = [
-  { value: "today",      label: "Today"      },
-  { value: "this_week",  label: "This Week"  },
+  { value: "today", label: "Today" },
+  { value: "this_week", label: "This Week" },
   { value: "this_month", label: "This Month" },
-  { value: "this_year",  label: "This Year"  },
-  { value: "all_time",   label: "All Time"   },
+  { value: "this_year", label: "This Year" },
+  { value: "all_time", label: "All Time" },
 ];
 
 const EXPORT_FORMATS = [
-  { value: "csv",   label: "CSV (Comma Separated)", iconName: "filetext"  },
-  { value: "excel", label: "Excel (.xlsx)",          iconName: "filexlsx"  },
-  { value: "pdf",   label: "PDF Document",           iconName: "filepdf"   },
+  { value: "csv", label: "CSV (Comma Separated)", iconName: "filetext" },
+  { value: "excel", label: "Excel (.xlsx)", iconName: "filexlsx" },
+  { value: "pdf", label: "PDF Document", iconName: "filepdf" },
 ];
 
 function ReportIcon({ name, size = 15 }) {
   if (name === "trending") return <TrendingUp size={size} />;
-  if (name === "package")  return <Package size={size} />;
-  if (name === "users")    return <Users size={size} />;
-  if (name === "cart")     return <ShoppingCart size={size} />;
-  if (name === "wallet")   return <Wallet size={size} />;
-  if (name === "credits")  return <HandCoins size={size} />;
+  if (name === "package") return <Package size={size} />;
+  if (name === "users") return <Users size={size} />;
+  if (name === "cart") return <ShoppingCart size={size} />;
+  if (name === "wallet") return <Wallet size={size} />;
+  if (name === "credits") return <HandCoins size={size} />;
   if (name === "filetext") return <FileText size={size} />;
   if (name === "filexlsx") return <FileSpreadsheet size={size} />;
-  if (name === "filepdf")  return <File size={size} />;
+  if (name === "filepdf") return <File size={size} />;
   return null;
 }
 
 export default function ReportsPage() {
-  const [modalOpen,    setModalOpen]    = useState(false);
-  const [reportType,   setReportType]   = useState("sales");
-  const [dateRange,    setDateRange]    = useState("this_month");
+  const [modalOpen, setModalOpen] = useState(false);
+  const [reportType, setReportType] = useState("sales");
+  const [dateRange, setDateRange] = useState("this_month");
   const [exportFormat, setExportFormat] = useState("csv");
-  const [exporting,    setExporting]    = useState(false);
-  const [success,      setSuccess]      = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [success, setSuccess] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(null);
-  const [stats,        setStats]        = useState({
+  const [stats, setStats] = useState({
     totalRevenue: 0, totalOrders: 0, totalProducts: 0, totalCustomers: 0,
   });
 
@@ -69,9 +69,9 @@ export default function ReportsPage() {
         supabase.from("users").select("*", { count: "exact", head: true }),
       ]);
       setStats({
-        totalRevenue:   orders?.reduce((s, o) => s + Number(o.total_amount || 0), 0) || 0,
-        totalOrders:    orders?.length || 0,
-        totalProducts:  products?.length || 0,
+        totalRevenue: orders?.reduce((s, o) => s + Number(o.total_amount || 0), 0) || 0,
+        totalOrders: orders?.length || 0,
+        totalProducts: products?.length || 0,
         totalCustomers: customers || 0,
       });
     } catch (e) { console.error(e); }
@@ -98,31 +98,115 @@ export default function ReportsPage() {
   const downloadCSV = (rows, filename) => {
     if (!rows?.length) return alert("No data found for this range.");
     const headers = Object.keys(rows[0]).join(",");
-    const body    = rows.map(r =>
+    const body = rows.map(r =>
       Object.values(r).map(v =>
-        typeof v === "string" ? `"${v.replace(/"/g,'""')}"` : (v ?? "")
+        typeof v === "string" ? `"${v.replace(/"/g, '""')}"` : (v ?? "")
       ).join(",")
     ).join("\n");
     const blob = new Blob([headers + "\n" + body], { type: "text/csv" });
-    const url  = URL.createObjectURL(blob);
-    const a    = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
     a.href = url;
     a.download = filename + ".csv";
     a.click();
     URL.revokeObjectURL(url);
   };
 
+  const downloadPDF = async (rows, filename, reportTitle) => {
+    if (!rows?.length) return alert("No data found for this range.");
+
+    try {
+      const jsPDF = (await import("jspdf")).default;
+      const autoTable = (await import("jspdf-autotable")).default;
+
+      const doc = new jsPDF();
+
+      // Load BISU Logo
+      const img = new Image();
+      img.src = '/logo.png';
+      await new Promise(resolve => {
+        img.onload = resolve;
+        img.onerror = resolve; // Continue even if logo fails
+      });
+
+      if (img.complete && img.naturalWidth > 0) {
+        doc.addImage(img, 'PNG', 14, 10, 20, 20); // x, y, width, height
+      }
+
+      // Add Header Text
+      doc.setFontSize(16);
+      doc.text("Bohol Island State University", 40, 18);
+      doc.setFontSize(10);
+      doc.setTextColor(100);
+      doc.text("PBS Campus - Reports and Analytics", 40, 24);
+
+      doc.setTextColor(0);
+      doc.setFontSize(14);
+      doc.text(reportTitle, 14, 42);
+
+      // Prepare table data
+      const headers = Object.keys(rows[0]).map(k => k.replace(/_/g, ' ').toUpperCase());
+      const body = rows.map(r => Object.values(r).map(v => {
+        if (v instanceof Date) return v.toLocaleDateString();
+        return v?.toString() || "";
+      }));
+
+      // Calculate total for amount columns
+      const amountColIndices = Object.keys(rows[0]).reduce((arr, key, i) => {
+        if (key.toLowerCase().includes('amount') || key.toLowerCase().includes('total') || key.toLowerCase().includes('price')) arr.push(i);
+        return arr;
+      }, []);
+
+      // Build total footer row
+      let footerRow = null;
+      if (amountColIndices.length > 0) {
+        footerRow = Object.keys(rows[0]).map((key, i) => {
+          if (amountColIndices.includes(i)) {
+            const sum = rows.reduce((s, r) => s + Number(Object.values(r)[i] || 0), 0);
+            return `₱${sum.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
+          }
+          return i === 0 ? 'TOTAL' : '';
+        });
+      }
+
+      const tableBody = footerRow ? [...body, footerRow] : body;
+
+      autoTable(doc, {
+        startY: 48,
+        head: [headers],
+        body: tableBody,
+        theme: 'grid',
+        headStyles: { fillColor: [41, 128, 185] },
+        styles: { fontSize: 8 },
+        didParseCell: function (data) {
+          // Style the total row
+          if (footerRow && data.section === 'body' && data.row.index === body.length) {
+            data.cell.styles.fontStyle = 'bold';
+            data.cell.styles.fillColor = [235, 245, 255];
+          }
+        }
+      });
+
+      doc.save(filename + ".pdf");
+    } catch (e) {
+      console.error("PDF generation failed:", e);
+      alert("Failed to generate PDF. Please ensure dependencies are installed.");
+    }
+  };
+
   const handleExport = async () => {
     setExporting(true);
     try {
-      const since     = getDateFilter();
-      const typeMeta  = REPORT_TYPES.find(r => r.value === reportType);
+      const since = getDateFilter();
+      const typeMeta = REPORT_TYPES.find(r => r.value === reportType);
       const rangeMeta = DATE_RANGES.find(r => r.value === dateRange);
-      const filename  = `${typeMeta.label.replace(/ /g,"_")}_${rangeMeta.label.replace(/ /g,"_")}`;
+      const filename = `${typeMeta.label.replace(/ /g, "_")}_${rangeMeta.label.replace(/ /g, "_")}`;
+
+      const STATUS_MAP = { 1: "pending", 2: "processing", 3: "cancelled", 4: "ready", 5: "delivered", 6: "accepted" };
 
       let query;
       if (reportType === "sales") {
-        query = supabase.from("orders").select("order_id,total_amount,created_at,status");
+        query = supabase.from("orders").select("order_id,user_id,total_amount,created_at,status_type_id").eq('is_deleted', false);
         if (since) query = query.gte("created_at", since);
       } else if (reportType === "inventory") {
         query = supabase.from("products").select("product_name,stock_quantity,product_category");
@@ -142,7 +226,7 @@ export default function ReportsPage() {
         query = supabase.from("credits").select("credit_date,product_name,quantity,unit,unit_price,total_amount,amount_paid,is_paid,user_id");
         if (since) query = query.gte("created_at", since);
       } else {
-        query = supabase.from("orders").select("order_id,user_id,total_amount,status,created_at");
+        query = supabase.from("orders").select("order_id,user_id,total_amount,status_type_id,created_at").eq('is_deleted', false);
         if (since) query = query.gte("created_at", since);
       }
 
@@ -155,14 +239,53 @@ export default function ReportsPage() {
           id: u.id,
           fullname: [u.fname, u.mname, u.lname, u.ext].filter(Boolean).join(" "),
           email: u.email,
-          created_at: u.created_at,
+          created_at: new Date(u.created_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }),
           role: u.user_roles?.role_name || ""
         }));
       } else if (reportType === "orders" || reportType === "sales") {
-        finalData = data.map(o => ({ ...o, status: o.status }));
+        // Fetch product names for each order
+        const orderIds = data.map(o => o.order_id);
+        let orderItemsMap = {};
+        if (orderIds.length > 0) {
+          const { data: details } = await supabase
+            .from('orders_details')
+            .select('order_id, quantity, products(product_name)')
+            .in('order_id', orderIds);
+          if (details) {
+            details.forEach(d => {
+              const name = d.products?.product_name;
+              if (!name) return;
+              if (!orderItemsMap[d.order_id]) orderItemsMap[d.order_id] = [];
+              orderItemsMap[d.order_id].push(`${name} (x${d.quantity || 1})`);
+            });
+          }
+        }
+
+        // Fetch customer names
+        const userIds = [...new Set(data.map(o => o.user_id).filter(Boolean))];
+        let usersMap = {};
+        if (userIds.length > 0) {
+          const { data: usersData } = await supabase
+            .from('users').select('user_id, fname, lname').in('user_id', userIds);
+          if (usersData) usersMap = Object.fromEntries(usersData.map(u => [u.user_id, [u.fname, u.lname].filter(Boolean).join(" ")]));
+        }
+
+        finalData = data.map(o => ({
+          order_id: o.order_id,
+          customer: usersMap[o.user_id] || "Guest",
+          items: orderItemsMap[o.order_id]?.join(", ") || "-",
+          total_amount: Number(o.total_amount || 0).toFixed(2),
+          date: new Date(o.created_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }),
+          status: STATUS_MAP[o.status_type_id] || "pending"
+        }));
       }
-      
-      downloadCSV(finalData, filename);
+
+      if (exportFormat === "pdf") {
+        await downloadPDF(finalData, filename, `${typeMeta.label} - ${rangeMeta.label}`);
+      } else {
+        // Fallback for CSV and Excel for now
+        downloadCSV(finalData, filename);
+      }
 
       setSuccess(true);
       setTimeout(() => { setSuccess(false); setModalOpen(false); }, 2000);
@@ -173,10 +296,10 @@ export default function ReportsPage() {
     }
   };
 
-  const selectedType   = REPORT_TYPES.find(r => r.value === reportType);
-  const selectedRange  = DATE_RANGES.find(r => r.value === dateRange);
+  const selectedType = REPORT_TYPES.find(r => r.value === reportType);
+  const selectedRange = DATE_RANGES.find(r => r.value === dateRange);
   const selectedFormat = EXPORT_FORMATS.find(r => r.value === exportFormat);
-  const summaryText    = `${selectedType?.label} for ${selectedRange?.label.toLowerCase()} in ${selectedFormat?.label} format`;
+  const summaryText = `${selectedType?.label} for ${selectedRange?.label.toLowerCase()} in ${selectedFormat?.label} format`;
 
   return (
     <div className="reports-container" onClick={() => setOpenDropdown(null)}>
@@ -195,10 +318,10 @@ export default function ReportsPage() {
       {/* ── Stats Row ───────────────────────────────────────────────────── */}
       <div className="reports-stat-row">
         {[
-          { label: "Total Revenue",   val: `₱${stats.totalRevenue.toLocaleString()}`, color: "#16a34a" },
-          { label: "Total Orders",    val: stats.totalOrders,    color: "#2563eb" },
-          { label: "Products Listed", val: stats.totalProducts,  color: "#ea580c" },
-          { label: "Customers",       val: stats.totalCustomers, color: "#9333ea" },
+          { label: "Total Revenue", val: `₱${stats.totalRevenue.toLocaleString()}`, color: "#16a34a" },
+          { label: "Total Orders", val: stats.totalOrders, color: "#2563eb" },
+          { label: "Products Listed", val: stats.totalProducts, color: "#ea580c" },
+          { label: "Customers", val: stats.totalCustomers, color: "#9333ea" },
         ].map((s, i) => (
           <div key={i} className="reports-stat-card">
             <span className="reports-stat-val" style={{ color: s.color }}>{s.val}</span>
@@ -340,9 +463,9 @@ export default function ReportsPage() {
               <button className="btn-secondary" onClick={() => setModalOpen(false)}>Cancel</button>
               <button className="btn-primary rpt-export-submit"
                 onClick={handleExport} disabled={exporting || success}>
-                {success   ? <><CheckCircle2 size={16} /> Exported!</> :
-                 exporting ? <><span className="rpt-spinner" /> Exporting...</> :
-                             <><FileDown size={16} /> Export Report</>}
+                {success ? <><CheckCircle2 size={16} /> Exported!</> :
+                  exporting ? <><span className="rpt-spinner" /> Exporting...</> :
+                    <><FileDown size={16} /> Export Report</>}
               </button>
             </div>
 

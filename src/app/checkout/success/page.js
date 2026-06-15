@@ -69,7 +69,7 @@ export default function SuccessPage() {
         )}
 
         {/* Back to Catalog only */}
-        <Link href="/catalog" className="suc-catalog-btn">
+        <Link href="/dashboard?tab=Catalog" className="suc-catalog-btn">
           <ArrowLeft size={16} />
           Back to Catalog
         </Link>

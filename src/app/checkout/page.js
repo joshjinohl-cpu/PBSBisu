@@ -128,9 +128,9 @@ export default function CheckoutPage() {
 
     if (data) {
       const parsedCart = JSON.parse(data);
-      parsedCart.length === 0 ? router.push("/catalog") : setCart(parsedCart);
+      parsedCart.length === 0 ? router.push("/dashboard?tab=Catalog") : setCart(parsedCart);
     } else {
-      router.push("/catalog");
+      router.push("/dashboard?tab=Catalog");
     }
   }, [router]);
 
@@ -343,7 +343,7 @@ export default function CheckoutPage() {
 
       localStorage.setItem("lastOrderItems", JSON.stringify(cart));
       localStorage.removeItem("pendingOrder");
-      router.push("/checkout/success");
+      router.push("/checkout/success?from=dashboard");
     } catch (err) {
       alert(`Checkout Failed: ${err.message}`);
     } finally {

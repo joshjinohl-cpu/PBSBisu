@@ -143,7 +143,8 @@ export default function AnnouncementDropdown({ onClose }) {
   }
 
   return (
-    <div className="ann-dropdown-panel" onClick={(e) => e.stopPropagation()}>
+    <div className="ann-modal-overlay" onClick={onClose} style={{ zIndex: 10000 }}>
+      <div className="ann-modal-panel" onClick={(e) => e.stopPropagation()}>
       <div className="ann-dropdown-header">
         <h3 className="ann-dropdown-title">Latest Updates</h3>
         <button className="ann-dropdown-close" onClick={onClose}>
@@ -244,6 +245,7 @@ export default function AnnouncementDropdown({ onClose }) {
           </div>
         </div>
       )}
+      </div>
     </div>
   );
 }

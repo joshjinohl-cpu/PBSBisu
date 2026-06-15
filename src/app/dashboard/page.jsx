@@ -35,8 +35,10 @@ import {
   LayoutDashboard, Package, ShoppingCart,
   Users, BarChart3, ChevronLeft, ChevronRight, Menu,
   Megaphone, CalendarCheck, Home, BookOpen, Printer, ShoppingBag, UserCog,
-  Trash2, GraduationCap, Wallet, Waves, Scissors, Receipt, HandCoins
+  Trash2, GraduationCap, Wallet, Waves, Scissors, Receipt, HandCoins, Bell
 } from "lucide-react";
+
+import AnnouncementDropdown from "@/components/announcement-dropdown";
 
 // Admin navigation items including Trash & Archive
 const ADMIN_NAV_ITEMS = [
@@ -106,6 +108,8 @@ function Dashboard() {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [cart, setCart] = useState([]);
   const [newCustomerCount, setNewCustomerCount] = useState(0);
+  const [isAnnDropdownOpen, setIsAnnDropdownOpen] = useState(false);
+  const [unreadAnnouncements, setUnreadAnnouncements] = useState(0);
 
   // Set active tab from URL query parameter
   useEffect(() => {
@@ -158,6 +162,43 @@ function Dashboard() {
 
       if (!error) setNewCustomerCount(count || 0);
     } catch (e) {}
+  };
+
+  // Fetch announcements count for notification bell badge
+  useEffect(() => {
+    const fetchAnnouncements = async () => {
+      try {
+        const res = await fetch("/api/announcements");
+        if (res.ok) {
+          const data = await res.json();
+          const lastSeen = localStorage.getItem("lastSeenAnnouncement") || 0;
+          let unread = 0;
+
+          // Count announcements newer than last seen timestamp
+          data.forEach(ann => {
+            if (new Date(ann.created_at).getTime() > lastSeen) {
+              unread++;
+            }
+          });
+
+          setUnreadAnnouncements(unread);
+        }
+      } catch (e) {
+        console.error("Error fetching announcements for dashboard", e);
+      }
+    };
+
+    fetchAnnouncements();
+    const interval = setInterval(fetchAnnouncements, 5 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const handleBellClick = () => {
+    setIsAnnDropdownOpen(!isAnnDropdownOpen);
+    if (!isAnnDropdownOpen) {
+      setUnreadAnnouncements(0);
+      localStorage.setItem("lastSeenAnnouncement", Date.now().toString());
+    }
   };
 
   // Sync cart state with localStorage on change
@@ -276,6 +317,24 @@ function Dashboard() {
             </h1>
           </div>
           <div className="db-topbar-right">
+            {/* Announcement Bell */}
+            <div className="ann-notif-wrapper" style={{ position: 'relative' }}>
+              <button 
+                className="db-topbar-btn" 
+                onClick={handleBellClick} 
+                title="View Announcements"
+              >
+                <Bell size={19} className={unreadAnnouncements > 0 ? "bell-pulse" : ""} />
+                {unreadAnnouncements > 0 && (
+                  <span className="db-cart-badge">{unreadAnnouncements}</span>
+                )}
+              </button>
+
+              {isAnnDropdownOpen && (
+                <AnnouncementDropdown onClose={() => setIsAnnDropdownOpen(false)} />
+              )}
+            </div>
+
             {/* Cart button in topbar — for customers only */}
             {userData?.role !== "admin" && userData?.role !== "staff" && (
               <button 

@@ -452,9 +452,8 @@ export default function AuxiliaryServices() {
                           style={{ fontSize: '12px', padding: '4px', borderRadius: '6px', border: '1px solid #e2e8f0' }}
                         >
                           <option value="pending">Pending</option>
-                          <option value="processing">Processing</option>
-                          <option value="completed">Completed</option>
-                          <option value="cancelled">Cancelled</option>
+                          <option value="accepted">Accepted</option>
+                          <option value="rejected">Rejected</option>
                         </select>
                       </td>
                     </tr>

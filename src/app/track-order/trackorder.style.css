@@ -12,60 +12,80 @@
   
   .to-main { flex: 1; }
   
-  /* ── Hero Section ── WHITE BACKGROUND ───────────────────────────────────── */
+  /* ── Hero Section ── PREMIUM THEME ───────────────────────────────────── */
   .to-hero {
-    background: #ffffff;
-    padding: 80px 24px 90px;
+    background: radial-gradient(circle at top right, #f8fafc, #eff6ff 100%);
+    padding: 100px 24px 110px;
     text-align: center;
-    border-bottom: 1px solid #e2e8f0;
+    border-bottom: 1px solid rgba(226, 232, 240, 0.6);
+    position: relative;
+    overflow: hidden;
   }
   
+  .to-hero::before {
+    content: '';
+    position: absolute;
+    top: -50%; left: -50%; width: 200%; height: 200%;
+    background: radial-gradient(circle, rgba(59,130,246,0.05) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
   .to-hero-content {
-    max-width: 680px;
+    max-width: 720px;
     margin: 0 auto;
+    position: relative;
+    z-index: 1;
   }
   
   .to-hero-badge {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    background: #eff6ff;
-    border: 1px solid #bfdbfe;
+    gap: 8px;
+    background: white;
+    border: 1px solid rgba(59, 130, 246, 0.2);
     color: #2563eb;
-    padding: 6px 14px;
+    padding: 8px 18px;
     border-radius: 99px;
-    font-size: 12px;
-    font-weight: 600;
+    font-size: 13px;
+    font-weight: 700;
     letter-spacing: 0.5px;
     text-transform: uppercase;
-    margin-bottom: 20px;
+    margin-bottom: 24px;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.08);
   }
   
   .to-hero-title {
-    font-size: clamp(2.2rem, 6vw, 3.5rem);
+    font-size: clamp(2.5rem, 6vw, 4rem);
     font-weight: 900;
     color: #0f172a;
     line-height: 1.15;
     margin: 0 0 16px;
-    letter-spacing: -1px;
+    letter-spacing: -1.5px;
   }
   
   .to-hero-accent {
-    color: #2563eb;
+    background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
   }
   
   .to-hero-sub {
     color: #64748b;
-    font-size: 1rem;
-    margin-bottom: 36px;
+    font-size: 1.15rem;
+    margin-bottom: 48px;
     line-height: 1.6;
+    max-width: 500px;
+    margin-left: auto;
+    margin-right: auto;
   }
   
   /* ── Search Form ─────────────────────────────────────────────────────────── */
   .to-search-form {
     display: flex;
-    gap: 10px;
-    max-width: 560px;
+    gap: 12px;
+    max-width: 600px;
     margin: 0 auto;
   }
   
@@ -73,33 +93,35 @@
     flex: 1;
     display: flex;
     align-items: center;
-    background: #f8fafc;
-    border-radius: 12px;
-    padding: 0 16px;
-    border: 2px solid #e2e8f0;
-    transition: border-color 0.2s, box-shadow 0.2s;
+    background: #ffffff;
+    border-radius: 16px;
+    padding: 0 20px;
+    border: 2px solid rgba(226, 232, 240, 0.8);
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
   }
   
   .to-search-box:focus-within {
     border-color: #3b82f6;
-    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
-    background: #fff;
+    box-shadow: 0 12px 32px rgba(59, 130, 246, 0.15), 0 0 0 4px rgba(59, 130, 246, 0.1);
+    transform: translateY(-2px);
   }
   
-  .to-search-icon { color: #94a3b8; flex-shrink: 0; }
+  .to-search-icon { color: #64748b; flex-shrink: 0; }
   
   .to-search-input {
     flex: 1;
     border: none;
     background: transparent;
-    padding: 14px 10px;
-    font-size: 15px;
+    padding: 18px 12px;
+    font-size: 16px;
     color: #1e293b;
     outline: none;
     font-family: inherit;
+    font-weight: 500;
   }
   
-  .to-search-input::placeholder { color: #94a3b8; }
+  .to-search-input::placeholder { color: #94a3b8; font-weight: 400; }
   
   .to-clear-btn {
     background: none;
@@ -119,22 +141,23 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 14px 24px;
-    background: #2563eb;
+    padding: 16px 32px;
+    background: linear-gradient(135deg, #2563eb 0%, #3b82f6 100%);
     color: white;
     border: none;
-    border-radius: 12px;
-    font-size: 15px;
-    font-weight: 700;
+    border-radius: 16px;
+    font-size: 16px;
+    font-weight: 800;
     cursor: pointer;
     white-space: nowrap;
-    transition: background 0.2s, transform 0.15s;
+    transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     font-family: inherit;
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.2);
   }
   
   .to-track-btn:hover:not(:disabled) {
-    background: #1d4ed8;
-    transform: translateY(-1px);
+    transform: translateY(-3px);
+    box-shadow: 0 12px 28px rgba(37, 99, 235, 0.3);
   }
   
   .to-track-btn:disabled { opacity: 0.65; cursor: not-allowed; }
@@ -241,62 +264,102 @@
   
   /* ── How It Works ────────────────────────────────────────────────────────── */
   .to-how {
-    padding: 64px 24px 80px;
+    padding: 80px 24px 100px;
     text-align: center;
-    max-width: 900px;
+    max-width: 1000px;
     margin: 0 auto;
   }
   
   .to-how-title {
-    font-size: 1.6rem;
+    font-size: 2rem;
     font-weight: 800;
     color: #0f172a;
-    margin-bottom: 36px;
+    margin-bottom: 48px;
+    letter-spacing: -0.5px;
   }
   
   .to-how-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 20px;
+    gap: 24px;
   }
   
   .to-how-card {
     background: white;
-    border: 1px solid #e2e8f0;
-    border-radius: 16px;
-    padding: 28px 20px;
+    border: 1px solid rgba(226, 232, 240, 0.8);
+    border-radius: 24px;
+    padding: 40px 24px;
     text-align: left;
-    transition: box-shadow 0.2s, transform 0.2s;
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    position: relative;
+    overflow: hidden;
   }
   
+  .to-how-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: linear-gradient(180deg, rgba(248,250,252,0) 0%, rgba(248,250,252,1) 100%);
+    z-index: 0;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+
   .to-how-card:hover {
-    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
-    transform: translateY(-3px);
+    box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.08);
+    transform: translateY(-6px);
+    border-color: rgba(59, 130, 246, 0.2);
   }
   
+  .to-how-card:hover::before {
+    opacity: 1;
+  }
+
   .to-how-step {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 800;
     color: #2563eb;
-    letter-spacing: 1px;
+    letter-spacing: 1.5px;
     text-transform: uppercase;
-    margin-bottom: 12px;
+    margin-bottom: 16px;
+    position: relative;
+    z-index: 1;
   }
   
-  .to-how-icon { font-size: 32px; margin-bottom: 14px; }
+  .to-how-icon { 
+    font-size: 36px; 
+    margin-bottom: 20px; 
+    color: #3b82f6;
+    position: relative;
+    z-index: 1;
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .to-how-card:hover .to-how-icon {
+    transform: scale(1.1) translateY(-2px);
+  }
   
   .to-how-card-title {
-    font-size: 15px;
-    font-weight: 700;
-    color: #1e293b;
-    margin: 0 0 8px;
+    font-size: 18px;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 0 0 12px;
+    position: relative;
+    z-index: 1;
+    transition: color 0.3s;
+  }
+
+  .to-how-card:hover .to-how-card-title {
+    color: #2563eb;
   }
   
   .to-how-card-desc {
-    font-size: 13px;
+    font-size: 14px;
     color: #64748b;
     line-height: 1.6;
     margin: 0;
+    position: relative;
+    z-index: 1;
   }
   
   /* ══════════════════════════════════════════════════════════

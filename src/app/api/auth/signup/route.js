@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabase';
 
 export async function POST(req) {
   try {
-    const { fname, mname, lname, ext, email, password, userType, studentId, department, employeeId } = await req.json();
+    const { fname, mname, lname, ext, email, password, userType, studentId, courseId, department, employeeId } = await req.json();
 
     // 1. Validation
     if (!fname || !lname || !email || !password || !userType) {
@@ -64,7 +64,8 @@ export async function POST(req) {
         .from('student_profiles')
         .insert([{
           user_id:           newUser.user_id,
-          student_id_number: studentId
+          student_id_number: studentId,
+          course_id:         courseId || null
         }]);
 
       if (profileError) {

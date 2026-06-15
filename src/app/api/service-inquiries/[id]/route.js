@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabase";
 import { NextResponse } from "next/server";
 const REV_STATUS_MAP = {
-  "pending": 1, "processing": 8, "cancelled": 9, "completed": 14
+  "pending": 1, "accepted": 6, "rejected": 3
 };
 
 export async function PATCH(request, { params }) {

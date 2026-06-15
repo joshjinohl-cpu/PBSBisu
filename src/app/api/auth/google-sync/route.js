@@ -39,13 +39,16 @@ export async function POST(req) {
     let finalUser = existingUser;
     let roleName = existingUser?.user_roles?.role_name;
 
-    // 3. If user does NOT exist, create them automatically as "external" (Customer)
+    // 3. If user does NOT exist, create them automatically
     if (!existingUser) {
-      // Find the user_role_id for 'external'
+      // Determine role based on email domain
+      const targetRoleName = email.endsWith('@bisu.edu.ph') ? 'student' : 'external';
+
+      // Find the user_role_id for the determined role
       const { data: roleData, error: roleError } = await supabase
         .from('user_roles')
         .select('user_role_id, role_name')
-        .eq('role_name', 'external')
+        .eq('role_name', targetRoleName)
         .single();
 
       if (roleError || !roleData) {

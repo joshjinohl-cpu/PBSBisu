@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase";
 import {
   Store, Lock, Bell, Shield,
   Save, Eye, EyeOff, CheckCircle, AlertCircle,
-  Building2,
+  Building2, GraduationCap,
   FileText, RefreshCw, Mail,
   Phone, MapPin, Globe, Palette,
   X, Loader2, ChevronRight, User
@@ -112,10 +112,25 @@ export default function SystemSettings() {
     contact_number: "",
     address: "",
     student_id_number: "",
+    course_id: "",
     department: "",
     employee_id: "",
   });
   const [profileLoading, setProfileLoading] = useState(false);
+  const [coursesList, setCoursesList] = useState([]);
+  const [departmentsList, setDepartmentsList] = useState([]);
+
+  useEffect(() => {
+    async function fetchLookups() {
+      const [coursesRes, deptsRes] = await Promise.all([
+        supabase.from("courses").select("course_id, course_name, college").order("college"),
+        supabase.from("departments").select("department_id, department_name").order("department_name"),
+      ]);
+      if (coursesRes.data) setCoursesList(coursesRes.data);
+      if (deptsRes.data) setDepartmentsList(deptsRes.data);
+    }
+    fetchLookups();
+  }, []);
 
   useEffect(() => {
     if (currentUser) loadProfile();
@@ -131,7 +146,7 @@ export default function SystemSettings() {
         .from("users")
         .select(`
           contact_number, address,
-          student_profiles(student_id_number),
+          student_profiles(student_id_number, course_id),
           faculty_profiles(employee_id, departments(department_name))
         `)
         .eq("user_id", userId)
@@ -145,6 +160,7 @@ export default function SystemSettings() {
           contact_number: data.contact_number || "",
           address: data.address || "",
           student_id_number: sp?.student_id_number || "",
+          course_id: sp?.course_id || "",
           department: fp?.departments?.department_name || "",
           employee_id: fp?.employee_id || "",
         });
@@ -181,7 +197,11 @@ export default function SystemSettings() {
       if (role === "student") {
         await supabase
           .from("student_profiles")
-          .upsert({ user_id: userId, student_id_number: profile.student_id_number.trim() }, { onConflict: 'user_id' })
+          .upsert({ 
+            user_id: userId, 
+            student_id_number: profile.student_id_number.trim(),
+            course_id: profile.course_id ? Number(profile.course_id) : null
+          }, { onConflict: 'user_id' })
       } else if (role === "faculty") {
         let deptId = null;
         if (profile.department) {
@@ -421,33 +441,66 @@ export default function SystemSettings() {
 
                 {/* Role-Specific Fields */}
                 {currentUser?.role?.toLowerCase() === "student" && (
-                  <div className="ss-field">
-                    <label>Student ID Number</label>
-                    <div className="ss-input-icon">
-                      <FileText size={15} />
-                      <input
-                        type="text"
-                        value={profile.student_id_number}
-                        onChange={e => setProfile({ ...profile, student_id_number: e.target.value })}
-                        placeholder="6-digit ID"
-                        maxLength={6}
-                      />
+                  <>
+                    <div className="ss-field">
+                      <label>Student ID Number</label>
+                      <div className="ss-input-icon">
+                        <FileText size={15} />
+                        <input
+                          type="text"
+                          value={profile.student_id_number}
+                          onChange={e => setProfile({ ...profile, student_id_number: e.target.value })}
+                          placeholder="6-digit ID"
+                          maxLength={6}
+                        />
+                      </div>
                     </div>
-                  </div>
+                    <div className="ss-field">
+                      <label>Course / Program</label>
+                      <div className="ss-input-icon">
+                        <GraduationCap size={15} />
+                        <select
+                          value={profile.course_id}
+                          onChange={e => setProfile({ ...profile, course_id: e.target.value })}
+                          style={{ width: "100%", padding: "8px 10px", border: "1px solid #e2e8f0", borderRadius: "8px", fontSize: "0.9rem", background: "#fff" }}
+                        >
+                          <option value="">— Select your course —</option>
+                          {(() => {
+                            const grouped = {};
+                            coursesList.forEach(c => {
+                              if (!grouped[c.college]) grouped[c.college] = [];
+                              grouped[c.college].push(c);
+                            });
+                            return Object.entries(grouped).map(([college, courses]) => (
+                              <optgroup key={college} label={college}>
+                                {courses.map(c => (
+                                  <option key={c.course_id} value={c.course_id}>{c.course_name}</option>
+                                ))}
+                              </optgroup>
+                            ));
+                          })()}
+                        </select>
+                      </div>
+                    </div>
+                  </>
                 )}
 
                 {currentUser?.role?.toLowerCase() === "faculty" && (
                   <>
                     <div className="ss-field">
-                      <label>Department</label>
+                      <label>Department / Office</label>
                       <div className="ss-input-icon">
                         <Building2 size={15} />
-                        <input
-                          type="text"
+                        <select
                           value={profile.department}
                           onChange={e => setProfile({ ...profile, department: e.target.value })}
-                          placeholder="e.g. College of Engineering"
-                        />
+                          style={{ width: "100%", padding: "8px 10px", border: "1px solid #e2e8f0", borderRadius: "8px", fontSize: "0.9rem", background: "#fff" }}
+                        >
+                          <option value="">— Select department —</option>
+                          {departmentsList.map(d => (
+                            <option key={d.department_id} value={d.department_name}>{d.department_name}</option>
+                          ))}
+                        </select>
                       </div>
                     </div>
                     <div className="ss-field">
