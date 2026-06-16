@@ -22,9 +22,6 @@ export default function AuxiliaryServices() {
   const [editingService, setEditingService] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [toast, setToast] = useState(null);
-  const [activeTab, setActiveTab] = useState("services");
-  const [inquiries, setInquiries] = useState([]);
-  const [inquiryLoading, setInquiryLoading] = useState(false);
 
   // Confirmation modal state for delete actions
   const [modalConfig, setModalConfig] = useState({ 
@@ -64,42 +61,7 @@ export default function AuxiliaryServices() {
 
   useEffect(() => {
     fetchServices();
-    fetchInquiries();
   }, []);
-
-  // Fetch all customer inquiries for auxiliary services
-  const fetchInquiries = async () => {
-    setInquiryLoading(true);
-    try {
-      const res = await fetch("/api/service-inquiries");
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to fetch inquiries");
-      setInquiries(data || []);
-    } catch (err) {
-      showToast("Error loading inquiries: " + (err.message || "Unknown error"), "error");
-    } finally {
-      setInquiryLoading(false);
-    }
-  };
-
-  // Update the status of a service inquiry
-  const handleUpdateInquiryStatus = async (id, newStatus) => {
-    try {
-      const res = await fetch(`/api/service-inquiries/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: newStatus })
-      });
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || "Failed to update status");
-      }
-      showToast("Inquiry status updated");
-      fetchInquiries();
-    } catch (err) {
-      showToast("Error updating status: " + err.message, "error");
-    }
-  };
 
   // Fetch all active (non-deleted) services
   const fetchServices = async () => {
@@ -287,24 +249,6 @@ export default function AuxiliaryServices() {
           <p className="header-sub-desc">Manage printing, binding, and other campus services</p>
         </div>
 
-        {/* Tab Switcher */}
-        <div className="modern-tab-switcher">
-          <button 
-            type="button"
-            className={`modern-tab-btn ${activeTab === "services" ? "active" : ""}`}
-            onClick={() => setActiveTab("services")}
-          >
-            Manage Services
-          </button>
-          <button 
-            type="button"
-            className={`modern-tab-btn ${activeTab === "inquiries" ? "active" : ""}`}
-            onClick={() => setActiveTab("inquiries")}
-          >
-            Customer Inquiries
-          </button>
-        </div>
-
         {/* Search and Add Service Controls */}
         <div className="header-controls">
           <div className="search-wrapper">
@@ -328,8 +272,7 @@ export default function AuxiliaryServices() {
       </div>
 
       {/* Services Tab Content */}
-      {activeTab === "services" ? (
-        loading ? (
+      {loading ? (
           <div className="services-grid">
             {[1, 2, 3].map(i => (
               <div key={i} className="service-card skeleton" style={{ height: "300px" }} />
@@ -384,86 +327,7 @@ export default function AuxiliaryServices() {
               </div>
             ))}
           </div>
-        )
-      ) : (
-        /* Customer Inquiries Tab */
-        <div className="modern-table-card">
-          {inquiryLoading ? (
-            <div className="loading-container">
-              <div className="om-spinner" />
-              <p>Loading inquiries...</p>
-            </div>
-          ) : (
-            <table className="modern-table">
-              <thead>
-                <tr>
-                  <th>Customer</th>
-                  <th>Service</th>
-                  <th>Message</th>
-                  <th>Date</th>
-                  <th>Status</th>
-                  <th>Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                {inquiries.length === 0 ? (
-                  <tr>
-                    <td colSpan="6" style={{ padding: '40px', textAlign: 'center', color: '#94a3b8' }}>
-                      No inquiries found.
-                    </td>
-                  </tr>
-                ) : (
-                  inquiries.map(inq => (
-                    <tr key={inq.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                      <td style={{ padding: '16px' }}>
-                        <div style={{ fontWeight: '600', color: '#1e293b' }}>
-                          {inq.users?.fullname || "Unknown User"}
-                        </div>
-                        <div style={{ fontSize: '12px', color: '#64748b' }}>
-                          {inq.users?.email}
-                        </div>
-                      </td>
-                      <td style={{ padding: '16px' }}>
-                        <div style={{ fontWeight: '500' }}>
-                          {inq.auxiliary_services?.name}
-                        </div>
-                        <div style={{ fontSize: '11px', color: '#6366f1', textTransform: 'uppercase', fontWeight: 'bold' }}>
-                          {inq.auxiliary_services?.category}
-                        </div>
-                      </td>
-                      <td style={{ padding: '16px' }}>
-                        <p style={{ fontSize: '13px', color: '#475569', maxWidth: '300px', whiteSpace: 'normal', lineBreak: 'anywhere' }}>
-                          {inq.notes}
-                        </p>
-                      </td>
-                      <td style={{ padding: '16px', fontSize: '13px', color: '#64748b' }}>
-                        {new Date(inq.created_at).toLocaleDateString()}
-                      </td>
-                      <td className="status-cell">
-                        <span className={`status-badge st-${inq.status}`}>
-                          {inq.status}
-                        </span>
-                      </td>
-                      <td style={{ padding: '16px' }}>
-                        {/* Status update dropdown for each inquiry */}
-                        <select 
-                          value={inq.status} 
-                          onChange={(e) => handleUpdateInquiryStatus(inq.id, e.target.value)}
-                          style={{ fontSize: '12px', padding: '4px', borderRadius: '6px', border: '1px solid #e2e8f0' }}
-                        >
-                          <option value="pending">Pending</option>
-                          <option value="accepted">Accepted</option>
-                          <option value="rejected">Rejected</option>
-                        </select>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          )}
-        </div>
-      )}
+        )}
 
       {/* Add / Edit Service Modal */}
       {isModalOpen && (

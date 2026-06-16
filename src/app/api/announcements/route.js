@@ -19,6 +19,7 @@ export async function POST(request) {
         max_reservation_limit: body.max_reservation_limit || null,
         preorder_deadline: body.preorder_deadline || null,
         is_reservation_enabled: body.is_reservation_enabled || false,
+        target_audience: body.target_audience || 'all',
       }])
       .select()
       .single();

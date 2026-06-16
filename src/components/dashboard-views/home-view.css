@@ -103,3 +103,44 @@
 .dash-features::before {
   display: none !important;
 }
+
+/* ── Mobile Responsive ── */
+@media (max-width: 768px) {
+  .dash-hero-container {
+    padding: 40px 24px;
+    border-radius: 16px;
+    min-height: auto !important;
+  }
+
+  .dash-hero-title {
+    font-size: 2rem;
+  }
+
+  .dash-hero-subtitle {
+    font-size: 1rem;
+    margin-bottom: 24px;
+  }
+
+  .dash-hero-buttons {
+    flex-direction: column;
+    width: 100%;
+    gap: 12px;
+  }
+
+  .dash-btn-primary,
+  .dash-btn-secondary {
+    width: 100%;
+    text-align: center;
+    padding: 12px 24px;
+  }
+}
+
+@media (max-width: 480px) {
+  .dash-hero-title {
+    font-size: 1.8rem;
+  }
+
+  .dash-hero-container {
+    padding: 32px 20px;
+  }
+}

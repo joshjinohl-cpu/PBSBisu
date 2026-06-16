@@ -23,6 +23,7 @@ export default function PostAnnouncement() {
   const [maxReservationLimit, setMaxReservationLimit] = useState("");
   const [preorderDeadline, setPreorderDeadline] = useState("");
   const [addStock, setAddStock] = useState("");
+  const [targetAudience, setTargetAudience] = useState("all");
   const [loading, setLoading] = useState(false);
   const [removing, setRemoving] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
@@ -117,6 +118,7 @@ export default function PostAnnouncement() {
       max_reservation_limit: maxReservationLimit || null,
       preorder_deadline: preorderDeadline || null,
       is_reservation_enabled: isReservationEnabled,
+      target_audience: targetAudience,
       announcement_type: (selectedProduct || selectedService) ? "harvest_update" : "general"
     };
 
@@ -183,6 +185,12 @@ export default function PostAnnouncement() {
 
   // Pre-fill the form with existing announcement data for editing
   const handleEditStart = (ann) => {
+    if (currentEditingId === ann.announcement_id) {
+      // Toggle off if already editing the same announcement
+      resetForm();
+      return;
+    }
+
     setTitle(ann.title || "");
     setMessage(ann.message || "");
     setSelectedProduct(ann.product_id || "");
@@ -209,6 +217,7 @@ export default function PostAnnouncement() {
     }
 
     setIsReservationEnabled(ann.is_reservation_enabled || false);
+    setTargetAudience(ann.target_audience || "all");
     setCurrentEditingId(ann.announcement_id);
     setIsEditing(true);
 
@@ -256,6 +265,7 @@ export default function PostAnnouncement() {
     setPreorderDeadline("");
     setIsReservationEnabled(false);
     setAddStock("");
+    setTargetAudience("all");
     setCurrentEditingId(null);
     setIsEditing(false);
   };
@@ -425,6 +435,22 @@ export default function PostAnnouncement() {
                   onChange={(e) => setMessage(e.target.value)}
                 />
               </div>
+
+              <div className="ann-field" style={{ flex: 0.5 }}>
+                <label className="ann-label">
+                  <Tag size={13} /> Target Audience
+                </label>
+                <select
+                  className="ann-input"
+                  value={targetAudience}
+                  onChange={(e) => setTargetAudience(e.target.value)}
+                >
+                  <option value="all">🌐 All Users</option>
+                  <option value="student">🎓 Students Only</option>
+                  <option value="external">💼 Faculty & External Only</option>
+                </select>
+              </div>
+
               <div className="ann-field ann-publish-col">
                 <button
                   className={`ann-btn ${isEditing ? 'ann-btn-update' : 'ann-btn-publish'}`}
@@ -469,6 +495,7 @@ export default function PostAnnouncement() {
                 <thead>
                   <tr>
                     <th>Status</th>
+                    <th>Audience</th>
                     <th>Title</th>
                     <th>Message</th>
                     <th>Date</th>
@@ -485,6 +512,12 @@ export default function PostAnnouncement() {
                         <div className="ann-status-badge live">
                           <span className="ann-live-dot" /> Live
                         </div>
+                      </td>
+                      <td className="td-audience">
+                        <span className={`ann-audience-badge ${ann.target_audience || 'all'}`}>
+                          {ann.target_audience === 'student' ? '🎓 Students' : 
+                           ann.target_audience === 'external' ? '💼 Faculty/Ext' : '🌐 All Users'}
+                        </span>
                       </td>
                       <td className="td-title">
                         {ann.title || (

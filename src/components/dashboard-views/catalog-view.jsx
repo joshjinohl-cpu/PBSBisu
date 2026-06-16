@@ -57,7 +57,20 @@ export default function CatalogView() {
         }));
         setServices(mappedServices);
       }
-      if (!annRes.error) setAnnouncements(annRes.data || []);
+      if (!annRes.error) {
+        let filteredAnns = annRes.data || [];
+        const role = (localStorage.getItem("userRole") || "").toLowerCase();
+        
+        filteredAnns = filteredAnns.filter(ann => {
+          if (!ann.target_audience || ann.target_audience === "all") return true;
+          if (role === "admin" || role === "staff") return true;
+          if (ann.target_audience === "student" && role === "student") return true;
+          if (ann.target_audience === "external" && (role === "faculty" || role === "external")) return true;
+          return false;
+        });
+        
+        setAnnouncements(filteredAnns);
+      }
       
       setLoading(false);
     }

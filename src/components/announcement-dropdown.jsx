@@ -68,11 +68,44 @@ export default function AnnouncementDropdown({ onClose }) {
           )
         `)
         .eq("is_deleted", false)
-        .order("created_at", { ascending: false })
-        .limit(5);
+        .order("created_at", { ascending: false });
 
       if (error) throw error;
-      setAnnouncements(data || []);
+
+      let filteredData = data || [];
+      const userStr = localStorage.getItem("user");
+      
+      if (userStr) {
+        const user = JSON.parse(userStr);
+        // Sometimes the role is stored as role_id, sometimes as role name.
+        // The codebase usually relies on user.role_id, user.role, or user.user_role_id.
+        const role = user.role || user.role_name || ""; 
+        const roleId = user.user_role_id || user.role_id;
+        
+        filteredData = filteredData.filter(ann => {
+          if (!ann.target_audience || ann.target_audience === "all") return true;
+          
+          // Admins and Staff see everything
+          if (role === "admin" || role === "staff" || roleId === 1 || roleId === 2) return true;
+          
+          // Student logic
+          if (ann.target_audience === "student") {
+            return role === "student" || roleId === 4;
+          }
+          
+          // External/Faculty logic
+          if (ann.target_audience === "external") {
+            return role === "faculty" || role === "external_customer" || role === "customer" || roleId === 3 || roleId === 5;
+          }
+          
+          return false;
+        });
+      } else {
+        // Guests only see 'all' announcements
+        filteredData = filteredData.filter(ann => !ann.target_audience || ann.target_audience === "all");
+      }
+
+      setAnnouncements(filteredData.slice(0, 5));
     } catch (err) {
       console.error("Failed to fetch announcements:", err.message);
     } finally {
@@ -180,17 +213,23 @@ export default function AnnouncementDropdown({ onClose }) {
                       <span>{new Date(item.available_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
                     </div>
                   )}
-                  {stock > 0 && <span className="ann-dropdown-stock">{stock}kg left</span>}
+                  {item.product_id && stock > 0 && <span className="ann-dropdown-stock">{stock}kg left</span>}
                 </div>
 
                 {item.is_reservation_enabled && (
                   <button 
                     className="ann-dropdown-reserve-btn"
-                    disabled={stock <= 0 || isDeadlinePassed}
-                    onClick={() => handleReserveClick(item)}
+                    disabled={(item.product_id && stock <= 0) || isDeadlinePassed}
+                    onClick={() => {
+                      if (item.service_id) {
+                        window.location.href = "/dashboard/catalog"; // Redirect to catalog for services
+                      } else {
+                        handleReserveClick(item);
+                      }
+                    }}
                   >
                     <CalendarCheck size={13} />
-                    {stock <= 0 ? "Sold Out" : isDeadlinePassed ? "Closed" : "Reserve Now"}
+                    {item.product_id && stock <= 0 ? "Sold Out" : isDeadlinePassed ? "Closed" : (item.service_id ? "Inquire Service" : "Reserve Now")}
                   </button>
                 )}
               </div>

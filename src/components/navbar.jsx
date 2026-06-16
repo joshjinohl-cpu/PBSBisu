@@ -217,18 +217,28 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
       {/* Top Navbar */}
       <nav className="navbar">
         <div className="navbar-container">
-          {/* Hamburger button — opens sidebar (Hidden for admin/staff to remove limited view) */}
-          {mounted && isLoggedIn && !isAdminOrStaff && (
-            <button
-              className={`hamburger ${sidebarOpen ? "open" : ""} force-show`}
-              onClick={() => setSidebarOpen(true)}
-              aria-label="Open menu"
-            >
-              <span />
-              <span />
-              <span />
-            </button>
-          )}
+          <div className="navbar-left">
+            {/* Hamburger button — opens sidebar (Hidden for admin/staff to remove limited view) */}
+            {mounted && !isAdminOrStaff && (
+              <button
+                className={`hamburger ${sidebarOpen ? "open" : ""} force-show`}
+                onClick={() => setSidebarOpen(true)}
+                aria-label="Open menu"
+              >
+                <span />
+                <span />
+                <span />
+              </button>
+            )}
+
+            {/* Brand Logo */}
+            <div className="navbar-brand">
+              <Link href="/">
+                <img src="/logo.png" alt="PBS Logo" className="navbar-brand-image" />
+                <span className="brand-pbs">PBS BISU</span>
+              </Link>
+            </div>
+          </div>
 
           {/* Desktop Nav Links — visible for guest users only */}
           {!isLoggedIn && mounted && (
@@ -250,14 +260,6 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
               </Link>
             </div>
           )}
-
-          {/* Brand Logo */}
-          <div className="navbar-brand">
-            <Link href="/">
-              <img src="/logo.png" alt="PBS Logo" className="navbar-brand-image" />
-              <span className="brand-pbs">PBS BISU</span>
-            </Link>
-          </div>
 
           {/* Right Side Actions */}
           <div className="navbar-right-actions">
@@ -302,8 +304,8 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
         />
       )}
 
-      {/* Left Sidebar - Only available when logged in */}
-      {mounted && isLoggedIn && (
+      {/* Left Sidebar - Available for everyone (guests and users) */}
+      {mounted && (
         <aside className={`nav-sidebar ${sidebarOpen ? "sidebar-open" : ""}`}>
         {/* Sidebar Header */}
         <div className="sidebar-header">

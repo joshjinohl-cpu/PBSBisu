@@ -17,6 +17,7 @@
     "jspdf-autotable": "^5.0.8",
     "lucide-react": "^0.563.0",
     "next": "latest",
+    "nodemailer": "^9.0.0",
     "react": "latest",
     "react-dom": "latest",
     "recharts": "^3.8.1"

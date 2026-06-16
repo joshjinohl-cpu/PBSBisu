@@ -166,3 +166,30 @@
   align-items: center;
   justify-content: center;
 }
+
+/* ── Mobile Responsive ── */
+@media (max-width: 768px) {
+  .slider-3d-scene {
+    width: 320px;
+    height: 240px;
+  }
+  
+  .slider-3d-card.prev {
+    transform: translateX(-35%) translateZ(-200px) rotateY(25deg);
+  }
+  
+  .slider-3d-card.next {
+    transform: translateX(35%) translateZ(-200px) rotateY(-25deg);
+  }
+
+  .slider-3d-controls {
+    bottom: -60px;
+  }
+}
+
+@media (max-width: 480px) {
+  .slider-3d-scene {
+    width: 260px;
+    height: 200px;
+  }
+}

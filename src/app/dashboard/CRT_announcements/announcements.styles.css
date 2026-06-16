@@ -486,57 +486,58 @@
 
 .ann-table {
   width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
+  border-collapse: separate;
+  border-spacing: 0 6px; /* Floating rows effect */
+  font-size: 12.5px;
   font-family: var(--ann-font);
 }
 
-.ann-table thead tr {
-  border-bottom: 1.5px solid var(--ann-border);
-}
-
 .ann-table thead th {
-  padding: 10px 12px;
+  padding: 6px 14px;
   text-align: left;
-  font-size: 10.5px;
-  font-weight: 700;
+  font-size: 10px;
+  font-weight: 800;
   color: var(--ann-text-3);
   text-transform: uppercase;
   letter-spacing: 0.5px;
   white-space: nowrap;
-  background: var(--ann-surface-2);
-}
-
-.ann-table thead th:first-child {
-  border-radius: 8px 0 0 8px;
-}
-
-.ann-table thead th:last-child {
-  border-radius: 0 8px 8px 0;
+  background: transparent;
+  border: none;
 }
 
 .ann-table tbody tr {
-  border-bottom: 1px solid #f1f5f9;
+  background: var(--ann-surface);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
   transition: var(--ann-transition);
 }
 
 .ann-table tbody tr:hover {
-  background: #fafbff;
-}
-
-.ann-table tbody tr:last-child {
-  border-bottom: none;
+  background: var(--ann-surface-2);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.04);
 }
 
 .ann-table tbody tr.editing-row {
   background: var(--ann-accent-light);
-  border-bottom: 1px solid rgba(99, 102, 241, 0.15);
+  box-shadow: 0 0 0 1px rgba(99, 102, 241, 0.3) inset;
 }
 
 .ann-table tbody td {
-  padding: 12px 12px;
+  padding: 10px 14px;
   color: var(--ann-text-1);
   vertical-align: middle;
+  border-top: 1px solid var(--ann-border);
+  border-bottom: 1px solid var(--ann-border);
+}
+
+.ann-table tbody td:first-child {
+  border-left: 1px solid var(--ann-border);
+  border-radius: 8px 0 0 8px;
+}
+
+.ann-table tbody td:last-child {
+  border-right: 1px solid var(--ann-border);
+  border-radius: 0 8px 8px 0;
 }
 
 /* Title cell */
@@ -751,7 +752,33 @@
     grid-template-columns: 1fr;
   }
 
-  .ann-grid-small {
-    grid-template-columns: 1fr;
-  }
+}
+
+/* ── Audience Badges ── */
+.ann-audience-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.ann-audience-badge.all {
+  background: var(--ann-surface-3);
+  color: var(--ann-text-2);
+}
+
+.ann-audience-badge.student {
+  background: #eef2ff;
+  color: #4f46e5;
+  border: 1px solid #e0e7ff;
+}
+
+.ann-audience-badge.external {
+  background: #fff7ed;
+  color: #ea580c;
+  border: 1px solid #ffedd5;
 }

@@ -17,7 +17,7 @@ export async function POST(req) {
     // 1. Check product if exists and has enough stock
     const { data: product, error: productError } = await supabase
       .from("products")
-      .select("product_id, product_name, stock_quantity, status")
+      .select("product_id, product_name, stock_quantity, is_active, is_deleted")
       .eq("product_id", product_id)
       .single();
 
@@ -25,7 +25,7 @@ export async function POST(req) {
       return NextResponse.json({ error: "Product not found." }, { status: 404 });
     }
 
-    if (product.status.toLowerCase() !== "active") {
+    if (!product.is_active || product.is_deleted) {
       return NextResponse.json({ error: "Product is not available for reservation." }, { status: 400 });
     }
 
@@ -37,7 +37,7 @@ export async function POST(req) {
         product_id,
         quantity,
         pickup_date,
-        status: "pending"
+        status_type_id: 1
       }])
       .select()
       .single();

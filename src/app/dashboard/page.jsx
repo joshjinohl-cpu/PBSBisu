@@ -29,13 +29,14 @@ const FishpondIncomePage = dynamic(() => import("./fishpond_income/page"), { fal
 const CutoffsPage = dynamic(() => import("./cutoffs/page"), { fallback: <div>Loading...</div> });
 const ReceiptsPage = dynamic(() => import("./receipts/page"), { fallback: <div>Loading...</div> });
 const CreditsPage = dynamic(() => import("./credits/page"), { fallback: <div>Loading...</div> });
+const OtpRequestsPage = dynamic(() => import("./otp_requests/page"), { fallback: <div>Loading OTP Requests...</div> });
 
 import {
   LogOut, Settings, X,
   LayoutDashboard, Package, ShoppingCart,
   Users, BarChart3, ChevronLeft, ChevronRight, Menu,
   Megaphone, CalendarCheck, Home, BookOpen, Printer, ShoppingBag, UserCog,
-  Trash2, GraduationCap, Wallet, Waves, Scissors, Receipt, HandCoins, Bell
+  Trash2, GraduationCap, Wallet, Waves, Scissors, Receipt, HandCoins, Bell, Key
 } from "lucide-react";
 
 import AnnouncementDropdown from "@/components/announcement-dropdown";
@@ -52,6 +53,7 @@ const ADMIN_NAV_ITEMS = [
   { key: "Reservations",  label: "Reservations",       icon: CalendarCheck },
   { key: "Customers",     label: "Customers",          icon: Users },
   { key: "Staff",         label: "Staff",              icon: UserCog },
+  { key: "OtpRequests",   label: "OTP Requests",       icon: Key },
   { key: "Reports",       label: "Reports",            icon: BarChart3 },
   { key: "SchoolYears",   label: "School Years",       icon: GraduationCap },
   { key: "Fishpond",      label: "Fishpond Income",    icon: Waves },
@@ -107,9 +109,29 @@ function Dashboard() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [cart, setCart] = useState([]);
-  const [newCustomerCount, setNewCustomerCount] = useState(0);
+  const [newCustomerCount, setNewCustomerCount] = useState({ count: 0, latestTime: 0 });
+  const [pendingOtpCount, setPendingOtpCount] = useState({ count: 0, latestTime: 0 });
+  const [pendingOrdersCount, setPendingOrdersCount] = useState({ count: 0, latestTime: 0 });
+  const [pendingReservationsCount, setPendingReservationsCount] = useState({ count: 0, latestTime: 0 });
   const [isAnnDropdownOpen, setIsAnnDropdownOpen] = useState(false);
   const [unreadAnnouncements, setUnreadAnnouncements] = useState(0);
+  const [ackTimestamps, setAckTimestamps] = useState({});
+
+  useEffect(() => {
+    const saved = localStorage.getItem('ackTimestamps');
+    if (saved) setAckTimestamps(JSON.parse(saved));
+  }, []);
+
+  // Clear badge when user views the tab
+  useEffect(() => {
+    if (["OtpRequests", "Orders", "Reservations", "Customers"].includes(activeTab)) {
+      setAckTimestamps(prev => {
+        const next = { ...prev, [activeTab]: Date.now() };
+        localStorage.setItem('ackTimestamps', JSON.stringify(next));
+        return next;
+      });
+    }
+  }, [activeTab]);
 
   // Set active tab from URL query parameter
   useEffect(() => {
@@ -142,6 +164,7 @@ function Dashboard() {
         // Fetch pending customer count badge for admin and staff
         if (user.role === "admin" || user.role === "staff") {
           fetchNewCustomerCount();
+          fetchPendingCounts();
         }
       } 
       catch (e) { 
@@ -154,14 +177,62 @@ function Dashboard() {
   const fetchNewCustomerCount = async () => {
     try {
       const { supabase } = await import("@/lib/supabase");
-        const { count, error } = await supabase
+        const { data, count, error } = await supabase
           .from('users')
-          .select('*, user_roles!inner(role_name)', { count: 'exact', head: true })
+          .select('created_at, user_roles!inner(role_name)', { count: 'exact' })
           .not('status', 'eq', 'active')
-          .neq('user_roles.role_name', 'admin');
+          .neq('user_roles.role_name', 'admin')
+          .order('created_at', { ascending: false })
+          .limit(1);
 
-      if (!error) setNewCustomerCount(count || 0);
+      if (!error) {
+        const latestTime = data?.length > 0 ? new Date(data[0].created_at).getTime() : 0;
+        setNewCustomerCount({ count: count || 0, latestTime });
+      }
     } catch (e) {}
+  };
+
+  // Fetch pending counts for Sidebar badges (OTP, Orders, Reservations)
+  const fetchPendingCounts = async () => {
+    try {
+      const { supabase } = await import("@/lib/supabase");
+      
+      const { data: otpData, count: otpCount } = await supabase
+        .from('password_reset_requests')
+        .select('requested_at', { count: 'exact' })
+        .eq('status', 'Pending')
+        .order('requested_at', { ascending: false })
+        .limit(1);
+      if (otpCount != null) {
+        const latestTime = otpData?.length > 0 ? new Date(otpData[0].requested_at).getTime() : 0;
+        setPendingOtpCount({ count: otpCount, latestTime });
+      }
+
+      const { data: ordData, count: ordersCount } = await supabase
+        .from('orders')
+        .select('order_date', { count: 'exact' })
+        .eq('status_type_id', 1)
+        .order('order_date', { ascending: false })
+        .limit(1);
+      if (ordersCount != null) {
+        const latestTime = ordData?.length > 0 ? new Date(ordData[0].order_date).getTime() : 0;
+        setPendingOrdersCount({ count: ordersCount, latestTime });
+      }
+
+      const { data: resData, count: resCount } = await supabase
+        .from('reservations')
+        .select('created_at', { count: 'exact' })
+        .ilike('status', 'pending')
+        .order('created_at', { ascending: false })
+        .limit(1);
+      if (resCount != null) {
+        const latestTime = resData?.length > 0 ? new Date(resData[0].created_at).getTime() : 0;
+        setPendingReservationsCount({ count: resCount, latestTime });
+      }
+
+    } catch (e) {
+      console.error("Error fetching pending counts", e);
+    }
   };
 
   // Fetch announcements count for notification bell badge
@@ -253,6 +324,7 @@ function Dashboard() {
       case "Reservations":  return <AdminReservations />;
       case "Customers":     return <Customers />;
       case "Staff":         return <StaffPage />;
+      case "OtpRequests":   return <OtpRequestsPage />;
       case "Reports":       return <ReportsPage />;
       case "SchoolYears":   return <SchoolYearsPage />;
       case "Fishpond":      return <FishpondIncomePage />;
@@ -279,7 +351,10 @@ function Dashboard() {
         setMobileSidebarOpen={setMobileSidebarOpen}
         setIsCartOpen={setIsCartOpen}
         cartCount={cart.length}
-        newCustomerCount={newCustomerCount}
+        newCustomerCount={activeTab !== "Customers" && newCustomerCount.latestTime > (ackTimestamps["Customers"] || 0) ? newCustomerCount.count : 0}
+        pendingOtpCount={activeTab !== "OtpRequests" && pendingOtpCount.latestTime > (ackTimestamps["OtpRequests"] || 0) ? pendingOtpCount.count : 0}
+        pendingOrdersCount={activeTab !== "Orders" && pendingOrdersCount.latestTime > (ackTimestamps["Orders"] || 0) ? pendingOrdersCount.count : 0}
+        pendingReservationsCount={activeTab !== "Reservations" && pendingReservationsCount.latestTime > (ackTimestamps["Reservations"] || 0) ? pendingReservationsCount.count : 0}
         onLogout={handleLogout}
         onOpenSettings={() => setSettingsOpen(true)}
       />

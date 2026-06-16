@@ -7,7 +7,7 @@ import {
   LayoutDashboard, Package, ShoppingCart,
   Users, BarChart3, ChevronLeft, ChevronRight, Menu,
   Megaphone, CalendarCheck, Home, BookOpen, Printer, ShoppingBag, UserCog,
-  Trash2, GraduationCap, Wallet, Waves, Scissors, Receipt, HandCoins
+  Trash2, GraduationCap, Wallet, Waves, Scissors, Receipt, HandCoins, Key
 } from "lucide-react";
 
 // Admin navigation items
@@ -22,6 +22,7 @@ const ADMIN_NAV_ITEMS = [
   { key: "Reservations",  label: "Reservations",       icon: CalendarCheck },
   { key: "Customers",     label: "Customers",          icon: Users },
   { key: "Staff",         label: "Staff",              icon: UserCog },
+  { key: "OtpRequests",   label: "OTP Requests",       icon: Key },
   { key: "Reports",       label: "Reports",            icon: BarChart3 },
   { key: "SchoolYears",   label: "School Years",       icon: GraduationCap },
   { key: "Fishpond",      label: "Fishpond Income",    icon: Waves },
@@ -70,6 +71,9 @@ export default function Sidebar({
   setIsCartOpen,
   cartCount = 0,
   newCustomerCount = 0,
+  pendingOtpCount = 0,
+  pendingOrdersCount = 0,
+  pendingReservationsCount = 0,
   onLogout,
   onOpenSettings
 }) {
@@ -119,6 +123,15 @@ export default function Sidebar({
                 <span className="db-nav-text">{label}</span>
                 {key === "Customers" && newCustomerCount > 0 && (
                   <span className="db-sidebar-badge db-badge-new">{newCustomerCount}</span>
+                )}
+                {key === "OtpRequests" && pendingOtpCount > 0 && (
+                  <span className="db-sidebar-badge db-badge-new">{pendingOtpCount}</span>
+                )}
+                {key === "Orders" && pendingOrdersCount > 0 && (userData?.role === "admin" || userData?.role === "staff") && (
+                  <span className="db-sidebar-badge db-badge-new">{pendingOrdersCount}</span>
+                )}
+                {key === "Reservations" && pendingReservationsCount > 0 && (userData?.role === "admin" || userData?.role === "staff") && (
+                  <span className="db-sidebar-badge db-badge-new">{pendingReservationsCount}</span>
                 )}
               </>
             )}

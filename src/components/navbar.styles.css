@@ -47,11 +47,16 @@
   display: block;
 }
 
+.navbar-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
 /* ── Desktop Nav Links (Guest Only) ── */
 .nav-links-desktop {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
+  flex: 1;
+  justify-content: center;
   display: flex;
   align-items: center;
   gap: 24px;

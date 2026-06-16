@@ -163,7 +163,7 @@ export default function ReportsPage() {
         footerRow = Object.keys(rows[0]).map((key, i) => {
           if (amountColIndices.includes(i)) {
             const sum = rows.reduce((s, r) => s + Number(Object.values(r)[i] || 0), 0);
-            return `₱${sum.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
+            return `PHP ${sum.toLocaleString(undefined, { minimumFractionDigits: 2 })}`;
           }
           return i === 0 ? 'TOTAL' : '';
         });
@@ -220,7 +220,7 @@ export default function ReportsPage() {
         `);
         if (since) query = query.gte("created_at", since);
       } else if (reportType === "funds") {
-        query = supabase.from("funds").select("fund_name,fund_type,amount,transaction_date,school_year_id,description,notes");
+        query = supabase.from("funds").select("fund_name,fund_type,amount,transaction_date,school_year_id,description");
         if (since) query = query.gte("created_at", since);
       } else if (reportType === "credits") {
         query = supabase.from("credits").select("credit_date,product_name,quantity,unit,unit_price,total_amount,amount_paid,is_paid,user_id");
