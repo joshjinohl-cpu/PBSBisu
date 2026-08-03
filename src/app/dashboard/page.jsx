@@ -198,13 +198,13 @@ function Dashboard() {
       const { supabase } = await import("@/lib/supabase");
       
       const { data: otpData, count: otpCount } = await supabase
-        .from('password_reset_requests')
-        .select('requested_at', { count: 'exact' })
-        .eq('status', 'Pending')
-        .order('requested_at', { ascending: false })
+        .from('users')
+        .select('otp_requested_at', { count: 'exact' })
+        .eq('otp_request_status', 'Pending')
+        .order('otp_requested_at', { ascending: false })
         .limit(1);
       if (otpCount != null) {
-        const latestTime = otpData?.length > 0 ? new Date(otpData[0].requested_at).getTime() : 0;
+        const latestTime = otpData?.length > 0 ? new Date(otpData[0].otp_requested_at).getTime() : 0;
         setPendingOtpCount({ count: otpCount, latestTime });
       }
 
@@ -222,7 +222,7 @@ function Dashboard() {
       const { data: resData, count: resCount } = await supabase
         .from('reservations')
         .select('created_at', { count: 'exact' })
-        .ilike('status', 'pending')
+        .eq('status_type_id', 1)
         .order('created_at', { ascending: false })
         .limit(1);
       if (resCount != null) {
