@@ -128,7 +128,16 @@ export default function AnnouncementDropdown({ onClose }) {
       showModal({
         title: "Sign in Required",
         message: "Please sign in first to make a reservation.",
-        type: "warning"
+        type: "warning",
+        onConfirm: () => {
+          localStorage.setItem("pending_reservation", JSON.stringify({
+            product_id: selectedAnn.product_id,
+            quantity: parseInt(qty),
+            pickup_date: selectedAnn.available_date,
+            title: selectedAnn.title
+          }));
+          window.location.href = "/signin";
+        }
       });
       setSubmitting(false);
       return;
@@ -196,7 +205,20 @@ export default function AnnouncementDropdown({ onClose }) {
             const isDeadlinePassed = item.preorder_deadline && new Date() > new Date(item.preorder_deadline);
 
             return (
-              <div key={item.announcement_id} className="ann-dropdown-item">
+              <div 
+                key={item.announcement_id} 
+                className="ann-dropdown-item"
+                style={{ cursor: (item.is_reservation_enabled && !((item.product_id && stock <= 0) || isDeadlinePassed)) ? "pointer" : "default" }}
+                onClick={() => {
+                  if (item.is_reservation_enabled && !((item.product_id && stock <= 0) || isDeadlinePassed)) {
+                    if (item.service_id) {
+                      window.location.href = "/dashboard/catalog";
+                    } else {
+                      handleReserveClick(item);
+                    }
+                  }
+                }}
+              >
                 <div className="ann-dropdown-item-top">
                   <div className="ann-dropdown-icon" style={{ background: config.bg, color: config.color }}>
                     <IconComp size={14} />

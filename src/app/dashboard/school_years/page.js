@@ -78,6 +78,9 @@ export default function SchoolYearsPage() {
       if (res.ok) {
         showToast("School year deleted!");
         fetchData();
+      } else {
+        const d = await res.json();
+        showToast(d.error || "Delete failed", "error");
       }
     } catch (err) {
       showToast("Delete failed", "error");

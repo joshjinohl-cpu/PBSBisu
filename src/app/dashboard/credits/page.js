@@ -11,6 +11,7 @@ import "./credits.styles.css";
 export default function CreditsPage() {
   const [data, setData] = useState([]);
   const [customers, setCustomers] = useState([]);
+  const [products, setProducts] = useState([]);
   const [schoolYears, setSchoolYears] = useState([]);
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -25,11 +26,11 @@ export default function CreditsPage() {
   const [filterStatus, setFilterStatus] = useState("all");
   const [filterSY, setFilterSY] = useState("all");
   const [form, setForm] = useState({
-    user_id: "", credit_date: "", product_name: "", quantity: "", unit: "kg",
+    user_id: "", credit_date: "", product_id: "", quantity: "", unit: "kg",
     unit_price: "", total_amount: "", notes: "", school_year_id: "", order_id: ""
   });
 
-  useEffect(() => { fetchData(); fetchCustomers(); fetchSchoolYears(); fetchOrders(); }, []);
+  useEffect(() => { fetchData(); fetchCustomers(); fetchProducts(); fetchSchoolYears(); fetchOrders(); }, []);
 
   const showToast = (msg, type = "success") => {
     setToast({ msg, type });
@@ -57,6 +58,18 @@ export default function CreditsPage() {
         user_id: u.user_id,
         name: [u.fname, u.mname, u.lname, u.ext].filter(Boolean).join(" ")
       })));
+    } catch (e) {}
+  };
+
+  const fetchProducts = async () => {
+    try {
+      const { supabase } = await import("@/lib/supabase");
+      const { data } = await supabase
+        .from("products")
+        .select("product_id, product_name")
+        .eq("is_deleted", false)
+        .order("product_name");
+      if (data) setProducts(data);
     } catch (e) {}
   };
 
@@ -95,10 +108,10 @@ export default function CreditsPage() {
       // Fetch order items
       const { data: items } = await supabase
         .from("orders_details")
-        .select("quantity, unit_price, sub_total, products(product_name)")
+        .select("product_id, quantity, unit_price, sub_total, products(product_name)")
         .eq("order_id", parseInt(orderId));
 
-      const productNames = (items || []).map(i => i.products?.product_name).filter(Boolean).join(", ");
+      const firstProductId = items?.[0]?.product_id || "";
       const totalQty = (items || []).reduce((s, i) => s + Number(i.quantity || 0), 0);
       const firstPrice = items?.[0]?.unit_price || "";
 
@@ -106,7 +119,7 @@ export default function CreditsPage() {
         ...prev,
         user_id: order.user_id || prev.user_id,
         credit_date: order.created_at ? order.created_at.split("T")[0] : prev.credit_date,
-        product_name: productNames || prev.product_name,
+        product_id: firstProductId || prev.product_id,
         quantity: totalQty || prev.quantity,
         unit_price: items?.length === 1 ? firstPrice : "",
         total_amount: order.total_amount || prev.total_amount,
@@ -141,7 +154,7 @@ export default function CreditsPage() {
 
   const openAdd = () => {
     setEditing(null);
-    setForm({ user_id: "", credit_date: new Date().toISOString().split("T")[0], product_name: "", quantity: "", unit: "kg", unit_price: "", total_amount: "", notes: "", school_year_id: "", order_id: "" });
+    setForm({ user_id: "", credit_date: new Date().toISOString().split("T")[0], product_id: "", quantity: "", unit: "kg", unit_price: "", total_amount: "", notes: "", school_year_id: "", order_id: "" });
     setModalOpen(true);
   };
 
@@ -150,7 +163,7 @@ export default function CreditsPage() {
     setForm({
       user_id: item.user_id || "",
       credit_date: item.credit_date || "",
-      product_name: item.product_name || "",
+      product_id: item.product_id || "",
       quantity: item.quantity || "",
       unit: item.unit || "kg",
       unit_price: item.unit_price || "",
@@ -412,7 +425,10 @@ export default function CreditsPage() {
               </div>
               <div className="cr-field">
                 <label>Product Purchased</label>
-                <input type="text" placeholder="e.g., Tilapia, Bangus" value={form.product_name} onChange={e => setForm({ ...form, product_name: e.target.value })} />
+                <select value={form.product_id} onChange={e => setForm({ ...form, product_id: e.target.value })}>
+                  <option value="">— Select Product —</option>
+                  {products.map(p => <option key={p.product_id} value={p.product_id}>{p.product_name}</option>)}
+                </select>
               </div>
               <div className="cr-field">
                 <label>Quantity</label>

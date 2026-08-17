@@ -265,7 +265,6 @@ export default function CheckoutPage() {
         order_id: order.order_id,
         product_id: Number(item.product_id),
         sub_total: Number(item.price * item.qty),
-        order_name: item.product_name,
         quantity: Number(item.qty),
         unit_price: Number(item.price)
       }));
@@ -510,98 +509,43 @@ export default function CheckoutPage() {
         <section className="ck-section ck-payment-card">
           <h3 className="ck-payment-title">Payment method</h3>
 
-          {/* Add Credit/Debit Card (display only) */}
-          <div className="ck-pay-card-option">
-            <div className="ck-pay-card-left">
-              <Plus size={16} />
-              <span>Add credit/debit card</span>
-              <ChevronRight size={16} className="ck-pay-card-chevron" />
-            </div>
-            <div className="ck-pay-card-logos">
-              <img src="https://img.icons8.com/color/48/visa.png" alt="Visa" />
-              <img src="https://img.icons8.com/color/48/mastercard-logo.png" alt="Mastercard" />
-              <img src="https://img.icons8.com/color/48/amex.png" alt="Amex" />
-              <img src="https://img.icons8.com/color/48/jcb.png" alt="JCB" />
-            </div>
-          </div>
-
-          {/* Maya */}
-          <button
-            className={`ck-pay-option ${paymentMethod === "MAYA" ? "active" : ""}`}
-            onClick={() => setPaymentMethod("MAYA")}
-          >
-            <div className="ck-pay-option-icon ck-pay-maya">
-              <span className="ck-maya-text">maya</span>
-            </div>
-            <div className="ck-pay-option-text">
-              <span className="ck-pay-option-name">Maya</span>
-              <span className="ck-pay-option-desc">Pay without linking</span>
-            </div>
-            <div className={`ck-pay-radio ${paymentMethod === "MAYA" ? "checked" : ""}`}>
-              {paymentMethod === "MAYA" && <div className="ck-pay-radio-dot" />}
-            </div>
-          </button>
-
-          {/* GCash */}
-          <button
-            className={`ck-pay-option ${paymentMethod === "GCASH" ? "active" : ""}`}
-            onClick={() => setPaymentMethod("GCASH")}
-          >
-            <div className="ck-pay-option-icon ck-pay-gcash">
-              <img
-                src="https://img.icons8.com/?size=100&id=HwDAbb5yi8HW&format=png&color=000000"
-                alt="GCash"
-                style={{ width: 24, height: 24, objectFit: "contain" }}
-              />
-            </div>
-            <div className="ck-pay-option-text">
+          <div className="ck-pay-grid">
+            {/* GCash */}
+            <button
+              className={`ck-pay-option-box ${paymentMethod === "GCASH" ? "active" : ""}`}
+              onClick={() => setPaymentMethod("GCASH")}
+            >
+              <div className="ck-pay-option-icon ck-pay-gcash">
+                <img
+                  src="https://img.icons8.com/?size=100&id=HwDAbb5yi8HW&format=png&color=000000"
+                  alt="GCash"
+                  style={{ width: 24, height: 24, objectFit: "contain" }}
+                />
+              </div>
               <span className="ck-pay-option-name">GCash</span>
-              <span className="ck-pay-option-desc">Pay instantly, no extra steps</span>
-            </div>
-            <div className={`ck-pay-radio ${paymentMethod === "GCASH" ? "checked" : ""}`}>
-              {paymentMethod === "GCASH" && <div className="ck-pay-radio-dot" />}
-            </div>
-          </button>
+            </button>
 
-          {/* COD */}
-          <button
-            className={`ck-pay-option ${paymentMethod === "COD" ? "active" : ""}`}
-            onClick={() => setPaymentMethod("COD")}
-          >
-            <div className="ck-pay-option-icon ck-pay-cod">
-              <Banknote size={20} />
-            </div>
-            <div className="ck-pay-option-text">
-              <span className="ck-pay-option-name">Cash on Delivery</span>
-              <span className="ck-pay-option-desc">Pay when you pick up</span>
-            </div>
-            <div className={`ck-pay-radio ${paymentMethod === "COD" ? "checked" : ""}`}>
-              {paymentMethod === "COD" && <div className="ck-pay-radio-dot" />}
-            </div>
-          </button>
+            {/* COD */}
+            <button
+              className={`ck-pay-option-box ${paymentMethod === "COD" ? "active" : ""}`}
+              onClick={() => setPaymentMethod("COD")}
+            >
+              <div className="ck-pay-option-icon ck-pay-cod">
+                <Banknote size={24} />
+              </div>
+              <span className="ck-pay-option-name">COD</span>
+            </button>
 
-          {/* Credit (Utang) */}
-          <button
-            className={`ck-pay-option ${paymentMethod === "CREDIT" ? "active" : ""}`}
-            onClick={() => setPaymentMethod("CREDIT")}
-          >
-            <div className="ck-pay-option-icon ck-pay-credit">
-              <CreditCard size={20} />
-            </div>
-            <div className="ck-pay-option-text">
-              <span className="ck-pay-option-name">Credit (Utang)</span>
-              <span className="ck-pay-option-desc">Pay later — record kept on file</span>
-            </div>
-            <div className={`ck-pay-radio ${paymentMethod === "CREDIT" ? "checked" : ""}`}>
-              {paymentMethod === "CREDIT" && <div className="ck-pay-radio-dot" />}
-            </div>
-          </button>
-
-          {/* View all options */}
-          <div className="ck-pay-view-all">
-            <Building size={14} />
-            <span>View all options</span>
-            <ChevronRight size={14} />
+            {/* Credit */}
+            <button
+              className={`ck-pay-option-box ${paymentMethod === "CREDIT" ? "active" : ""}`}
+              onClick={() => setPaymentMethod("CREDIT")}
+            >
+              <div className="ck-pay-option-icon ck-pay-credit">
+                <CreditCard size={24} />
+              </div>
+              <span className="ck-pay-option-name">Credit</span>
+            </button>
           </div>
 
           {/* COD Info */}
@@ -612,13 +556,7 @@ export default function CheckoutPage() {
             </div>
           )}
 
-          {/* Maya Info */}
-          {paymentMethod === "MAYA" && (
-            <div className="ck-maya-info">
-              <div className="ck-maya-info-icon">💳</div>
-              <p>You will receive Maya payment instructions after placing your order. Reference number required.</p>
-            </div>
-          )}
+
 
           {/* GCash QR + Ref */}
           {paymentMethod === "GCASH" && (

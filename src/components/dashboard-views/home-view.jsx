@@ -40,7 +40,7 @@ export default function HomeView() {
               onClick={() => router.push("/dashboard?tab=Catalog")} 
               className="dash-btn-primary"
             >
-              {isAdminOrStaff ? "Products and Services" : "Browse Catalog"}
+              {isAdminOrStaff ? "Products and Services" : "Browse Product and Services"}
             </button>
             <button 
               onClick={() => router.push("/dashboard?tab=Orders")} 

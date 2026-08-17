@@ -4,7 +4,9 @@ import { supabase } from "@/lib/supabase";
 import {
   Megaphone, Send, Clock, Type,
   Calendar, Package, Tag, Trash2,
-  Edit3, CheckCircle, AlertCircle
+  Edit3, CheckCircle, AlertCircle,
+  Globe, GraduationCap, Briefcase, ChevronDown,
+  CheckCircle2
 } from "lucide-react";
 import "./announcements.styles.css";
 import NiceModal from "@/components/ui/nice-modal";
@@ -24,8 +26,10 @@ export default function PostAnnouncement() {
   const [preorderDeadline, setPreorderDeadline] = useState("");
   const [addStock, setAddStock] = useState("");
   const [targetAudience, setTargetAudience] = useState("all");
+  const [isAudienceOpen, setIsAudienceOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [removing, setRemoving] = useState(null);
+  const [marking, setMarking] = useState(null);
   const [isEditing, setIsEditing] = useState(false);
   const [toast, setToast] = useState(null);
 
@@ -55,6 +59,17 @@ export default function PostAnnouncement() {
   useEffect(() => {
     fetchProducts();
     fetchAnnouncements();
+  }, []);
+
+  // Close custom dropdowns if clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (!e.target.closest('.ann-custom-select-container')) {
+        setIsAudienceOpen(false);
+      }
+    };
+    document.addEventListener('click', handleClickOutside);
+    return () => document.removeEventListener('click', handleClickOutside);
   }, []);
 
   // Show toast notification for success or error
@@ -254,6 +269,30 @@ export default function PostAnnouncement() {
     );
   };
 
+  // Mark announcement as done/finished — soft archives it
+  const handleMarkDone = async (id) => {
+    openConfirmModal(
+      "Mark as Done",
+      "This announcement will be marked as finished and removed from the active list. Continue?",
+      async () => {
+        setMarking(id);
+        try {
+          const res = await fetch(`/api/announcements/${id}`, { method: "DELETE" });
+          if (res.ok) {
+            showToast("success", "Announcement marked as done!");
+            fetchAnnouncements();
+          } else {
+            showToast("error", "Failed to mark as done.");
+          }
+        } catch (e) {
+          showToast("error", "Something went wrong.");
+        } finally {
+          setMarking(null);
+        }
+      }
+    );
+  };
+
   // Reset all form fields to default
   const resetForm = () => {
     setTitle("");
@@ -436,19 +475,53 @@ export default function PostAnnouncement() {
                 />
               </div>
 
-              <div className="ann-field" style={{ flex: 0.5 }}>
+              <div className="ann-field ann-custom-select-container" style={{ flex: 0.5, position: 'relative' }}>
                 <label className="ann-label">
                   <Tag size={13} /> Target Audience
                 </label>
-                <select
-                  className="ann-input"
-                  value={targetAudience}
-                  onChange={(e) => setTargetAudience(e.target.value)}
+                <div 
+                  className="ann-input ann-custom-select"
+                  onClick={() => setIsAudienceOpen(!isAudienceOpen)}
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', userSelect: 'none' }}
                 >
-                  <option value="all">🌐 All Users</option>
-                  <option value="student">🎓 Students Only</option>
-                  <option value="external">💼 Faculty & External Only</option>
-                </select>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    {targetAudience === 'all' && <><Globe size={15} style={{color: '#2563eb'}}/> All Users</>}
+                    {targetAudience === 'student' && <><GraduationCap size={15} style={{color: '#3f3f46'}}/> Students Only</>}
+                    {targetAudience === 'external' && <><Briefcase size={15} style={{color: '#8b5cf6'}}/> Faculty & External Only</>}
+                  </div>
+                  <ChevronDown size={14} style={{ color: '#999' }} />
+                </div>
+                
+                {isAudienceOpen && (
+                  <div className="ann-custom-select-menu" style={{
+                    position: 'absolute', top: '100%', left: 0, right: 0, 
+                    background: 'white', border: '1px solid #e2e8f0', 
+                    borderRadius: '8px', marginTop: '4px', zIndex: 50,
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.1)', overflow: 'hidden'
+                  }}>
+                    <div 
+                      className="ann-custom-option"
+                      onClick={() => { setTargetAudience('all'); setIsAudienceOpen(false); }}
+                      style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13px' }}
+                    >
+                      <Globe size={15} style={{color: '#2563eb'}} /> All Users
+                    </div>
+                    <div 
+                      className="ann-custom-option"
+                      onClick={() => { setTargetAudience('student'); setIsAudienceOpen(false); }}
+                      style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13px' }}
+                    >
+                      <GraduationCap size={15} style={{color: '#3f3f46'}} /> Students Only
+                    </div>
+                    <div 
+                      className="ann-custom-option"
+                      onClick={() => { setTargetAudience('external'); setIsAudienceOpen(false); }}
+                      style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13px' }}
+                    >
+                      <Briefcase size={15} style={{color: '#8b5cf6'}} /> Faculty & External Only
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="ann-field ann-publish-col">
@@ -534,6 +607,18 @@ export default function PostAnnouncement() {
                       </td>
                       <td className="td-actions">
                         <div className="ann-table-actions">
+                          {/* Mark as Done Button */}
+                          <button
+                            className="ann-tbl-done-btn"
+                            onClick={() => handleMarkDone(ann.announcement_id)}
+                            disabled={marking === ann.announcement_id}
+                          >
+                            {marking === ann.announcement_id
+                              ? <span className="ann-spinner ann-spinner-green" />
+                              : <CheckCircle2 size={12} />}
+                            Done
+                          </button>
+
                           {/* Edit Button */}
                           <button
                             className={`ann-tbl-edit-btn ${currentEditingId === ann.announcement_id ? 'active' : ''}`}

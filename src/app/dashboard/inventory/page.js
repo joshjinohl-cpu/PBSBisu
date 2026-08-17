@@ -11,6 +11,7 @@ import {
   AlertCircle,
   Upload,
   Calendar,
+  Package,
 } from "lucide-react";
 import { uploadToCloudinary } from "@/lib/cloudinary";
 import "./inventory.styles.css";
@@ -26,7 +27,7 @@ export default function Inventory() {
     product_name: "",
     stock_quantity: 0,
     price: 0,
-    category_id: "",
+    product_category_id: "",
     unit: "",
     description: "",
     harvest_date: "",
@@ -129,7 +130,7 @@ export default function Inventory() {
             product_name: newProduct.product_name,
             stock_quantity: parseInt(newProduct.stock_quantity),
             price: parseFloat(newProduct.price),
-            category_id: newProduct.category_id ? parseInt(newProduct.category_id) : null,
+            product_category_id: newProduct.product_category_id ? parseInt(newProduct.product_category_id) : null,
             unit: newProduct.unit,
             description: newProduct.description,
             harvest_date: newProduct.harvest_date || null,
@@ -214,7 +215,7 @@ export default function Inventory() {
           product_name: editingProduct.product_name,
           stock_quantity: parseInt(editingProduct.stock_quantity),
           price: parseFloat(editingProduct.price),
-          category_id: editingProduct.category_id ? parseInt(editingProduct.category_id) : null,
+          product_category_id: editingProduct.product_category_id ? parseInt(editingProduct.product_category_id) : null,
           unit: editingProduct.unit,
           description: editingProduct.description,
           harvest_date: editingProduct.harvest_date || null,
@@ -418,15 +419,22 @@ export default function Inventory() {
                     <tr key={item.product_id}>
                       <td data-label="Product ID">#PROD-{item.product_id}</td>
                       <td data-label="Image">
-                        <img
-                          src={item.image_url || "/image/placeholder.png"}
-                          alt={item.product_name}
-                          className="product-thumb"
-                          onError={(e) => {
-                            e.target.onerror = null;
-                            e.target.src = "/image/placeholder.png";
-                          }}
-                        />
+                        {item.image_url ? (
+                          <img
+                            src={item.image_url}
+                            alt={item.product_name}
+                            className="product-thumb"
+                            onError={(e) => {
+                              e.target.onerror = null;
+                              e.target.style.display = "none";
+                              e.target.parentElement.innerHTML = '<div class="product-thumb-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 9.4 7.55 4.24"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" x2="12" y1="22" y2="12"/></svg></div>';
+                            }}
+                          />
+                        ) : (
+                          <div className="product-thumb-icon">
+                            <Package size={22} />
+                          </div>
+                        )}
                       </td>
                       <td data-label="Name" className="font-semibold">
                         {item.product_name}
@@ -549,9 +557,9 @@ export default function Inventory() {
                     Category <span className="required">*</span>
                   </label>
                   <select
-                    value={newProduct.category_id}
+                    value={newProduct.product_category_id}
                     onChange={(e) =>
-                      setNewProduct({ ...newProduct, category_id: e.target.value })
+                      setNewProduct({ ...newProduct, product_category_id: e.target.value })
                     }
                     className="modal-select"
                   >
@@ -638,7 +646,7 @@ export default function Inventory() {
               </div>
 
               <div className="form-group">
-                <label>Product Image</label>
+                <label>Product Image (Optional)</label>
                 <div
                   className={`dropzone${isDragging ? " dropzone-active" : ""}`}
                   onDrop={(e) => handleDrop(e, false)}
@@ -775,11 +783,11 @@ export default function Inventory() {
                     Category <span className="required">*</span>
                   </label>
                   <select
-                    value={editingProduct.category_id || ""}
+                    value={editingProduct.product_category_id || ""}
                     onChange={(e) =>
                       setEditingProduct({
                         ...editingProduct,
-                        category_id: e.target.value,
+                        product_category_id: e.target.value,
                       })
                     }
                     className="modal-select"
@@ -883,7 +891,7 @@ export default function Inventory() {
               </div>
 
               <div className="form-group">
-                <label>Product Image</label>
+                <label>Product Image (Optional)</label>
                 <div
                   className={`dropzone${
                     isEditDragging ? " dropzone-active" : ""

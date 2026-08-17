@@ -86,6 +86,8 @@ export default function SystemSettings() {
   const { toast, show, hide } = useToast();
   const [activeSection, setActiveSection] = useState("store");
   const [saving, setSaving] = useState(false);
+  const [showReservationSuccessModal, setShowReservationSuccessModal] = useState(false);
+  const [reservationSuccessData, setReservationSuccessData] = useState(null);
 
   // ── Detect role ──────────────────────────────────────────────────────────
   const [currentUser, setCurrentUser] = useState(null);
@@ -222,7 +224,6 @@ export default function SystemSettings() {
           }, { onConflict: 'user_id' });
       }
 
-      // Update localStorage so checkout can read it immediately
       const updatedUser = {
         ...currentUser,
         contact_number: profile.contact_number.trim(),
@@ -232,6 +233,33 @@ export default function SystemSettings() {
       setCurrentUser(updatedUser);
 
       show("Profile updated successfully!", "success");
+
+      // Check if there is a pending reservation to process now that profile is complete
+      const pendingRes = localStorage.getItem("pending_reservation");
+      if (pendingRes) {
+        try {
+          const resData = JSON.parse(pendingRes);
+          const reservationPayload = {
+            user_id: userId,
+            product_id: resData.product_id,
+            quantity: resData.quantity,
+            pickup_date: resData.pickup_date,
+          };
+          
+          const resReq = await fetch("/api/reservations", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(reservationPayload)
+          });
+          
+          if (resReq.ok) {
+            localStorage.removeItem("pending_reservation");
+            setReservationSuccessData(resData);
+            setShowReservationSuccessModal(true);
+          }
+        } catch(e) {}
+      }
+
     } catch (err) {
       show("Error saving profile: " + err.message, "error");
     } finally {
@@ -769,6 +797,60 @@ export default function SystemSettings() {
         )}
 
       </div>
+
+      {/* Reservation Success Modal (Triggered automatically if profile completion was holding a reservation) */}
+      {showReservationSuccessModal && (
+        <div style={{
+          position: 'fixed', top: 0, left: 0, width: '100%', height: '100%',
+          backgroundColor: 'rgba(0, 0, 0, 0.5)', backdropFilter: 'blur(4px)',
+          display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000,
+          animation: 'fadeIn 0.3s ease-out'
+        }}>
+          <div style={{
+            backgroundColor: 'white', padding: '2.5rem 2rem', borderRadius: '1rem',
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+            maxWidth: '400px', width: '90%', textAlign: 'center',
+            transform: 'scale(1)', animation: 'slideUp 0.3s ease-out'
+          }}>
+            <div style={{
+              width: '64px', height: '64px', borderRadius: '50%', backgroundColor: '#D1FAE5',
+              display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '0 auto 1.5rem'
+            }}>
+              <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="#10B981" strokeWidth="2.5">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <h3 style={{ margin: '0 0 0.5rem', fontSize: '1.25rem', color: '#111827', fontWeight: 'bold' }}>
+              Reservation Successful!
+            </h3>
+            <p style={{ color: '#4B5563', lineHeight: '1.5', margin: '0 0 1.5rem', fontSize: '0.95rem' }}>
+              Your profile is complete and your reservation for <strong>{reservationSuccessData?.title || 'the item'}</strong> has been automatically placed! Wait for it to be confirmed by the admin.
+            </p>
+            <button
+              onClick={() => {
+                setShowReservationSuccessModal(false);
+                // Can trigger a refresh or simply stay on page or navigate to reservations
+                // For a seamless feel, navigate them to their reservations tab
+                window.location.href = "/dashboard?tab=Reservations";
+              }}
+              style={{
+                width: '100%', padding: '0.75rem', backgroundColor: '#F59E0B', color: 'white',
+                border: 'none', borderRadius: '0.5rem', fontSize: '1rem', fontWeight: 'bold',
+                cursor: 'pointer', transition: 'background-color 0.2s', boxShadow: '0 4px 6px rgba(245, 158, 11, 0.2)'
+              }}
+              onMouseOver={(e) => e.target.style.backgroundColor = '#D97706'}
+              onMouseOut={(e) => e.target.style.backgroundColor = '#F59E0B'}
+            >
+              Continue to Reservations
+            </button>
+          </div>
+        </div>
+      )}
+      
+      <style dangerouslySetInnerHTML={{__html: `
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+      `}} />
     </div>
   );
 }

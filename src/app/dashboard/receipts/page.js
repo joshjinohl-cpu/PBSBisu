@@ -97,9 +97,37 @@ export default function ReceiptsPage() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/receipts");
-      const json = await res.json();
-      if (res.ok) setData(json);
+      const { data, error } = await supabase
+        .from("receipts")
+        .select(`
+          id, receipt_number, amount, notes, issued_date, order_id,
+          customer_name, payment_method,
+          orders (
+            payment_method_id,
+            users!fk_orders_customer (fname, lname)
+          )
+        `)
+        .order("issued_date", { ascending: false });
+
+      if (error) throw error;
+
+      // Extract details through joins
+      const PM_MAP = { 1: "COD", 2: "Cash", 3: "GCASH", 4: "Maya", 5: "Credit" };
+      const enriched = data.map(item => {
+        const orderInfo = item.orders;
+        const user = orderInfo?.users;
+        return {
+          id: item.id,
+          receipt_number: item.receipt_number,
+          amount: item.amount,
+          notes: item.notes,
+          issued_date: item.issued_date,
+          order_id: item.order_id,
+          payment_method: item.payment_method || PM_MAP[orderInfo?.payment_method_id] || "Cash",
+          customer_name: item.customer_name || (user ? `${user.fname || ''} ${user.lname || ''}`.trim() : "Unknown"),
+        };
+      });
+      setData(enriched || []);
     } catch (e) {}
     setLoading(false);
   };

@@ -661,6 +661,18 @@
   border: 1px solid #e2e8f0;
 }
 
+.product-thumb-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #94a3b8;
+}
+
 /* ── Toast ── */
 .toast {
   position: fixed;

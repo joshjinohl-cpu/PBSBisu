@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, Suspense } from "react";
+import { useEffect, useState, Suspense, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation"; 
 import "./dashboard.styles.css";
 import Sidebar from "@/components/sidebar";
@@ -24,8 +24,7 @@ const AuxiliaryServices = dynamic(() => import("./auxiliary_services/page"), { f
 const StaffPage = dynamic(() => import("./staff/page"), { fallback: <div>Loading Staff...</div> });
 const ArchivePage = dynamic(() => import("./archive/page"), { fallback: <div>Loading Archive...</div> });
 const SchoolYearsPage = dynamic(() => import("./school_years/page"), { fallback: <div>Loading...</div> });
-const FundsPage = dynamic(() => import("./funds/page"), { fallback: <div>Loading...</div> });
-const FishpondIncomePage = dynamic(() => import("./fishpond_income/page"), { fallback: <div>Loading...</div> });
+
 const CutoffsPage = dynamic(() => import("./cutoffs/page"), { fallback: <div>Loading...</div> });
 const ReceiptsPage = dynamic(() => import("./receipts/page"), { fallback: <div>Loading...</div> });
 const CreditsPage = dynamic(() => import("./credits/page"), { fallback: <div>Loading...</div> });
@@ -56,11 +55,9 @@ const ADMIN_NAV_ITEMS = [
   { key: "OtpRequests",   label: "OTP Requests",       icon: Key },
   { key: "Reports",       label: "Reports",            icon: BarChart3 },
   { key: "SchoolYears",   label: "School Years",       icon: GraduationCap },
-  { key: "Fishpond",      label: "Fishpond Income",    icon: Waves },
   { key: "Cutoffs",       label: "Cutoff Periods",     icon: Scissors },
   { key: "Credits",       label: "Credits / Utang",     icon: HandCoins },
   { key: "Receipts",      label: "Receipts",           icon: Receipt },
-  { key: "Funds",         label: "Funds & Savings",    icon: Wallet },
   { key: "Archive",       label: "Trash & Archive",    icon: Trash2 },
 ];
 
@@ -83,11 +80,9 @@ const STAFF_NAV_ITEMS = [
   { key: "Customers",    label: "Customers",          icon: Users },
   { key: "Reports",      label: "Reports",            icon: BarChart3 },
   { key: "SchoolYears",   label: "School Years",       icon: GraduationCap },
-  { key: "Fishpond",      label: "Fishpond Income",    icon: Waves },
   { key: "Cutoffs",       label: "Cutoff Periods",     icon: Scissors },
   { key: "Credits",       label: "Credits / Utang",     icon: HandCoins },
   { key: "Receipts",      label: "Receipts",           icon: Receipt },
-  { key: "Funds",         label: "Funds & Savings",    icon: Wallet },
   { key: "Archive",      label: "Trash & Archive",    icon: Trash2 },
 ];
 
@@ -116,6 +111,8 @@ function Dashboard() {
   const [isAnnDropdownOpen, setIsAnnDropdownOpen] = useState(false);
   const [unreadAnnouncements, setUnreadAnnouncements] = useState(0);
   const [ackTimestamps, setAckTimestamps] = useState({});
+  const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
+  const profileDropdownRef = useRef(null);
 
   useEffect(() => {
     const saved = localStorage.getItem('ackTimestamps');
@@ -138,6 +135,10 @@ function Dashboard() {
     const tab = searchParams.get("tab");
     if (tab) {
       setActiveTab(tab);
+    }
+    const openSettings = searchParams.get("openSettings");
+    if (openSettings === "true") {
+      setSettingsOpen(true);
     }
   }, [searchParams]);
 
@@ -294,6 +295,17 @@ function Dashboard() {
     return () => window.removeEventListener("openCartSidebar", handler);
   }, []);
 
+  // Close profile dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (profileDropdownRef.current && !profileDropdownRef.current.contains(e.target)) {
+        setIsProfileDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
   const handleLogout = () => {
     localStorage.clear();
     window.location.href = "/";
@@ -327,11 +339,9 @@ function Dashboard() {
       case "OtpRequests":   return <OtpRequestsPage />;
       case "Reports":       return <ReportsPage />;
       case "SchoolYears":   return <SchoolYearsPage />;
-      case "Fishpond":      return <FishpondIncomePage />;
       case "Cutoffs":       return <CutoffsPage />;
       case "Credits":       return <CreditsPage />;
       case "Receipts":      return <ReceiptsPage />;
-      case "Funds":         return <FundsPage />;
       case "Archive":       return <ArchivePage />;
       default:              return <Overview />;
     }
@@ -421,14 +431,44 @@ function Dashboard() {
                 {cart.length > 0 && <span className="db-cart-badge">{cart.length}</span>}
               </button>
             )}
-            {/* User avatar and name display */}
-            <div className="db-topbar-user">
-              <div className="db-topbar-avatar">
-                {userData?.fullname?.charAt(0) || userData?.name?.charAt(0) || "U"}
-              </div>
-              <span className="db-topbar-username">
-                {userData?.fullname || userData?.name || "User"}
-              </span>
+            {/* User avatar and name display — clickable dropdown */}
+            <div className="profile-dropdown-wrapper" ref={profileDropdownRef}>
+              <button
+                className="db-topbar-user"
+                onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
+                style={{ cursor: 'pointer', fontFamily: 'inherit' }}
+              >
+                <div className="db-topbar-avatar">
+                  {userData?.fullname?.charAt(0) || userData?.name?.charAt(0) || "U"}
+                  <span className="status-dot-green"></span>
+                </div>
+                <span className="db-topbar-username">
+                  {userData?.fullname || userData?.name || "User"}
+                </span>
+              </button>
+
+              {isProfileDropdownOpen && (
+                <div className="profile-dropdown-menu">
+                  <button
+                    className="profile-dropdown-item"
+                    onClick={() => {
+                      setSettingsOpen(true);
+                      setIsProfileDropdownOpen(false);
+                    }}
+                  >
+                    <Settings size={15} />
+                    <span>Settings</span>
+                  </button>
+                  <div className="profile-dropdown-divider" />
+                  <button
+                    className="profile-dropdown-item profile-dropdown-logout"
+                    onClick={handleLogout}
+                  >
+                    <LogOut size={15} />
+                    <span>Logout</span>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </header>

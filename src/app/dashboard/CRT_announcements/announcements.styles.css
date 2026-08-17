@@ -634,6 +634,38 @@
   cursor: not-allowed;
 }
 
+.ann-tbl-done-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border-radius: var(--ann-radius-sm);
+  cursor: pointer;
+  transition: var(--ann-transition);
+  border: 1.5px solid var(--ann-success-border);
+  background: var(--ann-success-light);
+  color: #16a34a;
+  font-family: var(--ann-font);
+}
+
+.ann-tbl-done-btn:hover {
+  background: var(--ann-success);
+  color: white;
+  border-color: var(--ann-success);
+}
+
+.ann-tbl-done-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ann-spinner-green {
+  border-color: rgba(34, 197, 94, 0.2);
+  border-top-color: var(--ann-success);
+}
+
 /* Empty state */
 .ann-table-empty {
   text-align: center;

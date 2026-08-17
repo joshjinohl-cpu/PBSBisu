@@ -1,49 +1,44 @@
-const { createClient } = require('@supabase/supabase-js');
+process.on('unhandledRejection', (reason, promise) => {
+  console.error('Unhandled Rejection:', reason);
+});
+process.on('uncaughtException', (err) => {
+  console.error('Uncaught Exception:', err);
+});
 
-const supabaseUrl = 'https://hoksknomgsoctesbmond.supabase.co';
-const supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhva3Nrbm9tZ3NvY3Rlc2Jtb25kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA0Nzk1MDUsImV4cCI6MjA4NjA1NTUwNX0.HoBuyfgIYNlevP6NCr03y3LEwdiCHlOa_QIHfJXlzRA';
-
-const supabase = createClient(supabaseUrl, supabaseAnonKey);
-
-async function verifyFix() {
-  console.log('Verifying fix for fishpond_income API logic...');
-  
-  // Simulate the GET logic in the API route
-  const { data, error } = await supabase
-    .from("fishpond_income")
-    .select("income_id, harvest_date, fish_type, quantity_kg, price_per_kg, notes, school_year_id, school_years(year_label)")
-    .order("harvest_date", { ascending: false });
-
-  if (error) {
-    console.error('Error fetching data:', error);
-    process.exit(1);
+async function test() {
+  try {
+    console.log("Calling GET http://localhost:3000/api/credits...");
+    const res = await fetch("http://localhost:3000/api/credits");
+    console.log("GET credits status:", res.status);
+    const json = await res.json();
+    console.log("GET response count:", json.length);
+    if (json.length > 0) {
+      console.log("First item:", json[0]);
+    }
+  } catch (err) {
+    console.error("GET credits HTTP request error:", err);
   }
 
-  const processedData = (data || []).map(item => ({
-    ...item,
-    total_amount: (item.quantity_kg || 0) * (item.price_per_kg || 0)
-  }));
-
-  console.log(`Successfully fetched and processed ${processedData.length} records.`);
-  if (processedData.length > 0) {
-    const first = processedData[0];
-    console.log('Sample record:');
-    console.log(`- ID: ${first.income_id}`);
-    console.log(`- Date: ${first.harvest_date}`);
-    console.log(`- Type: ${first.fish_type}`);
-    console.log(`- Weight: ${first.quantity_kg}`);
-    console.log(`- Price: ${first.price_per_kg}`);
-    console.log(`- Calculated Total Amount: ${first.total_amount}`);
-    
-    if (first.hasOwnProperty('total_amount')) {
-      console.log('SUCCESS: total_amount field is present.');
-    } else {
-      console.error('FAILURE: total_amount field is missing.');
-      process.exit(1);
-    }
-  } else {
-    console.log('No data found to verify, but query succeeded.');
+  try {
+    console.log("\nCalling POST http://localhost:3000/api/credits with product_id...");
+    const res = await fetch("http://localhost:3000/api/credits", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        user_id: 27,
+        total_amount: 1500,
+        product_id: 1, // Fresh Tilapia
+        quantity: 10,
+        unit: "kg",
+        unit_price: 150,
+        notes: "Automated test verify_fix.js"
+      })
+    });
+    console.log("POST credits status:", res.status);
+    const json = await res.json();
+    console.log("POST response:", json);
+  } catch (err) {
+    console.error("POST credits HTTP request error:", err);
   }
 }
-
-verifyFix();
+test();

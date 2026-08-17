@@ -65,7 +65,17 @@ export default function ReservationPage() {
 
       if (error) throw error;
 
-      setReservations(data || []);
+      const STATUS_MAP = {
+        1: "pending", 3: "rejected", 6: "approved", 14: "claimed"
+      };
+
+      // Extract status_type_id into the status property for backwards compatibility with the UI
+      const mappedData = (data || []).map(r => ({
+        ...r,
+        status: STATUS_MAP[r.status_type_id] || "pending"
+      }));
+
+      setReservations(mappedData);
     } catch (err) {
       console.error("Failed to fetch reservations:", err.message);
     } finally {

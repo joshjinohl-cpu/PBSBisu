@@ -104,7 +104,16 @@ export default function AnnouncementsBanner() {
       showModal({
         title: "Sign in Required",
         message: "Please sign in first to make a reservation.",
-        type: "warning"
+        type: "warning",
+        onConfirm: () => {
+          localStorage.setItem("pending_reservation", JSON.stringify({
+            product_id: selectedAnn.product_id,
+            quantity: parseInt(qty),
+            pickup_date: selectedAnn.available_date,
+            title: selectedAnn.title
+          }));
+          window.location.href = "/signin";
+        }
       });
       setSubmitting(false);
       return;
@@ -188,7 +197,16 @@ export default function AnnouncementsBanner() {
               new Date() > new Date(item.preorder_deadline);
 
             return (
-              <div key={item.announcement_id} className="ann-card">
+              <div 
+                key={item.announcement_id} 
+                className="ann-card"
+                style={{ cursor: (item.is_reservation_enabled && remainingStock > 0 && !isDeadlinePassed) ? "pointer" : "default" }}
+                onClick={() => {
+                  if (item.is_reservation_enabled && remainingStock > 0 && !isDeadlinePassed) {
+                    handleReserveClick(item);
+                  }
+                }}
+              >
                 {/* Card Type Icon and Label */}
                 <div className="ann-card-top">
                   <div 

@@ -10,7 +10,22 @@ export async function PATCH(request, { params }) {
     if (body.user_id !== undefined) updatePayload.user_id = body.user_id ? parseInt(body.user_id) : null;
     if (body.order_id !== undefined) updatePayload.order_id = body.order_id ? parseInt(body.order_id) : null;
     if (body.credit_date !== undefined) updatePayload.credit_date = body.credit_date;
-    if (body.product_name !== undefined) updatePayload.product_name = body.product_name || null;
+    if (body.product_id !== undefined) {
+      if (body.product_id) {
+        const { data: prod } = await supabase
+          .from("products")
+          .select("product_name")
+          .eq("product_id", parseInt(body.product_id))
+          .single();
+        if (prod) {
+          updatePayload.product_name = prod.product_name;
+        }
+      } else {
+        updatePayload.product_name = null;
+      }
+    } else if (body.product_name !== undefined) {
+      updatePayload.product_name = body.product_name || null;
+    }
     if (body.quantity !== undefined) updatePayload.quantity = body.quantity ? parseFloat(body.quantity) : null;
     if (body.unit !== undefined) updatePayload.unit = body.unit || "kg";
     if (body.unit_price !== undefined) updatePayload.unit_price = body.unit_price ? parseFloat(body.unit_price) : null;

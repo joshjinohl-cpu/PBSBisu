@@ -1,12 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { NextResponse } from "next/server";
 // GET: All inquiries (for Admin)
-const STATUS_MAP = {
-  1: "pending", 2: "ready", 3: "rejected", 4: "pending", 5: "archived", 
-  6: "accepted", 7: "active", 8: "processing", 9: "cancelled", 
-  12: "checking", 13: "confirmed", 14: "completed", 15: "paid"
-};
-const CAT_MAP = { 1: "School Supplies", 2: "Binding", 3: "Others", 4: "Printing" };
 
 export async function GET() {
   try {
@@ -15,7 +9,8 @@ export async function GET() {
       .select(`
         *,
         users:user_id (fname, mname, lname, ext, email),
-        auxiliary_services:service_id (name, service_category_id, price)
+        auxiliary_services:service_id (name, service_category_id, price, service_categories(category_name)),
+        status_types:status_type_id (status_name)
       `)
       .order("created_at", { ascending: false });
 
@@ -23,10 +18,10 @@ export async function GET() {
     
     const mapped = data.map(item => ({
       ...item,
-      status: STATUS_MAP[item.status_type_id] || "pending",
+      status: item.status_types?.status_name || "pending",
       services: {
         ...item.auxiliary_services,
-        category: CAT_MAP[item.auxiliary_services?.service_category_id] || "Others"
+        category: item.auxiliary_services?.service_categories?.category_name || "Others"
       },
       users: item.users ? { ...item.users, fullname: [item.users.fname, item.users.mname, item.users.lname, item.users.ext].filter(Boolean).join(" ") } : null
     }));
@@ -50,7 +45,7 @@ export async function POST(request) {
           service_id, 
           quantity: parseInt(quantity) || 1, 
           notes,
-          status_type_id: 1 // Replaces deprecated text column 'status'
+          status_type_id: 1 // Defaults to 'pending'
         }
       ])
       .select()

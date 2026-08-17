@@ -424,147 +424,69 @@
   margin: 0 0 14px;
 }
 
-/* ── Credit/Debit Card Row ───────────────────────────────── */
-.ck-pay-card-option {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 0;
-  border-bottom: 1px solid #f0f0f0;
-  margin-bottom: 10px;
-  cursor: pointer;
-}
-
-.ck-pay-card-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 14px;
-  font-weight: 600;
-  color: #1a1a1a;
-}
-
-.ck-pay-card-chevron {
-  color: #ccc;
-}
-
-.ck-pay-card-logos {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.ck-pay-card-logos img {
-  width: 28px;
-  height: 20px;
-  object-fit: contain;
-  border-radius: 3px;
-}
-
-/* ── Payment Option Buttons ──────────────────────────────── */
-.ck-pay-option {
-  display: flex;
-  align-items: center;
+/* ── Grid Layout for Pay Options ───────────────────────────── */
+.ck-pay-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 12px;
-  padding: 14px;
+  margin-bottom: 8px;
+}
+
+.ck-pay-option-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px 8px;
   border: 1.5px solid #f0f0f0;
   border-radius: 12px;
   background: white;
   cursor: pointer;
   transition: all 0.18s;
   width: 100%;
-  text-align: left;
   font-family: inherit;
-  margin-bottom: 8px;
 }
 
-.ck-pay-option:hover { border-color: #ddd; background: #fafafa; }
+.ck-pay-option-box:hover {
+  border-color: #ddd;
+  background: #fafafa;
+}
 
-.ck-pay-option.active {
+.ck-pay-option-box.active {
   border-color: #2563eb;
   background: #eff6ff;
   box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.08);
 }
 
 .ck-pay-option-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.ck-pay-option-box.active .ck-pay-option-icon {
+  transform: scale(1.05);
 }
 
 .ck-pay-cod { background: #f0fdf4; color: #16a34a; }
 .ck-pay-credit { background: #fef3c7; color: #d97706; }
 .ck-pay-gcash { background: #eff6ff; }
-.ck-pay-maya {
-  background: linear-gradient(135deg, #00c853, #009624);
-  border-radius: 8px;
-}
-
-.ck-maya-text {
-  font-size: 11px;
-  font-weight: 900;
-  color: white;
-  letter-spacing: 0.3px;
-  text-transform: lowercase;
-  font-style: italic;
-}
-
-.ck-pay-option-text { flex: 1; }
 
 .ck-pay-option-name {
   display: block;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   color: #1a1a1a;
+  text-align: center;
 }
 
-.ck-pay-option-desc {
-  display: block;
-  font-size: 12px;
-  color: #999;
-  margin-top: 2px;
-}
 
-.ck-pay-radio {
-  width: 20px;
-  height: 20px;
-  border: 2px solid #ddd;
-  border-radius: 50%;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: border-color 0.18s;
-}
-
-.ck-pay-radio.checked { border-color: #2563eb; }
-
-.ck-pay-radio-dot {
-  width: 10px;
-  height: 10px;
-  background: #2563eb;
-  border-radius: 50%;
-}
-
-/* View All Options */
-.ck-pay-view-all {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 0;
-  border-top: 1px solid #f0f0f0;
-  margin-top: 4px;
-  font-size: 13px;
-  font-weight: 500;
-  color: #999;
-  cursor: pointer;
-  transition: color 0.15s;
-}
-.ck-pay-view-all:hover { color: #666; }
 
 /* COD Info Box */
 .ck-cod-info {
@@ -582,21 +504,7 @@
 }
 .ck-cod-info-icon { font-size: 18px; flex-shrink: 0; }
 
-/* Maya Info Box */
-.ck-maya-info {
-  margin-top: 10px;
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  border-radius: 10px;
-  padding: 12px 14px;
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  font-size: 13px;
-  color: #166534;
-  line-height: 1.5;
-}
-.ck-maya-info-icon { font-size: 18px; flex-shrink: 0; }
+
 
 /* Credit (Utang) Info Box */
 .ck-credit-info {

@@ -49,7 +49,7 @@ export default function ArchivePage() {
       // Fetch deleted auxiliary services
       const { data: svcData } = await supabase
         .from("auxiliary_services")
-        .select("*")
+        .select(`*, service_categories(category_name)`)
         .eq("is_deleted", true)
         .order("deleted_at", { ascending: false });
 
@@ -59,15 +59,13 @@ export default function ArchivePage() {
         .select(`*, users!fk_orders_user(fname, mname, lname, ext)`)
         .eq("is_deleted", true)
         .order("deleted_at", { ascending: false });
-
-      const CAT_MAP = { 1: "School Supplies", 2: "Binding", 3: "Others", 4: "Printing" };
       
       setAnnouncements(annData || []);
       setProducts(prodData || []);
       setReservations(resData || []);
       setServices((svcData || []).map(s => ({
         ...s,
-        category: CAT_MAP[s.service_category_id] || "Others"
+        category: s.service_categories?.category_name || "Others"
       })));
       setOrders((ordData || []).map(o => ({
         ...o,

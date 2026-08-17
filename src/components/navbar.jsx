@@ -31,6 +31,8 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isAnnDropdownOpen, setIsAnnDropdownOpen] = useState(false);
+  const [isProfileDropdownOpen, setIsProfileDropdownOpen] = useState(false);
+  const profileDropdownRef = useRef(null);
   const pathname = usePathname();
   const router = useRouter();
 
@@ -108,10 +110,22 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
     return () => clearInterval(interval);
   }, []);
 
-  // Close sidebar automatically on route change
+  // Close sidebar and profile dropdown on route change
   useEffect(() => {
     setSidebarOpen(false);
+    setIsProfileDropdownOpen(false);
   }, [pathname]);
+
+  // Close profile dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (profileDropdownRef.current && !profileDropdownRef.current.contains(e.target)) {
+        setIsProfileDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   // Show cart toast notification when item is added
   useEffect(() => {
@@ -292,6 +306,44 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
                 <span className="cart-badge">{cartCount}</span>
               </div>
             )}
+
+            {/* User Profile Dropdown */}
+            {mounted && isLoggedIn && (
+              <div className="profile-dropdown-wrapper" ref={profileDropdownRef}>
+                <button
+                  className="profile-trigger-btn"
+                  onClick={() => setIsProfileDropdownOpen(!isProfileDropdownOpen)}
+                >
+                  <div className="profile-avatar-sm">
+                    {displayName.charAt(0).toUpperCase()}
+                  </div>
+                  <span className="profile-name-text">{displayName}</span>
+                </button>
+
+                {isProfileDropdownOpen && (
+                  <div className="profile-dropdown-menu">
+                    <button
+                      className="profile-dropdown-item"
+                      onClick={() => {
+                        setSettingsOpen(true);
+                        setIsProfileDropdownOpen(false);
+                      }}
+                    >
+                      <Settings size={15} />
+                      <span>Settings</span>
+                    </button>
+                    <div className="profile-dropdown-divider" />
+                    <button
+                      className="profile-dropdown-item profile-dropdown-logout"
+                      onClick={handleLogout}
+                    >
+                      <LogOut size={15} />
+                      <span>Logout</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </nav>
@@ -393,25 +445,8 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
             )}
           </button>
 
-          {/* System Settings Button */}
-          <button
-            className="sidebar-action-btn"
-            onClick={() => { setSettingsOpen(true); setSidebarOpen(false); }}
-          >
-            <span className="sidebar-link-icon"><Settings size={18} /></span>
-            <span className="sidebar-link-label">System Settings</span>
-          </button>
-
-          {/* Login or Logout Button — shown after mount to avoid hydration mismatch */}
-          {mounted && isLoggedIn ? (
-            <button
-              className="sidebar-action-btn sidebar-logout-btn"
-              onClick={handleLogout}
-            >
-              <span className="sidebar-link-icon"><LogOut size={18} /></span>
-              <span className="sidebar-link-label">Logout</span>
-            </button>
-          ) : (
+          {/* Login Button — shown only for guests */}
+          {mounted && !isLoggedIn && (
             <Link
               href="/signin"
               className="sidebar-action-btn sidebar-login-btn"

@@ -16,7 +16,6 @@ const REPORT_TYPES = [
   { value: "inventory", label: "Inventory Report", iconName: "package" },
   { value: "customers", label: "Customer Report", iconName: "users" },
   { value: "orders", label: "Orders Report", iconName: "cart" },
-  { value: "funds", label: "Fund Report", iconName: "wallet" },
   { value: "credits", label: "Credits Report", iconName: "credits" },
 ];
 
@@ -39,7 +38,6 @@ function ReportIcon({ name, size = 15 }) {
   if (name === "package") return <Package size={size} />;
   if (name === "users") return <Users size={size} />;
   if (name === "cart") return <ShoppingCart size={size} />;
-  if (name === "wallet") return <Wallet size={size} />;
   if (name === "credits") return <HandCoins size={size} />;
   if (name === "filetext") return <FileText size={size} />;
   if (name === "filexlsx") return <FileSpreadsheet size={size} />;
@@ -218,9 +216,6 @@ export default function ReportsPage() {
           created_at,
           user_roles(role_name)
         `);
-        if (since) query = query.gte("created_at", since);
-      } else if (reportType === "funds") {
-        query = supabase.from("funds").select("fund_name,fund_type,amount,transaction_date,school_year_id,description");
         if (since) query = query.gte("created_at", since);
       } else if (reportType === "credits") {
         query = supabase.from("credits").select("credit_date,product_name,quantity,unit,unit_price,total_amount,amount_paid,is_paid,user_id");

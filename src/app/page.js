@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Package, Truck, CheckCircle, ArrowRight } from "lucide-react";
 import "./page.styles.css";
 
@@ -10,7 +11,6 @@ import Navbar from "@/components/navbar";
 import Footer from "@/components/footer";
 import CartSidebar from "@/components/cart-sidebar";
 import AnnouncementsBanner from "@/components/announcements-banner";
-import HeroSlider3D from "@/components/hero-slider-3d";
 
 export default function Home() {
   const router = useRouter();
@@ -18,15 +18,6 @@ export default function Home() {
   const [cart, setCart] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
-
-  const images = [
-    '/image/21.jpg',
-    '/image/22.jpg',
-    '/image/23.jpg',
-    '/image/24.jpg',
-    '/image/25.jpg',
-    '/image/27.jpg'
-  ];
 
   // 1. Initial Load: Simulate loading and fetch Cart from LocalStorage
   useEffect(() => {
@@ -112,7 +103,7 @@ export default function Home() {
                 onClick={() => router.push("/catalog")} 
                 className="btn-primary-outline"
               >
-                Browse Catalog
+                Browse Product and Services
               </button>
               <button 
                 onClick={() => router.push("/track-order")} 
@@ -121,11 +112,6 @@ export default function Home() {
                 Track Order
               </button>
             </div>
-          </div>
-          
-          {/* Right Slider Content */}
-          <div className={`hero-right ${mounted ? 'fade-in-up delay-1' : ''}`}>
-            <HeroSlider3D images={images} />
           </div>
         </div>
 

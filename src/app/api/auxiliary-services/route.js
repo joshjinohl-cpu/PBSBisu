@@ -1,18 +1,18 @@
 import { supabase } from "@/lib/supabase";
 import { NextResponse } from "next/server";
+// GET all services with categories
 export async function GET() {
-  const CAT_MAP = { 1: "School Supplies", 2: "Binding", 3: "Others", 4: "Printing" };
   try {
     const { data, error } = await supabase
       .from("auxiliary_services")
-      .select("*")
+      .select("*, service_categories(category_name)")
       .order("name");
 
     if (error) throw error;
     
     const mapped = data.map(s => ({
       ...s,
-      category: CAT_MAP[s.service_category_id] || "Others"
+      category: s.service_categories?.category_name || "Others"
     }));
     return NextResponse.json(mapped);
   } catch (err) {
@@ -21,9 +21,20 @@ export async function GET() {
 }
 
 export async function POST(request) {
-  const REV_CAT_MAP = { "School Supplies": 1, "Binding": 2, "Others": 3, "Printing": 4 };
   try {
     const body = await request.json();
+    
+    // Find category ID based on the input string to avoid hardcoding
+    let catId = 3; // Fallback to 'Others'
+    if (body.category) {
+      const { data: catData } = await supabase
+        .from('service_categories')
+        .select('service_category_id')
+        .ilike('category_name', body.category)
+        .single();
+      if (catData) catId = catData.service_category_id;
+    }
+
     const { data, error } = await supabase
       .from("auxiliary_services")
       .insert([
@@ -31,7 +42,7 @@ export async function POST(request) {
           name: body.name,
           description: body.description,
           price: body.price,
-          service_category_id: REV_CAT_MAP[body.category] || 3,
+          service_category_id: catId,
           image_url: body.image_url,
         },
       ])

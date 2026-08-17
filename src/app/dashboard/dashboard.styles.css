@@ -390,9 +390,10 @@ body {
   align-items: center;
   gap: 8px;
   padding: 5px 14px 5px 5px;
-  background: #f8fafc;
-  border: 1.5px solid #e2e8f0;
+  background: #16a34a;
+  border: 1.5px solid #16a34a;
   border-radius: 50px;
+  transition: all 0.2s ease;
 }
 
 .db-topbar-avatar {
@@ -406,12 +407,29 @@ body {
   font-size: 12px;
   font-weight: 700;
   color: white;
+  position: relative;
+}
+
+.db-topbar-avatar .status-dot-green {
+  position: absolute;
+  bottom: -1px;
+  right: -1px;
+  width: 9px;
+  height: 9px;
+  background-color: #22c55e;
+  border: 1.5px solid #16a34a;
+  border-radius: 50%;
+  transition: border-color 0.2s ease;
+}
+
+.db-topbar-user:hover .status-dot-green {
+  border-color: #15803d;
 }
 
 .db-topbar-username {
   font-size: 13px;
   font-weight: 600;
-  color: #334155;
+  color: #ffffff;
 }
 
 .cart-trigger {
@@ -742,8 +760,102 @@ body {
   }
 
   100% {
-    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(255, 77, 77, 0);
   }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   PROFILE DROPDOWN (Dashboard Topbar)
+═══════════════════════════════════════════════════════════════ */
+.profile-dropdown-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.profile-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 180px;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.05);
+  padding: 6px;
+  z-index: 2000;
+  animation: profileDropIn 0.18s ease;
+}
+
+@keyframes profileDropIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.profile-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 14px;
+  border: none;
+  background: none;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #334155;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s, color 0.15s;
+}
+
+.profile-dropdown-item:hover {
+  background: #f1f5f9;
+  color: #1e293b;
+}
+
+.profile-dropdown-item svg {
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.profile-dropdown-item:hover svg {
+  color: #334155;
+}
+
+.profile-dropdown-divider {
+  height: 1px;
+  background: #f1f5f9;
+  margin: 4px 8px;
+}
+
+.profile-dropdown-logout {
+  color: #ef4444;
+}
+
+.profile-dropdown-logout:hover {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.profile-dropdown-logout svg {
+  color: #ef4444;
+}
+
+.profile-dropdown-logout:hover svg {
+  color: #dc2626;
+}
+
+/* Ensure the button looks nice on hover */
+.db-topbar-user:hover {
+  background: #15803d !important;
+  border-color: #15803d !important;
 }
 
 .stat-header {

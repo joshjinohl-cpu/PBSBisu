@@ -25,11 +25,9 @@ const ADMIN_NAV_ITEMS = [
   { key: "OtpRequests",   label: "OTP Requests",       icon: Key },
   { key: "Reports",       label: "Reports",            icon: BarChart3 },
   { key: "SchoolYears",   label: "School Years",       icon: GraduationCap },
-  { key: "Fishpond",      label: "Fishpond Income",    icon: Waves },
   { key: "Cutoffs",       label: "Cutoff Periods",     icon: Scissors },
   { key: "Credits",       label: "Credits / Utang",     icon: HandCoins },
   { key: "Receipts",      label: "Receipts",           icon: Receipt },
-  { key: "Funds",         label: "Funds & Savings",    icon: Wallet },
   { key: "Archive",       label: "Trash & Archive",    icon: Trash2 },
 ];
 
@@ -52,11 +50,9 @@ const STAFF_NAV_ITEMS = [
   { key: "Customers",    label: "Customers",          icon: Users },
   { key: "Reports",      label: "Reports",            icon: BarChart3 },
   { key: "SchoolYears",   label: "School Years",       icon: GraduationCap },
-  { key: "Fishpond",      label: "Fishpond Income",    icon: Waves },
   { key: "Cutoffs",       label: "Cutoff Periods",     icon: Scissors },
   { key: "Credits",       label: "Credits / Utang",     icon: HandCoins },
   { key: "Receipts",      label: "Receipts",           icon: Receipt },
-  { key: "Funds",         label: "Funds & Savings",    icon: Wallet },
   { key: "Archive",      label: "Trash & Archive",    icon: Trash2 },
 ];
 
@@ -155,16 +151,11 @@ export default function Sidebar({
         )}
       </nav>
 
-      {/* Sidebar Footer: Settings and Logout */}
+      {/* Sidebar Footer */}
       <div className="db-sidebar-footer">
-        <button className="db-nav-item" onClick={onOpenSettings}>
-          <span className="db-nav-icon"><Settings size={19} /></span>
-          {!sidebarCollapsed && <span className="db-nav-text">Settings</span>}
-        </button>
-        <button className="db-nav-item db-nav-logout" onClick={onLogout}>
-          <span className="db-nav-icon"><LogOut size={19} /></span>
-          {!sidebarCollapsed && <span className="db-nav-text">Logout</span>}
-        </button>
+        <div className="db-sidebar-footer-brand">
+          {!sidebarCollapsed && <span className="db-footer-text">PBS BISU Candijay</span>}
+        </div>
       </div>
     </aside>
   );

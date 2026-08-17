@@ -11,9 +11,6 @@ import { uploadToCloudinary } from "@/lib/cloudinary";
 import "./auxiliary_services.styles.css";
 import NiceModal from "@/components/ui/nice-modal";
 
-const CAT_MAP = { 1: "School Supplies", 2: "Binding", 3: "Others", 4: "Printing" };
-const REV_CAT_MAP = { "School Supplies": 1, "Binding": 2, "Others": 3, "Printing": 4 };
-
 export default function AuxiliaryServices() {
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -51,7 +48,7 @@ export default function AuxiliaryServices() {
     name: "",
     description: "",
     price: "",
-    category: "Printing",
+    service_category_id: "4",
     image_url: ""
   });
 
@@ -59,9 +56,19 @@ export default function AuxiliaryServices() {
   const [imagePreview, setImagePreview] = useState(null);
   const fileInputRef = useRef(null);
 
+  const [categories, setCategories] = useState([]);
+
   useEffect(() => {
     fetchServices();
+    fetchCategories();
   }, []);
+
+  const fetchCategories = async () => {
+    try {
+      const { data, error } = await supabase.from("service_categories").select("*");
+      if (!error && data) setCategories(data);
+    } catch (err) {}
+  };
 
   // Fetch all active (non-deleted) services
   const fetchServices = async () => {
@@ -69,13 +76,13 @@ export default function AuxiliaryServices() {
     try {
       const { data, error } = await supabase
         .from("auxiliary_services")
-        .select("*")
+        .select(`*, service_categories(category_name)`)
         .eq("is_deleted", false)
         .order("created_at", { ascending: false });
       if (error) throw error;
       setServices((data || []).map(s => ({
         ...s,
-        category: CAT_MAP[s.service_category_id] || "Others"
+        category: s.service_categories?.category_name || "Others"
       })));
     } catch (err) {
       showToast("Error loading services: " + err.message, "error");
@@ -98,7 +105,7 @@ export default function AuxiliaryServices() {
         name: service.name,
         description: service.description || "",
         price: service.price,
-        category: service.category || "Printing",
+        service_category_id: service.service_category_id || "4",
         image_url: service.image_url || ""
       });
       setImagePreview(service.image_url);
@@ -108,7 +115,7 @@ export default function AuxiliaryServices() {
         name: "",
         description: "",
         price: "",
-        category: "Printing",
+        service_category_id: "4",
         image_url: ""
       });
       setImagePreview(null);
@@ -127,7 +134,7 @@ export default function AuxiliaryServices() {
       name: "",
       description: "",
       price: "",
-      category: "Printing",
+      service_category_id: "4",
       image_url: ""
     });
   };
@@ -164,7 +171,7 @@ export default function AuxiliaryServices() {
         name: formData.name,
         description: formData.description,
         price: parseFloat(formData.price),
-        service_category_id: REV_CAT_MAP[formData.category] || 3,
+        service_category_id: parseInt(formData.service_category_id, 10) || 3,
         image_url: finalImageUrl
       };
 
@@ -376,14 +383,16 @@ export default function AuxiliaryServices() {
                 <div className="form-group">
                   <label>Category <span className="required">*</span></label>
                   <select 
-                    value={formData.category}
-                    onChange={(e) => setFormData({...formData, category: e.target.value})}
+                    value={formData.service_category_id || ""}
+                    onChange={(e) => setFormData({...formData, service_category_id: e.target.value})}
                     className="modal-select"
                   >
-                    <option value="Printing">Printing</option>
-                    <option value="Binding">Book Binding</option>
-                    <option value="School Supplies">School Supplies</option>
-                    <option value="Others">Others</option>
+                    {!categories.length && <option value="3">Others</option>}
+                    {categories.map(c => (
+                      <option key={c.service_category_id} value={c.service_category_id}>
+                        {c.category_name}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div className="form-group">

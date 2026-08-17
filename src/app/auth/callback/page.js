@@ -7,6 +7,9 @@ import { supabase } from "@/lib/supabase";
 export default function AuthCallback() {
   const router = useRouter();
   const [status, setStatus] = useState("Authenticating with Google...");
+  const [showReservationSuccessModal, setShowReservationSuccessModal] = useState(false);
+  const [reservationSuccessData, setReservationSuccessData] = useState(null);
+  const [showIncompleteProfileModal, setShowIncompleteProfileModal] = useState(false);
 
   useEffect(() => {
     const handleGoogleCallback = async () => {
@@ -54,6 +57,44 @@ export default function AuthCallback() {
           role:    data.role,
           user_role_id: data.user?.user_role_id,
         }));
+
+        // Check for pending reservation
+        const pendingRes = localStorage.getItem("pending_reservation");
+        if (pendingRes) {
+          try {
+            const resData = JSON.parse(pendingRes);
+            const profileRes = await supabase.from('users').select('address, contact_number').eq('user_id', data.user?.id).single();
+            const address = data.user?.address || profileRes.data?.address;
+            const contact = data.user?.contact_number || profileRes.data?.contact_number;
+            
+            if (address && address.trim() !== '' && contact && contact.trim() !== '') {
+               const reservationPayload = {
+                 user_id: data.user?.id,
+                 product_id: resData.product_id,
+                 quantity: resData.quantity,
+                 pickup_date: resData.pickup_date,
+               };
+               
+               const resReq = await fetch("/api/reservations", {
+                 method: "POST",
+                 headers: { "Content-Type": "application/json" },
+                 body: JSON.stringify(reservationPayload)
+               });
+               
+               if (resReq.ok) {
+                 localStorage.removeItem("pending_reservation");
+                 setReservationSuccessData(resData);
+                 setShowReservationSuccessModal(true);
+                 setStatus("Reservation created! Please wait...");
+                 return; // Skip normal redirect and let the modal handle it
+               }
+            } else {
+               setShowIncompleteProfileModal(true);
+               setStatus("Profile completing required...");
+               return; // show modal instead of redirecting
+            }
+          } catch(e) {}
+        }
 
         setStatus("Success! Redirecting...");
 
@@ -111,6 +152,104 @@ export default function AuthCallback() {
       <style dangerouslySetInnerHTML={{__html: `
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
       `}} />
+      {showReservationSuccessModal && (
+        <div style={{
+          position: 'fixed', top: 0, left: 0, width: '100%', height: '100%',
+          backgroundColor: 'rgba(0, 0, 0, 0.5)', backdropFilter: 'blur(4px)',
+          display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000,
+          animation: 'fadeIn 0.3s ease-out'
+        }}>
+          <div style={{
+            backgroundColor: 'white', padding: '2.5rem 2rem', borderRadius: '1rem',
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+            maxWidth: '400px', width: '90%', textAlign: 'center',
+            transform: 'scale(1)', animation: 'slideUp 0.3s ease-out'
+          }}>
+            <div style={{
+              width: '64px', height: '64px', borderRadius: '50%', backgroundColor: '#D1FAE5',
+              display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '0 auto 1.5rem'
+            }}>
+              <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="#10B981" strokeWidth="2.5">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <h3 style={{ margin: '0 0 0.5rem', fontSize: '1.25rem', color: '#111827', fontWeight: 'bold' }}>
+              Reservation Successful!
+            </h3>
+            <p style={{ color: '#4B5563', lineHeight: '1.5', margin: '0 0 1.5rem', fontSize: '0.95rem' }}>
+              Your reservation for <strong>{reservationSuccessData?.title || 'the item'}</strong> has been successfully placed. Wait for approval in your dashboard!
+            </p>
+            <button
+              onClick={() => {
+                setShowReservationSuccessModal(false);
+                const role = localStorage.getItem("userRole") || "student";
+                if (role === "admin" || role === "staff") {
+                  window.location.href = "/dashboard?tab=Overview";
+                } else {
+                  window.location.href = "/dashboard?tab=Home";
+                }
+              }}
+              style={{
+                width: '100%', padding: '0.75rem', backgroundColor: '#F59E0B', color: 'white',
+                border: 'none', borderRadius: '0.5rem', fontSize: '1rem', fontWeight: 'bold',
+                cursor: 'pointer', transition: 'background-color 0.2s', boxShadow: '0 4px 6px rgba(245, 158, 11, 0.2)'
+              }}
+              onMouseOver={(e) => e.target.style.backgroundColor = '#D97706'}
+              onMouseOut={(e) => e.target.style.backgroundColor = '#F59E0B'}
+            >
+              Continue to Dashboard
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Incomplete Profile Modal for Reservation */}
+      {showIncompleteProfileModal && (
+        <div style={{
+          position: 'fixed', top: 0, left: 0, width: '100%', height: '100%',
+          backgroundColor: 'rgba(0, 0, 0, 0.5)', backdropFilter: 'blur(4px)',
+          display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000,
+          animation: 'fadeIn 0.3s ease-out'
+        }}>
+          <div style={{
+            backgroundColor: 'white', padding: '2.5rem 2rem', borderRadius: '1rem',
+            boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+            maxWidth: '400px', width: '90%', textAlign: 'center',
+            transform: 'scale(1)', animation: 'slideUp 0.3s ease-out'
+          }}>
+            <div style={{
+               width: '64px', height: '64px', borderRadius: '50%', backgroundColor: '#FEF3C7',
+               display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '0 auto 1.5rem',
+               color: '#D97706'
+            }}>
+              <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
+                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+            </div>
+            <h3 style={{ margin: '0 0 0.5rem', fontSize: '1.25rem', color: '#111827', fontWeight: 'bold' }}>
+              We Need More Info!
+            </h3>
+            <p style={{ color: '#4B5563', lineHeight: '1.5', margin: '0 0 1.5rem', fontSize: '0.95rem' }}>
+              Please fill up your complete contact information and address before we can process your reservation. We'll direct you to the Settings page now.
+            </p>
+            <button
+              onClick={() => {
+                setShowIncompleteProfileModal(false);
+                window.location.href = "/dashboard?openSettings=true";
+              }}
+              style={{
+                width: '100%', padding: '0.75rem', backgroundColor: '#F59E0B', color: 'white',
+                border: 'none', borderRadius: '0.5rem', fontSize: '1rem', fontWeight: 'bold',
+                cursor: 'pointer', transition: 'background-color 0.2s', boxShadow: '0 4px 6px rgba(245, 158, 11, 0.2)'
+              }}
+              onMouseOver={(e) => e.target.style.backgroundColor = '#D97706'}
+              onMouseOut={(e) => e.target.style.backgroundColor = '#F59E0B'}
+            >
+              Okay
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
