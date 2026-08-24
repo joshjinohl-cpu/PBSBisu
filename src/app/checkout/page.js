@@ -227,7 +227,7 @@ export default function CheckoutPage() {
     // 2b. Confirm credit
     if (paymentMethod === "CREDIT") {
       const confirmed = window.confirm(
-        `You are placing this order on CREDIT (Utang).\n\nTotal: ₱${total.toLocaleString()}\n\nA credit record will be created and must be paid later. Continue?`
+        `You are placing this order on CREDIT.\n\nTotal: ₱${total.toLocaleString()}\n\nA credit record will be created and must be paid later. Continue?`
       );
       if (!confirmed) return;
     }
@@ -317,7 +317,7 @@ export default function CheckoutPage() {
         }
       }
 
-      // ── Create credit record if payment method is Credit (Utang) ──
+      // ── Create credit record if payment method is Credit  ──
       if (paymentMethod === "CREDIT") {
         try {
           const creditPayload = {
@@ -582,12 +582,12 @@ export default function CheckoutPage() {
             </div>
           )}
 
-          {/* Credit (Utang) Info */}
+          {/* Credit Info */}
           {paymentMethod === "CREDIT" && (
             <div className="ck-credit-info">
               <div className="ck-credit-info-icon">📋</div>
               <div>
-                <p><strong>Credit (Utang)</strong> — Your order will be recorded as unpaid.</p>
+                <p><strong>Credit </strong> — Your order will be recorded as unpaid.</p>
                 <p style={{marginTop: 6, fontSize: 13, opacity: 0.85}}>A credit entry of <strong>₱{total.toLocaleString()}</strong> will be created. You can settle this at the PBS office or during your next visit.</p>
               </div>
             </div>

@@ -56,7 +56,7 @@ const ADMIN_NAV_ITEMS = [
   { key: "Reports",       label: "Reports",            icon: BarChart3 },
   { key: "SchoolYears",   label: "School Years",       icon: GraduationCap },
   { key: "Cutoffs",       label: "Cutoff Periods",     icon: Scissors },
-  { key: "Credits",       label: "Credits / Utang",     icon: HandCoins },
+  { key: "Credits",       label: "Credits",             icon: HandCoins },
   { key: "Receipts",      label: "Receipts",           icon: Receipt },
   { key: "Archive",       label: "Trash & Archive",    icon: Trash2 },
 ];
@@ -81,7 +81,7 @@ const STAFF_NAV_ITEMS = [
   { key: "Reports",      label: "Reports",            icon: BarChart3 },
   { key: "SchoolYears",   label: "School Years",       icon: GraduationCap },
   { key: "Cutoffs",       label: "Cutoff Periods",     icon: Scissors },
-  { key: "Credits",       label: "Credits / Utang",     icon: HandCoins },
+  { key: "Credits",       label: "Credits",             icon: HandCoins },
   { key: "Receipts",      label: "Receipts",           icon: Receipt },
   { key: "Archive",      label: "Trash & Archive",    icon: Trash2 },
 ];

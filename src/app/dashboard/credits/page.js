@@ -251,7 +251,7 @@ export default function CreditsPage() {
 
       <div className="cr-header">
         <div>
-          <h2>Credits / Utang</h2>
+          <h2>Credits</h2>
           <p>Track customer credits, payments, and outstanding balances</p>
         </div>
         <button className="cr-add-btn" onClick={openAdd}>
@@ -262,7 +262,7 @@ export default function CreditsPage() {
       <div className="cr-summary-row">
         <div className="cr-summary-card">
           <span className="cr-summary-val" style={{ color: "#ef4444" }}>₱{totalOwed.toLocaleString()}</span>
-          <span className="cr-summary-label"><TrendingDown size={13} /> Total Owed (Utang)</span>
+          <span className="cr-summary-label"><TrendingDown size={13} /> Total Owed</span>
         </div>
         <div className="cr-summary-card">
           <span className="cr-summary-val" style={{ color: "#16a34a" }}>₱{totalPaid.toLocaleString()}</span>
@@ -274,7 +274,7 @@ export default function CreditsPage() {
         </div>
         <div className="cr-summary-card">
           <span className="cr-summary-val" style={{ color: "#6366f1" }}>{uniqueDebtors}</span>
-          <span className="cr-summary-label"><Users size={13} /> People with Utang</span>
+          <span className="cr-summary-label"><Users size={13} /> People with Credits</span>
         </div>
       </div>
 
@@ -317,15 +317,42 @@ export default function CreditsPage() {
 
       <div className="cr-controls">
         <input className="cr-search" type="text" placeholder="Search customer or product..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} />
-        <select className="cr-filter" value={filterStatus} onChange={e => setFilterStatus(e.target.value)}>
-          <option value="all">All Status</option>
-          <option value="unpaid">Unpaid / Partial</option>
-          <option value="paid">Paid</option>
-        </select>
         <select className="cr-filter" value={filterSY} onChange={e => setFilterSY(e.target.value)}>
           <option value="all">All School Years</option>
           {schoolYears.map(sy => <option key={sy.school_year_id} value={sy.school_year_id}>{sy.year_label}</option>)}
         </select>
+      </div>
+
+      <div style={{ display: 'flex', gap: '8px', padding: '0 0 16px' }}>
+        {[
+          { value: "all", label: "All", icon: null },
+          { value: "paid", label: "Paid", icon: <CheckCircle size={13} /> },
+          { value: "unpaid", label: "Unpaid", icon: <AlertCircle size={13} /> },
+        ].map(f => (
+          <button
+            key={f.value}
+            onClick={() => setFilterStatus(f.value)}
+            style={{
+              padding: '8px 20px',
+              borderRadius: '10px',
+              border: filterStatus === f.value ? 'none' : '1px solid #e2e8f0',
+              background: filterStatus === f.value 
+                ? (f.value === 'paid' ? '#16a34a' : f.value === 'unpaid' ? '#ef4444' : '#1e293b') 
+                : 'white',
+              color: filterStatus === f.value ? 'white' : '#64748b',
+              fontWeight: 700,
+              fontSize: '13px',
+              cursor: 'pointer',
+              transition: 'all 0.2s',
+              fontFamily: 'inherit',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+            }}
+          >
+            {f.icon} {f.label}
+          </button>
+        ))}
       </div>
 
       <div className="cr-table-card">
@@ -382,7 +409,7 @@ export default function CreditsPage() {
         <div className="cr-modal-overlay" onClick={e => e.target === e.currentTarget && setModalOpen(false)}>
           <div className="cr-modal">
             <h3 style={{ fontWeight: 800, marginBottom: 4 }}>{editing ? "Edit Credit" : "Record New Credit"}</h3>
-            <p style={{ fontSize: "0.82rem", color: "#64748b", marginBottom: 8 }}>Track a customer's utang/credit purchase</p>
+            <p style={{ fontSize: "0.82rem", color: "#64748b", marginBottom: 8 }}>Track a customer's credit purchase</p>
             <form onSubmit={handleSubmit} className="cr-form-grid">
               <div className="cr-field full">
                 <label>Customer *</label>
