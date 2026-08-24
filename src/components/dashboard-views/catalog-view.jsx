@@ -88,13 +88,6 @@ export default function CatalogView() {
     }
     const role = (localStorage.getItem("userRole") || "").toLowerCase();
     setUserRole(role);
-    if (role === "external") {
-      setActiveType("Products");
-      setFilter("Fresh Fish");
-    } else if (role === "student") {
-      setActiveType("Products");
-      setFilter("Auxiliary Services");
-    }
   }, []);
 
   // Save cart TO localStorage when it changes
@@ -160,16 +153,6 @@ export default function CatalogView() {
   };
 
   const filteredItems = (activeType === "Products" ? products : services).filter((item) => {
-    // External customers only see Fresh Fish
-    if (userRole === "external") {
-      if (activeType !== "Products" || item.category !== "Fresh Fish") return false;
-    }
-    
-    // Students only see Auxiliary Services in Products, and all items in Services
-    if (userRole === "student") {
-      if (activeType === "Products" && item.category !== "Auxiliary Services") return false;
-    }
-    
     const matchesCategory = filter === "All" || 
       (item.category && item.category.toLowerCase() === filter.toLowerCase());
     const itemName = activeType === "Products" ? item.product_name : item.name;
@@ -432,34 +415,29 @@ export default function CatalogView() {
                 <p className="catalog-subtitle">Browse our fresh produce and auxiliary services</p>
               </div>
               <div className="header-right">
-                {userRole !== "external" && (
-                  <>
-                    <div className="search-box">
-                      <Search className="search-icon" size={16} />
-                      <input
-                        type="text"
-                        placeholder="Search..."
-                        className="search-input"
-                        value={searchTerm}
-                        onChange={(e) => setSearchTerm(e.target.value)}
-                      />
-                    </div>
-                    <div className="type-tabs">
-                      {["Products", "Services"].map(type => (
-                        <button 
-                          key={type} 
-                          className={`type-tab ${activeType === type ? 'active' : ''}`}
-                          onClick={() => { setActiveType(type); setFilter("All"); }}
-                        >
-                          {type}
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                )}
+                <div className="search-box">
+                  <Search className="search-icon" size={16} />
+                  <input
+                    type="text"
+                    placeholder="Search..."
+                    className="search-input"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                  />
+                </div>
+                <div className="type-tabs">
+                  {["Products", "Services"].map(type => (
+                    <button 
+                      key={type} 
+                      className={`type-tab ${activeType === type ? 'active' : ''}`}
+                      onClick={() => { setActiveType(type); setFilter("All"); }}
+                    >
+                      {type}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
-            {userRole !== "external" && (
               <div className="cat-tabs">
                 {["All", ...(activeType === "Products" ? ["Fresh Fish", "Auxiliary Services"] : ["Printing", "Binding", "School Supplies"])].map((cat) => (
                   <button
@@ -471,7 +449,6 @@ export default function CatalogView() {
                   </button>
                 ))}
               </div>
-            )}
           </header>
 
       <section className="products-grid">

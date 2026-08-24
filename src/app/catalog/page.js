@@ -265,16 +265,6 @@ export default function Catalog() {
   }, []);
 
   const filteredItems = (activeType === "Products" ? products : services).filter((item) => {
-    // External customers only see Fresh Fish
-    if (userRole === "external") {
-      if (activeType !== "Products" || item.category !== "Fresh Fish") return false;
-    }
-    
-    // Students only see Auxiliary Services in Products, and all items in Services
-    if (userRole === "student") {
-      if (activeType === "Products" && item.category !== "Auxiliary Services") return false;
-    }
-
     const matchesCategory = filter === "All" || item.category === filter;
     const itemName = activeType === "Products" ? item.product_name : item.name;
     const matchesSearch = itemName.toLowerCase().includes(searchTerm.toLowerCase());
