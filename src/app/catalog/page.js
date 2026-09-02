@@ -26,6 +26,11 @@ export default function Catalog() {
   const [inquiryMsg, setInquiryMsg] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  // --- Fish Request States ---
+  const [isFishRequestOpen, setIsFishRequestOpen] = useState(false);
+  const [fishRequestProduct, setFishRequestProduct] = useState(null);
+  const [fishRequestQty, setFishRequestQty] = useState(1);
+
   // Redirect admin/staff users to the dashboard catalog view
   useEffect(() => {
     const userStr = localStorage.getItem("user");
@@ -164,6 +169,41 @@ export default function Catalog() {
     }
   };
 
+  // --- Fish Request Submit ---
+  const handleFishRequestSubmit = async (e) => {
+    e.preventDefault();
+    const userStr = localStorage.getItem("user");
+    if (!userStr) {
+      alert("Please login first to request an order.");
+      router.push("/signin");
+      return;
+    }
+    const user = JSON.parse(userStr);
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/reservations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_id: user.user_id || user.id,
+          product_id: fishRequestProduct.product_id,
+          quantity: fishRequestQty,
+          pickup_date: new Date().toISOString()
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to submit request");
+      alert("Request submitted successfully! The admin will review your order and notify you once it's ready.");
+      setIsFishRequestOpen(false);
+      setFishRequestProduct(null);
+      setFishRequestQty(1);
+    } catch (err) {
+      alert("Error: " + err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   // --- Cart Panel Functions ---
   const calculateTotal = () => cart.reduce((total, item) => total + (item.price * item.qty), 0);
 
@@ -290,9 +330,20 @@ export default function Catalog() {
     if (status === "no_announcement") {
       return (
         <div className="fish-no-harvest">
-          <span className="fish-no-harvest-text">
+          <span className="fish-no-harvest-text" style={{ marginBottom: "8px", display: "inline-block" }}>
             No harvest scheduled yet
           </span>
+          <button 
+            className="inquire-btn"
+            style={{ width: "100%", background: "#3b82f6", color: "white", padding: "8px", borderRadius: "6px", fontSize: "0.85rem" }}
+            onClick={() => {
+              setFishRequestProduct(item);
+              setIsFishRequestOpen(true);
+            }}
+          >
+            <Clock size={14} style={{ display: "inline", marginRight: "4px", verticalAlign: "middle" }} />
+            Request Order
+          </button>
         </div>
       );
     }
@@ -657,6 +708,58 @@ export default function Catalog() {
               />
               <button type="submit" className="submit-inquiry-btn" disabled={submitting}>
                 {submitting ? "Sending..." : "Send Inquiry"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* --- Fish Request Modal --- */}
+      {isFishRequestOpen && fishRequestProduct && (
+        <div className="modal-overlay" onClick={() => setIsFishRequestOpen(false)}>
+          <div className="inquiry-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h2 style={{ fontSize: '1.2rem', fontWeight: '800', margin: 0 }}>Request Order (Pre-order)</h2>
+              <button style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '5px' }} onClick={() => setIsFishRequestOpen(false)}>
+                <X size={20} />
+              </button>
+            </div>
+            <form onSubmit={handleFishRequestSubmit} style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '15px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '12px', background: '#eff6ff', borderRadius: '10px', fontSize: '0.9rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                  <Info size={18} color="#3b82f6" />
+                  <span>You are requesting: <strong>{fishRequestProduct.product_name}</strong></span>
+                </div>
+              </div>
+              
+              <p style={{ fontSize: "0.85rem", color: "#64748b", margin: "0" }}>
+                There is currently no harvest scheduled. The admin will schedule your request and notify you.
+              </p>
+              
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <label style={{ fontSize: '0.85rem', fontWeight: '700', color: '#475569' }}>Quantity (kg)</label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', background: '#f8fafc', padding: '8px', borderRadius: '8px', width: 'fit-content' }}>
+                  <button type="button" onClick={() => setFishRequestQty(q => Math.max(1, q - 1))} style={{ background: 'white', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '4px', cursor: 'pointer' }}>
+                    <Minus size={14} />
+                  </button>
+                  <span style={{ minWidth: '30px', textAlign: 'center', fontWeight: 'bold' }}>{fishRequestQty}</span>
+                  <button type="button" onClick={() => setFishRequestQty(q => q + 1)} style={{ background: 'white', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '4px', cursor: 'pointer' }}>
+                    <Plus size={14} />
+                  </button>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', justifySelf: 'flex-end', justifyContent: 'space-between', padding: '15px 0', borderTop: '1px solid #e2e8f0', marginTop: 'auto' }}>
+                 <span style={{ fontWeight: 600 }}>Estimated Total:</span>
+                 <span style={{ fontWeight: 800, color: '#2563eb' }}>₱{(fishRequestProduct.price * fishRequestQty).toLocaleString()}</span>
+              </div>
+              
+              <button 
+                type="submit" 
+                style={{ width: '100%', padding: '14px', background: '#3b82f6', color: 'white', fontWeight: '700', border: 'none', borderRadius: '8px', cursor: 'pointer' }}
+                disabled={submitting}
+              >
+                {submitting ? "Submitting..." : "Submit Request"}
               </button>
             </form>
           </div>

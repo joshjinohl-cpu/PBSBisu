@@ -3,6 +3,7 @@
 "use client";
 
 import React, { useEffect, useState, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import '../dashboard.styles.css';
 import {
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react';
 
 function Overview() {
+  const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [inventoryChart, setInventoryChart] = useState([]);
   const [salesChart, setSalesChart] = useState([]);
@@ -178,7 +180,16 @@ function Overview() {
           { title: 'Low Stock Items', val: realStats.lowStock, ic: <Package size={22} />, cl: realStats.lowStock > 0 ? 'stat-red-alert' : 'stat-orange' },
           { title: 'Active Users', val: realStats.users, ic: <Users size={22} />, cl: 'stat-purple' },
         ].map((s, i) => (
-          <div key={i} className={`stat-card ${s.title === 'Low Stock Items' && realStats.lowStock > 0 ? 'pulse-border' : ''}`}>
+          <div 
+            key={i} 
+            className={`stat-card ${s.title === 'Low Stock Items' && realStats.lowStock > 0 ? 'pulse-border' : ''} clickable-card`}
+            style={{ cursor: 'pointer', transition: 'transform 0.2s', '&:hover': { transform: 'scale(1.02)' } }}
+            onClick={() => {
+              if (s.title === 'Total Revenue' || s.title === 'Total Orders') router.push('/dashboard?tab=Orders');
+              if (s.title === 'Low Stock Items') router.push('/dashboard?tab=Inventory');
+              if (s.title === 'Active Users') router.push('/dashboard?tab=Customers');
+            }}
+          >
             <div className="stat-header">
               <div className="stat-info">
                 <p className="stat-title">{s.title}</p>

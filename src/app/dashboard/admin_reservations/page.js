@@ -48,7 +48,38 @@ export default function AdminReservations() {
     }
   };
 
-  const updateStatus = (id, newStatus) => updateReservation(id, { status: newStatus });
+  const updateStatus = async (id, newStatus) => {
+    // If approving, ask admin for pickup schedule first
+    if (newStatus === "approved") {
+      const schedule = window.prompt("When can the customer pick up their order?\n\nExample: Friday, Sept 5 at 8:00 AM at BISU Campus");
+      if (!schedule) return; // Admin cancelled
+
+      // Find the reservation to get customer info
+      const reservation = reservations.find(r => r.reservation_id === id);
+
+      // Update reservation status (do not try to save admin_note since table does not have it)
+      await updateReservation(id, { status: newStatus });
+
+      // Send email notification to customer
+      if (reservation?.users?.email) {
+        fetch("/api/send-email", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: "fish_request",
+            userId: reservation.user_id,
+            customerName: reservation.users?.fullname || "Customer",
+            productName: reservation.products?.product_name || "Fish",
+            quantity: reservation.quantity,
+            pickupSchedule: schedule,
+            directEmail: reservation.users.email
+          })
+        }).catch(err => console.error("Email notification failed:", err));
+      }
+    } else {
+      updateReservation(id, { status: newStatus });
+    }
+  };
   const togglePayment = (id, current) => updateReservation(id, { payment_status: current === 'Paid' ? 'Pending' : 'Paid' });
 
   const deleteReservation = async (id) => {

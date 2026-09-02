@@ -24,7 +24,6 @@ const STATUS_STEPS = [
   { key: "pending",   label: "Order Placed",   icon: <ClipboardList size={18} />, desc: "Your order has been received" },
   { key: "confirmed", label: "Confirmed",      icon: <CheckCircle size={18} />,   desc: "Order confirmed by PBS staff" },
   { key: "preparing", label: "Preparing",      icon: <Box size={18} />,           desc: "Your items are being prepared" },
-  { key: "ready",     label: "Ready",          icon: <Truck size={18} />,         desc: "Order is ready for pickup/delivery" },
   { key: "delivered", label: "Delivered",      icon: <PartyPopper size={18} />,    desc: "Order successfully delivered" },
 ];
 
@@ -127,8 +126,7 @@ export default function TrackOrderPage() {
     if (s === "pending") return 0;
     if (s === "confirmed" || s === "processing") return 1;
     if (s === "preparing") return 2;
-    if (s === "ready" || s === "ready for pickup") return 3;
-    if (s === "delivered" || s === "completed") return 4;
+    if (s === "delivered" || s === "completed" || s === "paid") return 3;
     return 0;
   };
 
@@ -277,7 +275,7 @@ export default function TrackOrderPage() {
                         <div className="to-step-icon-wrap">
                           {isDone ? <CheckCircle2 size={16} /> : step.icon}
                         </div>
-                        {i < 4 && <div className={`to-step-line ${isDone ? "to-line-done" : ""}`} />}
+                        {i < (STATUS_STEPS.length - 1) && <div className={`to-step-line ${isDone ? "to-line-done" : ""}`} />}
                       </div>
                       <div className="to-step-content">
                         <div className="to-step-label">{step.label}</div>

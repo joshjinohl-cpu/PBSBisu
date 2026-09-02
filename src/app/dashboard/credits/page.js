@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import {
   Plus, Edit, Trash2, CheckCircle, AlertCircle, Search,
-  DollarSign, Users, TrendingDown, BadgeCheck, Banknote
+  DollarSign, Users, TrendingDown, BadgeCheck, Banknote, X
 } from "lucide-react";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts";
 import "./credits.styles.css";
@@ -18,6 +18,7 @@ export default function CreditsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [payModalOpen, setPayModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [viewing, setViewing] = useState(null);
   const [payingItem, setPayingItem] = useState(null);
   const [payAmount, setPayAmount] = useState("");
   const [saving, setSaving] = useState(false);
@@ -380,7 +381,12 @@ export default function CreditsPage() {
               const balance = Number(item.total_amount || 0) - Number(item.amount_paid || 0);
               const status = getPayStatus(item);
               return (
-                <tr key={item.id}>
+                <tr 
+                  key={item.id}
+                  onClick={() => setViewing(item)}
+                  style={{ cursor: 'pointer', transition: 'background-color 0.2s' }}
+                  title="Click to view details"
+                >
                   <td style={{ fontWeight: 700 }}>{item.customer_name || "—"}</td>
                   <td>{new Date(item.credit_date).toLocaleDateString()}</td>
                   <td>{item.product_name || "—"}</td>
@@ -390,7 +396,7 @@ export default function CreditsPage() {
                   <td style={{ color: "#16a34a", fontWeight: 700 }}>₱{Number(item.amount_paid || 0).toLocaleString()}</td>
                   <td style={{ color: balance > 0 ? "#ef4444" : "#16a34a", fontWeight: 800 }}>₱{balance.toLocaleString()}</td>
                   <td><span className={`cr-badge ${status}`}>{status}</span></td>
-                  <td>
+                  <td onClick={(e) => e.stopPropagation()}>
                     <div className="cr-actions">
                       {!item.is_paid && <button className="pay" onClick={() => openPay(item)} title="Record Payment"><Banknote size={14} /></button>}
                       <button onClick={() => openEdit(item)} title="Edit"><Edit size={14} /></button>
@@ -519,6 +525,116 @@ export default function CreditsPage() {
           </div>
         </div>
       )}
+      {/* --- Read-only View Modal for Credits --- */}
+      {viewing && (() => {
+        const vBalance = Number(viewing.total_amount || 0) - Number(viewing.amount_paid || 0);
+        const vStatus = getPayStatus(viewing);
+        const syLabel = schoolYears.find(sy => String(sy.school_year_id) === String(viewing.school_year_id))?.year_label;
+        return (
+          <div className="cr-modal-overlay" onClick={e => e.target === e.currentTarget && setViewing(null)}>
+            <div className="cr-modal" style={{ maxWidth: '520px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e2e8f0', paddingBottom: '12px', marginBottom: '20px' }}>
+                <h3 style={{ fontWeight: 800, margin: 0, color: '#1e293b' }}>Credit Details</h3>
+                <button onClick={() => setViewing(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}>
+                  <X size={20} />
+                </button>
+              </div>
+              
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                {/* Status + Amount Header */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px', background: vStatus === 'paid' ? '#f0fdf4' : '#fef2f2', borderRadius: '10px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                    <span style={{ fontSize: '0.75rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '1px' }}>Status</span>
+                    <span className={`cr-badge ${vStatus}`} style={{ fontSize: '0.85rem' }}>{vStatus}</span>
+                  </div>
+                  <div style={{ textAlign: 'right' }}>
+                    <span style={{ fontSize: '0.75rem', color: '#64748b', display: 'block', textTransform: 'uppercase', letterSpacing: '1px' }}>Total Amount</span>
+                    <span style={{ fontWeight: 800, fontSize: '1.2rem', color: '#0f172a' }}>₱{Number(viewing.total_amount).toLocaleString()}</span>
+                  </div>
+                </div>
+
+                {/* Detail Grid */}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Customer</span>
+                    <span style={{ fontWeight: 600, color: '#334155' }}>{viewing.customer_name || '—'}</span>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Date of Credit</span>
+                    <span style={{ fontWeight: 600, color: '#334155' }}>{new Date(viewing.credit_date).toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' })}</span>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Product</span>
+                    <span style={{ fontWeight: 600, color: '#334155' }}>{viewing.product_name || '—'}</span>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Quantity</span>
+                    <span style={{ fontWeight: 600, color: '#334155' }}>{viewing.quantity ? `${viewing.quantity} ${viewing.unit || 'kg'}` : '—'}</span>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Unit Price</span>
+                    <span style={{ fontWeight: 600, color: '#334155' }}>{viewing.unit_price ? `₱${Number(viewing.unit_price).toLocaleString()}` : '—'}</span>
+                  </div>
+                  {viewing.order_id && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Order ID</span>
+                      <span style={{ fontWeight: 600, color: '#334155' }}>#{viewing.order_id}</span>
+                    </div>
+                  )}
+                  {syLabel && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      <span style={{ fontSize: '0.75rem', color: '#64748b' }}>School Year</span>
+                      <span style={{ fontWeight: 600, color: '#334155' }}>{syLabel}</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Payment Summary */}
+                <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ fontSize: '0.85rem', color: '#64748b' }}>Amount Paid</span>
+                    <span style={{ fontWeight: 700, color: '#16a34a' }}>₱{Number(viewing.amount_paid || 0).toLocaleString()}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                    <span style={{ fontSize: '0.85rem', color: '#64748b' }}>Remaining Balance</span>
+                    <span style={{ fontWeight: 800, color: vBalance > 0 ? '#ef4444' : '#16a34a' }}>₱{vBalance.toLocaleString()}</span>
+                  </div>
+                  {viewing.paid_date && (
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span style={{ fontSize: '0.85rem', color: '#64748b' }}>Paid Date</span>
+                      <span style={{ fontWeight: 600, color: '#334155' }}>{new Date(viewing.paid_date).toLocaleDateString()}</span>
+                    </div>
+                  )}
+                </div>
+
+                {viewing.notes && (
+                  <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '16px' }}>
+                    <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Notes</span>
+                    <div style={{ fontSize: '0.85rem', color: '#475569', marginTop: '4px', fontStyle: 'italic' }}>{viewing.notes}</div>
+                  </div>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '24px', paddingTop: '16px', borderTop: '1px solid #e2e8f0' }}>
+                <button 
+                  onClick={() => setViewing(null)} 
+                  style={{ padding: '8px 16px', borderRadius: '6px', border: '1px solid #cbd5e1', background: 'white', color: '#475569', fontWeight: '600', cursor: 'pointer' }}
+                >
+                  Close
+                </button>
+                {!viewing.is_paid && (
+                  <button 
+                    onClick={() => { const item = viewing; setViewing(null); openPay(item); }} 
+                    style={{ padding: '8px 16px', borderRadius: '6px', border: 'none', background: '#16a34a', color: 'white', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+                  >
+                    <Banknote size={16} /> Record Payment
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

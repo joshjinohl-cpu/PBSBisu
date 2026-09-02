@@ -8,21 +8,22 @@ import {
   Search, X, CheckCircle, ShoppingBag, ChevronRight,
   Pencil, Trash2, AlertTriangle, MapPin, Phone, FileText,
   Filter, ClipboardList, GraduationCap, Briefcase, User,
-  Clock, Eye
+  Clock, Eye, Printer
 } from "lucide-react";
+import { printIGPForm } from '@/lib/printIGP';
 
-const ACTIVE_STATUSES = ["pending", "confirmed", "preparing", "ready", "accepted", "checking"];
+const ACTIVE_STATUSES = ["pending", "confirmed", "preparing", "accepted", "checking"];
 const HISTORY_STATUSES = ["delivered", "completed", "cancelled", "rejected", "paid"];
 import './orders.styles.css';
 
 const STATUS_MAP = {
-  1: "pending", 2: "ready", 3: "rejected", 4: "pending", 5: "archived", 
+  1: "pending", 2: "confirmed", 3: "rejected", 4: "pending", 5: "archived", 
   6: "accepted", 7: "active", 8: "preparing", 9: "cancelled", 
   12: "checking", 13: "confirmed", 14: "delivered", 15: "paid"
 };
 
 const REV_STATUS_MAP = {
-  "pending": 1, "ready": 2, "rejected": 3, "archived": 5, "accepted": 6,
+  "pending": 1, "rejected": 3, "archived": 5, "accepted": 6,
   "active": 7, "preparing": 8, "cancelled": 9, "checking": 12, 
   "confirmed": 13, "delivered": 14, "paid": 15
 };
@@ -52,7 +53,6 @@ const STATUS_FILTER_OPTIONS = [
   { value: "pending",   label: "Pending" },
   { value: "confirmed", label: "Processing" },
   { value: "preparing", label: "Preparing" },
-  { value: "ready",     label: "Ready for Pickup" },
   { value: "delivered", label: "Completed" },
   { value: "cancelled", label: "Cancelled" },
 ];
@@ -334,6 +334,22 @@ export default function OrdersPage() {
       setOrders(prev => prev.map(o => o.order_id === orderId ? { ...o, status: newStatus } : o));
       if (selectedOrder?.order_id === orderId) 
         setSelectedOrder(prev => ({ ...prev, status: newStatus }));
+
+      // Dispatch email confirmation if moved to confirmed
+      if ((newStatus || "").toLowerCase() === "confirmed") {
+        const trackingId = order.is_inquiry ? `INQ-${order.order_id.toString().padStart(4, '0')}` : encodeOrderId(order.order_id);
+        fetch('/api/send-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            userId: order.user_id,
+            orderId: order.order_id,
+            trackingId: trackingId,
+            customerName: order.customer,
+            total: order.total_amount
+          })
+        }).catch(err => console.error("Failed to send email notification", err));
+      }
     } catch (err) { 
       console.error("Status update error:", err.message); 
     } finally { 
@@ -441,6 +457,35 @@ export default function OrdersPage() {
     }
   };
 
+  // Handle direct print from table without opening modal
+  const handlePrintIGP = async (order, e) => {
+    if (e) e.stopPropagation();
+    try {
+      let itemsToPrint = [];
+      if (order.is_inquiry) {
+        itemsToPrint = [{
+          order_details_id: order.id,
+          quantity: order.quantity || 1,
+          unit_price: order.auxiliary_services?.price || 0,
+          sub_total: (order.auxiliary_services?.price || 0) * (order.quantity || 1),
+          products: {
+            product_name: order.auxiliary_services?.name || "Service",
+            price: order.auxiliary_services?.price || 0
+          }
+        }];
+      } else {
+        const { data } = await supabase
+          .from("orders_details")
+          .select('quantity, unit_price, sub_total, products (product_name, price)')
+          .eq("order_id", order.order_id);
+        itemsToPrint = data || [];
+      }
+      printIGPForm(order, itemsToPrint);
+    } catch (err) {
+      console.error("Print error:", err);
+    }
+  };
+
   // Filter orders by search term and status
   // First filter by active tab (all / student / faculty / external) and type (products vs services)
   const typeFiltered = orders.filter(o => 
@@ -491,9 +536,20 @@ export default function OrdersPage() {
       (o.is_inquiry ? inquiryID.toLowerCase().includes(searchTerm.toLowerCase()) : encodeOrderId(o.order_id).toLowerCase().includes(searchTerm.toLowerCase())) ||
       o.order_id.toString().includes(searchTerm) ||
       o.order_name.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchStatus =
-      statusFilter === "all" ||
-      (o.status || "").toLowerCase() === statusFilter.toLowerCase();
+      
+    let matchStatus = false;
+    const st = (o.status || "").toLowerCase();
+    if (statusFilter === "all") matchStatus = true;
+    else if (statusFilter === "confirmed") {
+      matchStatus = ["confirmed", "preparing", "accepted"].includes(st);
+    } else if (statusFilter === "completed") {
+      matchStatus = ["delivered", "completed", "paid"].includes(st);
+    } else if (statusFilter === "cancelled") {
+      matchStatus = ["cancelled", "rejected", "archived"].includes(st);
+    } else {
+      matchStatus = st === statusFilter.toLowerCase();
+    }
+    
     return matchSearch && matchStatus;
   });
 
@@ -510,68 +566,7 @@ export default function OrdersPage() {
     return acc;
   }, {});
 
-  // ── Admin: Group orders by customer ──────────────────────────────────────
-  const historyFiltered = isAdmin
-    ? tabFiltered.filter(o => {
-        const st = (o.status || "").toLowerCase();
-        return showHistory
-          ? HISTORY_STATUSES.includes(st)
-          : ACTIVE_STATUSES.includes(st);
-      })
-    : filtered;
 
-  // Search within history-filtered for admin
-  const adminSearched = isAdmin
-    ? historyFiltered.filter(o => {
-        if (!searchTerm) return true;
-        const term = searchTerm.toLowerCase();
-        const inquiryID = o.is_inquiry ? `INQ-${o.order_id.toString().padStart(4, '0')}` : "";
-        return (
-          o.customer.toLowerCase().includes(term) ||
-          (o.is_inquiry ? inquiryID.toLowerCase().includes(term) : encodeOrderId(o.order_id).toLowerCase().includes(term)) ||
-          o.order_id.toString().includes(searchTerm) ||
-          o.order_name.toLowerCase().includes(term)
-        );
-      })
-    : [];
-
-  // Build grouped customer map for admin view
-  const customerGroups = (() => {
-    if (!isAdmin) return [];
-    const map = new Map();
-    adminSearched.forEach(o => {
-      const uid = o.user_id || "guest";
-      if (!map.has(uid)) {
-        map.set(uid, {
-          user_id: uid,
-          name: o.customer,
-          role: o.customer_role || "customer",
-          orders: [],
-          totalSpent: 0,
-          latestDate: null,
-        });
-      }
-      const g = map.get(uid);
-      g.orders.push(o);
-      g.totalSpent += Number(o.total_amount || 0);
-      const d = new Date(o.order_date || o.created_at);
-      if (!g.latestDate || d > g.latestDate) g.latestDate = d;
-    });
-    return Array.from(map.values()).sort((a, b) => (b.latestDate || 0) - (a.latestDate || 0));
-  })();
-
-  // Helper: role badge color
-  const roleBadge = (role) => {
-    const r = (role || "").toLowerCase();
-    if (r === "student") return { bg: "#eff6ff", color: "#2563eb", label: "Student" };
-    if (r === "faculty") return { bg: "#f0fdf4", color: "#16a34a", label: "Faculty" };
-    return { bg: "#f8fafc", color: "#64748b", label: "External" };
-  };
-
-  // Orders shown inside the customer modal — derived from LIVE orders state
-  const customerModalOrders = selectedCustomer
-    ? orders.filter(o => o.user_id === selectedCustomer.user_id)
-    : [];
 
   return (
     <div className="om-container">
@@ -613,48 +608,49 @@ export default function OrdersPage() {
         </button>
       </div>
 
-      {/* Date Range Filter Tabs */}
+      {/* Date Range Filter Dropdown */}
       {isAdmin && (
-        <div className="om-date-filters" style={{ display: 'flex', gap: 6, marginBottom: 16, flexWrap: 'wrap' }}>
-          {[
-            { key: "all",   label: "All Time" },
-            { key: "today", label: "Today" },
-            { key: "week",  label: "This Week" },
-            { key: "month", label: "This Month" },
-            { key: "year",  label: "This Year" },
-          ].map(f => (
-            <button
-              key={f.key}
-              type="button"
-              className={`om-date-btn ${dateFilter === f.key ? 'om-date-active' : ''}`}
-              onClick={() => setDateFilter(f.key)}
-            >
-              {f.label}
-            </button>
-          ))}
+        <div className="om-filter-wrap" style={{ marginBottom: 16 }}>
+          <Clock size={15} className="om-filter-icon" />
+          <select 
+            className="om-filter-select" 
+            value={dateFilter}
+            onChange={e => setDateFilter(e.target.value)}
+          >
+            <option value="all">All Time</option>
+            <option value="today">Today</option>
+            <option value="week">This Week</option>
+            <option value="month">This Month</option>
+            <option value="year">This Year</option>
+          </select>
         </div>
       )}
 
-      {/* Customer Type Filter Tabs */}
+      {/* Admin Status Pipeline Tabs */}
       {isAdmin && (() => {
+        // We use dateFiltered as base for counts
         const base = orders.filter(o => activeTab === "products" ? !o.is_inquiry : o.is_inquiry).filter(isWithinDateFilter);
-        const countAll      = base.length;
-        const countStudent  = base.filter(o => (o.customer_role || "").toLowerCase() === "student").length;
-        const countFaculty  = base.filter(o => (o.customer_role || "").toLowerCase() === "faculty").length;
-        const countExternal = base.filter(o => { const r = (o.customer_role || "").toLowerCase(); return r === "customer" || r === "external" || r === ""; }).length;
+        
+        const countAll = base.length;
+        const countPending = base.filter(o => (o.status || "").toLowerCase() === "pending").length;
+        const countConfirmed = base.filter(o => ["confirmed", "preparing", "ready", "accepted"].includes((o.status || "").toLowerCase())).length;
+        const countCompleted = base.filter(o => ["delivered", "completed", "paid"].includes((o.status || "").toLowerCase())).length;
+        const countCancelled = base.filter(o => ["cancelled", "rejected", "archived"].includes((o.status || "").toLowerCase())).length;
+
         return (
           <div className="om-customer-tabs" style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
             {[
-              { key: "all",      label: "All Orders",  count: countAll,     icon: <ClipboardList size={14} /> },
-              { key: "student",  label: "Student",      count: countStudent, icon: <GraduationCap size={14} /> },
-              { key: "faculty",  label: "Faculty",      count: countFaculty, icon: <Briefcase size={14} /> },
-              { key: "external", label: "External",     count: countExternal,icon: <User size={14} /> },
+              { key: "all",       label: "All Orders", count: countAll,       icon: <ClipboardList size={14} /> },
+              { key: "pending",   label: "Pending",    count: countPending,   icon: <Clock size={14} /> },
+              { key: "confirmed", label: "Processing", count: countConfirmed, icon: <ShoppingBag size={14} /> },
+              { key: "completed", label: "Completed",  count: countCompleted, icon: <CheckCircle size={14} /> },
+              { key: "cancelled", label: "Cancelled",  count: countCancelled, icon: <Trash2 size={14} /> },
             ].map(tab => (
               <button
                 key={tab.key}
                 type="button"
-                className={`om-filter-pill ${customerTab === tab.key ? 'om-pill-active' : ''}`}
-                onClick={() => { setCustomerTab(tab.key); setStatusFilter("all"); }}
+                className={`om-filter-pill ${statusFilter === tab.key ? 'om-pill-active' : ''}`}
+                onClick={() => { setStatusFilter(tab.key); setCustomerTab("all"); }}
               >
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>{tab.icon} {tab.label}</span>
                 <span className="om-pill-count">{tab.count}</span>
@@ -668,30 +664,14 @@ export default function OrdersPage() {
         <div className="om-card-header">
           <div className="om-header-left">
             <h2 className="om-title">
-              {isAdmin
-                ? (showHistory ? "Order History" : (activeTab === "services" ? "All Service Inquiries" : "All Orders"))
-                : (activeTab === "services" ? "My Service Inquiries" : "My Orders")}
+              {activeTab === "services" ? "All Service Inquiries" : "All Orders"}
             </h2>
             <span className="om-count">
-              {isAdmin
-                ? `${customerGroups.length} customer${customerGroups.length !== 1 ? 's' : ''}`
-                : `${filtered.length} order${filtered.length !== 1 ? 's' : ''}`}
+              {`${filtered.length} order${filtered.length !== 1 ? 's' : ''}`}
             </span>
           </div>
           <div className="om-header-controls">
-            {/* History Toggle — admin only */}
-            {isAdmin && (
-              <button
-                type="button"
-                className={`om-history-toggle ${showHistory ? 'active' : ''}`}
-                onClick={() => setShowHistory(h => !h)}
-              >
-                <Clock size={14} />
-                {showHistory ? "Active Orders" : "Show History"}
-              </button>
-            )}
-
-            {/* Status filter dropdown — admin only, only in non-grouped mode or for non-admin */}
+            {/* Status filter dropdown — non-admin only */}
             {!isAdmin && (
               <div className="om-filter-wrap">
                 <Filter size={15} className="om-filter-icon" />
@@ -714,9 +694,7 @@ export default function OrdersPage() {
               <Search size={16} className="om-search-icon" />
               <input 
                 type="text"
-                placeholder={isAdmin 
-                  ? "Search by customer name..." 
-                  : "Search by name or Order ID..."}
+                placeholder="Search by name or Order ID..."
                 value={searchTerm} 
                 onChange={e => setSearchTerm(e.target.value)}
                 className="om-search-input" 
@@ -730,85 +708,8 @@ export default function OrdersPage() {
           </div>
         </div>
 
-        {/* ── Admin: Customer-Grouped Table ─────────────────────────────── */}
-        {isAdmin ? (
-          <div className="om-table-wrap">
-            {loading ? (
-              <div className="om-empty">
-                <div className="om-spinner" />
-                <p>Loading orders...</p>
-              </div>
-            ) : customerGroups.length === 0 ? (
-              <div className="om-empty">
-                <ShoppingBag size={40} className="om-empty-icon" />
-                <p>{showHistory ? "No completed or canceled orders found." : "No active orders found."}</p>
-                <button className="om-clear-filter" onClick={() => setShowHistory(h => !h)}>
-                  {showHistory ? "View Active Orders" : "View Order History"}
-                </button>
-              </div>
-            ) : (
-              <table className="om-table">
-                <thead>
-                  <tr>
-                    <th>CUSTOMER</th>
-                    <th>ROLE</th>
-                    <th>ORDERS</th>
-                    <th>TOTAL SPENT</th>
-                    <th>LATEST ORDER</th>
-                    <th>ACTIONS</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {customerGroups.map(cg => {
-                    const rb = roleBadge(cg.role);
-                    return (
-                      <tr key={cg.user_id} className="om-row" style={{ cursor: 'pointer' }} onClick={() => setSelectedCustomer(cg)}>
-                        <td data-label="Customer">
-                          <div className="om-customer-name">{cg.name}</div>
-                        </td>
-                        <td data-label="Role">
-                          <span
-                            style={{
-                              display: 'inline-block',
-                              padding: '3px 10px',
-                              borderRadius: '99px',
-                              fontSize: '11px',
-                              fontWeight: 700,
-                              background: rb.bg,
-                              color: rb.color,
-                            }}
-                          >
-                            {rb.label}
-                          </span>
-                        </td>
-                        <td data-label="Orders">
-                          <span style={{ fontWeight: 700, color: '#6366f1' }}>{cg.orders.length}</span>
-                        </td>
-                        <td data-label="Total Spent" className="om-total-cell">
-                          ₱{cg.totalSpent.toLocaleString("en-PH", { minimumFractionDigits: 2 })}
-                        </td>
-                        <td data-label="Latest Order">
-                          <div className="om-date-sub" style={{ fontSize: '13px', color: '#475569' }}>
-                            {cg.latestDate
-                              ? cg.latestDate.toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "numeric" })
-                              : "N/A"}
-                          </div>
-                        </td>
-                        <td data-label="Actions">
-                          <button className="om-view-btn" onClick={(e) => { e.stopPropagation(); setSelectedCustomer(cg); }}>
-                            <Eye size={14} /> View Orders <ChevronRight size={13} />
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            )}
-          </div>
-        ) : (
-          /* ── Non-Admin: Original Per-Order Table ─────────────────────── */
-          <div className="om-table-wrap">
+        {/* ── Per-Order Table ─────────────────────── */}
+        <div className="om-table-wrap">
             {loading ? (
               <div className="om-empty">
                 <div className="om-spinner" />
@@ -829,6 +730,7 @@ export default function OrdersPage() {
                 <thead>
                   <tr>
                     <th>ORDER ID</th>
+                    {isAdmin && <th>CUSTOMER</th>}
                     <th>ORDER NAME</th>
                     <th>PAYMENT</th>
                     <th>CONTACT / REF</th>
@@ -839,11 +741,24 @@ export default function OrdersPage() {
                 </thead>
                 <tbody>
                   {filtered.map(order => (
-                    <tr key={order.order_id} className="om-row">
+                    <tr 
+                      key={order.order_id} 
+                      className="om-row"
+                      style={{ cursor: 'pointer' }}
+                      onClick={() => openView(order)}
+                    >
                       <td data-label="Order ID" className="om-id-cell">
                         {order.is_inquiry ? `INQ-${order.order_id.toString().padStart(4, '0')}` : encodeOrderId(order.order_id)}
                         {order.is_inquiry && <span className="om-inquiry-badge">Inquiry</span>}
                       </td>
+                      {isAdmin && (
+                        <td data-label="Customer">
+                          <div className="om-customer-name">{order.customer || "Guest"}</div>
+                          <div className="om-date-sub" style={{ fontSize: '11px', textTransform: 'capitalize' }}>
+                            {order.customer_role || "Customer"}
+                          </div>
+                        </td>
+                      )}
                       <td data-label="Order Name">
                         {order.order_name
                           ? <span className="om-order-name-text">{order.order_name}</span>
@@ -878,33 +793,42 @@ export default function OrdersPage() {
                       <td data-label="Total" className="om-total-cell">
                         ₱{Number(order.total_amount).toLocaleString("en-PH", { minimumFractionDigits: 2 })}
                       </td>
-                      <td data-label="Status">
-                        <span className={`om-status-pill ${(order.status || "pending").toLowerCase().replace(/\s+/g, "-")}`}>
-                          {order.status || "Pending"}
-                        </span>
+                      <td data-label="Status" onClick={e => e.stopPropagation()}>
+                        {isAdmin ? (
+                          <select
+                            className={`om-status-select om-status-${(order.status || "pending").toLowerCase().replace(/\s+/g, "-")}`}
+                            value={order.status || "pending"}
+                            onChange={e => updateStatus(order.order_id, e.target.value)}
+                            disabled={statusLoading}
+                            style={{ margin: 0, height: '32px', borderRadius: '20px', padding: '0 12px', fontSize: '12px', border: '1px solid transparent' }}
+                          >
+                          {(
+                            (order.is_inquiry ? SERVICE_STATUS_OPTIONS : STATUS_OPTIONS).includes((order.status || "pending").toLowerCase())
+                              ? (order.is_inquiry ? SERVICE_STATUS_OPTIONS : STATUS_OPTIONS)
+                              : [...(order.is_inquiry ? SERVICE_STATUS_OPTIONS : STATUS_OPTIONS), (order.status || "pending").toLowerCase()]
+                          ).map(s => (
+                            <option key={s} value={s}>
+                              {s.charAt(0).toUpperCase() + s.slice(1)}
+                            </option>
+                          ))}
+                          </select>
+                        ) : (
+                          <span className={`om-status-pill ${(order.status || "pending").toLowerCase().replace(/\s+/g, "-")}`}>
+                            {order.status || "Pending"}
+                          </span>
+                        )}
                       </td>
                       <td data-label="Actions">
                         <div className="om-actions-wrap">
-                          <button className="om-view-btn" onClick={() => openView(order)}>
-                            View <ChevronRight size={13} />
-                          </button>
-                          {canModify(order.status) && (
-                            <>
-                              <button 
-                                className="om-edit-btn" 
-                                onClick={e => openEdit(order, e)} 
-                                title="Edit Order"
-                              >
-                                <Pencil size={14} />
-                              </button>
-                              <button 
-                                className="om-cancel-btn-icon" 
-                                onClick={e => openCancel(order, e)} 
-                                title="Cancel Order"
-                              >
-                                <Trash2 size={14} />
-                              </button>
-                            </>
+                          {isAdmin && (
+                            <button 
+                              className="om-modal-action-btn" 
+                              onClick={e => handlePrintIGP(order, e)}
+                              style={{ padding: '6px 12px', background: '#eef2ff', color: '#4338ca', borderRadius: '6px', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px', border: '1px solid #c7d2fe', cursor: 'pointer', fontWeight: 600, marginRight: '4px' }}
+                              title="Print IGP"
+                            >
+                              <Printer size={14} /> Print IGP
+                            </button>
                           )}
                         </div>
                       </td>
@@ -914,7 +838,6 @@ export default function OrdersPage() {
               </table>
             )}
           </div>
-        )}
       </div>
 
       {/* Order View Modal */}
@@ -936,39 +859,35 @@ export default function OrdersPage() {
               </div>
               <div className="om-modal-header-right">
                 {isAdmin ? (
-                  <select
-                    className={`om-status-select om-status-${(selectedOrder.status || "pending").toLowerCase().replace(/\s+/g, "-")}`}
-                    value={selectedOrder.status || "pending"}
-                    onChange={e => updateStatus(selectedOrder.order_id, e.target.value)}
-                    disabled={statusLoading}
-                  >
-                    {(selectedOrder.is_inquiry ? SERVICE_STATUS_OPTIONS : STATUS_OPTIONS).map(s => (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <button 
+                      className="om-modal-action-btn" 
+                      onClick={() => printIGPForm(selectedOrder, orderItems)}
+                      style={{ padding: '6px 12px', background: '#e0e7ff', color: '#4338ca', borderRadius: '6px', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px', border: '1px solid #c7d2fe', cursor: 'pointer', fontWeight: 600 }}
+                    >
+                      <Printer size={14} /> Print IGP
+                    </button>
+                    <select
+                      className={`om-status-select om-status-${(selectedOrder.status || "pending").toLowerCase().replace(/\s+/g, "-")}`}
+                      value={selectedOrder.status || "pending"}
+                      onChange={e => updateStatus(selectedOrder.order_id, e.target.value)}
+                      disabled={statusLoading}
+                    >
+                    {(
+                      (selectedOrder.is_inquiry ? SERVICE_STATUS_OPTIONS : STATUS_OPTIONS).includes((selectedOrder.status || "pending").toLowerCase())
+                        ? (selectedOrder.is_inquiry ? SERVICE_STATUS_OPTIONS : STATUS_OPTIONS)
+                        : [...(selectedOrder.is_inquiry ? SERVICE_STATUS_OPTIONS : STATUS_OPTIONS), (selectedOrder.status || "pending").toLowerCase()]
+                    ).map(s => (
                       <option key={s} value={s}>
                         {s.charAt(0).toUpperCase() + s.slice(1)}
                       </option>
                     ))}
-                  </select>
+                    </select>
+                  </div>
                 ) : (
                   <span className={`om-status-pill ${(selectedOrder.status || "pending").toLowerCase().replace(/\s+/g, "-")}`}>
                     {selectedOrder.status || "Pending"}
                   </span>
-                )}
-                {/* Customer edit and cancel buttons in modal */}
-                {!isAdmin && canModify(selectedOrder.status) && (
-                  <>
-                    <button 
-                      className="om-modal-action-btn edit" 
-                      onClick={() => { closeView(); openEdit(selectedOrder); }}
-                    >
-                      <Pencil size={13} /> Edit
-                    </button>
-                    <button 
-                      className="om-modal-action-btn cancel" 
-                      onClick={() => { closeView(); openCancel(selectedOrder); }}
-                    >
-                      <Trash2 size={13} /> Cancel
-                    </button>
-                  </>
                 )}
                 <button className="om-modal-close" onClick={closeView}>
                   <X size={18} />
@@ -1285,113 +1204,7 @@ export default function OrdersPage() {
         </div>
       )}
 
-      {/* ── Customer Orders Modal (Admin) ──────────────────────────────── */}
-      {selectedCustomer && (
-        <div className="om-overlay" style={{ zIndex: 9998 }} onClick={() => setSelectedCustomer(null)}>
-          <div className="om-customer-modal" onClick={e => e.stopPropagation()}>
-            <div className="om-modal-header">
-              <div>
-                <div className="om-modal-order-id">{selectedCustomer.name}</div>
-                <div className="om-modal-date" style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
-                  {(() => { const rb = roleBadge(selectedCustomer.role); return (
-                    <span style={{ display: 'inline-block', padding: '2px 8px', borderRadius: '99px', fontSize: '10px', fontWeight: 700, background: rb.bg, color: rb.color }}>
-                      {rb.label}
-                    </span>
-                  ); })()}
-                  <span>{selectedCustomer.orders.length} order{selectedCustomer.orders.length !== 1 ? 's' : ''}</span>
-                  <span>·</span>
-                  <span style={{ fontWeight: 700, color: '#2563eb' }}>₱{selectedCustomer.totalSpent.toLocaleString("en-PH", { minimumFractionDigits: 2 })}</span>
-                </div>
-              </div>
-              <div className="om-modal-header-right">
-                <button className="om-modal-close" onClick={() => setSelectedCustomer(null)}>
-                  <X size={18} />
-                </button>
-              </div>
-            </div>
 
-            <div className="om-modal-body" style={{ padding: '16px 24px 24px' }}>
-              <div className="om-table-wrap">
-                <table className="om-table">
-                  <thead>
-                    <tr>
-                      <th>ORDER ID</th>
-                      <th>ORDER NAME</th>
-                      <th>PAYMENT</th>
-                      <th>TOTAL</th>
-                      <th>DATE</th>
-                      <th>STATUS</th>
-                      <th>ACTIONS</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {customerModalOrders.map(order => (
-                      <tr key={order.order_id} className="om-row">
-                        <td data-label="Order ID" className="om-id-cell">
-                          {order.is_inquiry ? `INQ-${order.order_id.toString().padStart(4, '0')}` : encodeOrderId(order.order_id)}
-                          {order.is_inquiry && <span className="om-inquiry-badge">Inquiry</span>}
-                        </td>
-                        <td data-label="Order Name">
-                          {order.order_name
-                            ? <span className="om-order-name-text">{order.order_name}</span>
-                            : <span className="om-dash">—</span>}
-                        </td>
-                        <td data-label="Payment">
-                          {order.is_inquiry ? (
-                            <span className="om-method inquiry">SERVICE</span>
-                          ) : (
-                            <span className={`om-method ${order.payment_method === 'GCASH' ? 'gcash' : 'cod'}`}>
-                              {order.payment_method || 'COD'}
-                            </span>
-                          )}
-                        </td>
-                        <td data-label="Total" className="om-total-cell">
-                          ₱{Number(order.total_amount).toLocaleString("en-PH", { minimumFractionDigits: 2 })}
-                        </td>
-                        <td data-label="Date">
-                          <div className="om-date-sub" style={{ fontSize: '12px' }}>
-                            {(order.order_date || order.created_at)
-                              ? new Date(order.order_date || order.created_at).toLocaleDateString("en-PH", { year: "numeric", month: "short", day: "numeric" })
-                              : "N/A"}
-                          </div>
-                        </td>
-                        <td data-label="Status">
-                          <select
-                            className={`om-status-select om-status-${(order.status || "pending").toLowerCase().replace(/\s+/g, "-")}`}
-                            value={order.status || "pending"}
-                            onChange={e => updateStatus(order.order_id, e.target.value)}
-                            disabled={statusLoading}
-                          >
-                            {(order.is_inquiry ? SERVICE_STATUS_OPTIONS : STATUS_OPTIONS).map(s => (
-                              <option key={s} value={s}>
-                                {s.charAt(0).toUpperCase() + s.slice(1)}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-                        <td data-label="Actions">
-                          <div className="om-actions-wrap">
-                            <button className="om-view-btn" onClick={() => openView(order)}>
-                              View <ChevronRight size={13} />
-                            </button>
-                            <button
-                              className="om-cancel-btn-icon"
-                              onClick={e => openCancel(order, e)}
-                              title="Move to Archive"
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

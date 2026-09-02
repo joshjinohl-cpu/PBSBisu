@@ -35,6 +35,13 @@ export default function SuccessPage() {
         <p className="suc-subtitle">
           Thank you for your order. We're now preparing your items.
         </p>
+        
+        <div style={{ backgroundColor: "#eff6ff", color: "#1e3a8a", padding: "14px 16px", borderRadius: "8px", fontSize: "0.85rem", marginTop: "18px", display: "flex", gap: "10px", textAlign: "left", alignItems: "flex-start" }}>
+          <span style={{ fontSize: "1.2rem" }}>ℹ️</span>
+          <span style={{ lineHeight: "1.4" }}>
+            <strong>Important Note:</strong> We have sent a confirmation to your email. If you do not receive it (or if you used an unregistered email), you can still monitor your order status anytime on the <strong>Track Order</strong> page.
+          </span>
+        </div>
 
         {/* Order Items */}
         {mounted && orderItems.length > 0 && (

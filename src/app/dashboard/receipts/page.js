@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/lib/supabase";
-import { Plus, Edit, Trash2, Receipt, TrendingUp, Hash, CheckCircle, AlertCircle, Search, Printer, ChevronDown } from "lucide-react";
+import { Plus, Edit, Trash2, Receipt, TrendingUp, Hash, CheckCircle, AlertCircle, Search, Printer, ChevronDown, X } from "lucide-react";
 import "./receipts.styles.css";
 
 export default function ReceiptsPage() {
@@ -10,6 +10,7 @@ export default function ReceiptsPage() {
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [viewing, setViewing] = useState(null);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
@@ -660,15 +661,27 @@ export default function ReceiptsPage() {
       </div>
 
       <div className="rc-summary-row">
-        <div className="rc-summary-card">
+        <div 
+          className="rc-summary-card clickable-card"
+          onClick={() => setFilterPM("all")}
+          style={{ cursor: 'pointer', transition: 'transform 0.2s' }}
+        >
           <span className="rc-summary-val" style={{ color: "#10b981" }}>₱{totalAmount.toLocaleString()}</span>
           <span className="rc-summary-label"><TrendingUp size={13} /> Total Receipted</span>
         </div>
-        <div className="rc-summary-card">
+        <div 
+          className="rc-summary-card clickable-card"
+          onClick={() => setFilterPM("all")}
+          style={{ cursor: 'pointer', transition: 'transform 0.2s' }}
+        >
           <span className="rc-summary-val" style={{ color: "#6366f1" }}>{data.length}</span>
           <span className="rc-summary-label"><Hash size={13} /> Total Receipts</span>
         </div>
-        <div className="rc-summary-card">
+        <div 
+          className="rc-summary-card clickable-card"
+          onClick={() => setFilterPM("GCash")}
+          style={{ cursor: 'pointer', transition: 'transform 0.2s' }}
+        >
           <span className="rc-summary-val" style={{ color: "#f59e0b" }}>{data.filter(d => (d.payment_method||"").toLowerCase() === "gcash").length}</span>
           <span className="rc-summary-label"><Receipt size={13} /> GCash Payments</span>
         </div>
@@ -703,14 +716,24 @@ export default function ReceiptsPage() {
             ) : filtered.length === 0 ? (
               <tr><td colSpan="7" style={{ textAlign: "center", padding: "40px", color: "#94a3b8" }}>No receipts found.</td></tr>
             ) : filtered.map(item => (
-              <tr key={item.id}>
-                <td><span className="rc-receipt-num">{item.receipt_number}</span></td>
+              <tr 
+                key={item.id} 
+                onClick={() => setViewing(item)} 
+                style={{ cursor: "pointer", transition: "background-color 0.2s" }}
+                className="clickable-row"
+                title="Click anywhere to view receipt"
+              >
+                <td>
+                  <span className="rc-receipt-num" style={{ color: "#3b82f6", fontWeight: "600" }}>
+                    {item.receipt_number}
+                  </span>
+                </td>
                 <td style={{ fontWeight: 600 }}>{item.customer_name || "—"}</td>
                 <td>{item.order_id ? `#${item.order_id}` : "—"}</td>
                 <td style={{ fontWeight: 800, color: "#059669" }}>₱{Number(item.amount).toLocaleString()}</td>
                 <td><span className={`rc-pay-badge ${payBadgeClass(item.payment_method)}`}>{item.payment_method || "—"}</span></td>
                 <td>{new Date(item.issued_date).toLocaleDateString()}</td>
-                <td>
+                <td onClick={(e) => e.stopPropagation()}>
                   <div className="rc-actions">
                     <button onClick={() => printReceipt(item)} title="Print Receipt"><Printer size={14} /></button>
                     <button onClick={() => openEdit(item)} title="Edit"><Edit size={14} /></button>
@@ -834,6 +857,85 @@ export default function ReceiptsPage() {
                 <button type="submit" className="rc-btn-save" disabled={saving}>{saving ? "Saving..." : "Save Receipt"}</button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* --- Read-only View Modal --- */}
+      {viewing && (
+        <div className="rc-modal-overlay" onClick={e => e.target === e.currentTarget && setViewing(null)}>
+          <div className="rc-modal" style={{ maxWidth: '500px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e2e8f0', paddingBottom: '12px', marginBottom: '20px' }}>
+              <h3 style={{ fontWeight: 800, margin: 0, color: '#1e293b' }}>Receipt Details</h3>
+              <button onClick={() => setViewing(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}>
+                <X size={20} />
+              </button>
+            </div>
+            
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px', background: '#f8fafc', borderRadius: '8px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <span style={{ fontSize: '0.75rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '1px' }}>OR Number</span>
+                  <span style={{ fontWeight: 700, color: '#0f172a' }}>{viewing.receipt_number}</span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', textAlign: 'right' }}>
+                  <span style={{ fontSize: '0.75rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '1px' }}>Amount</span>
+                  <span style={{ fontWeight: 800, color: '#059669', fontSize: '1.1rem' }}>₱{Number(viewing.amount).toLocaleString()}</span>
+                </div>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Customer</span>
+                  <span style={{ fontWeight: 600, color: '#334155' }}>{viewing.customer_name || '—'}</span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Order ID</span>
+                  <span style={{ fontWeight: 600, color: '#334155' }}>{viewing.order_id ? `#${viewing.order_id}` : 'N/A'}</span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Payment Method</span>
+                  <span style={{ fontWeight: 600, color: '#334155' }}>{viewing.payment_method || '—'}</span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                  <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Issued Date</span>
+                  <span style={{ fontWeight: 600, color: '#334155' }}>{new Date(viewing.issued_date).toLocaleDateString()} {new Date(viewing.issued_date).toLocaleTimeString()}</span>
+                </div>
+              </div>
+
+              {viewing.items_summary && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '8px', paddingTop: '16px', borderTop: '1px solid #e2e8f0' }}>
+                  <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: '600' }}>Items Summary</span>
+                  <div style={{ fontSize: '0.85rem', color: '#334155', lineHeight: '1.6', background: '#f1f5f9', padding: '12px', borderRadius: '6px', whiteSpace: 'pre-wrap' }}>
+                    {viewing.items_summary}
+                  </div>
+                </div>
+              )}
+
+              {viewing.notes && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '8px' }}>
+                  <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: '600' }}>Notes</span>
+                  <div style={{ fontSize: '0.85rem', color: '#475569', fontStyle: 'italic' }}>
+                    {viewing.notes}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '24px', paddingTop: '16px', borderTop: '1px solid #e2e8f0' }}>
+              <button 
+                onClick={() => setViewing(null)} 
+                style={{ padding: '8px 16px', borderRadius: '6px', border: '1px solid #cbd5e1', background: 'white', color: '#475569', fontWeight: '600', cursor: 'pointer' }}
+              >
+                Close
+              </button>
+              <button 
+                onClick={() => { setViewing(null); printReceipt(viewing); }} 
+                style={{ padding: '8px 16px', borderRadius: '6px', border: 'none', background: '#3b82f6', color: 'white', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }}
+              >
+                <Printer size={16} /> Print Receipt
+              </button>
+            </div>
           </div>
         </div>
       )}
