@@ -59,7 +59,7 @@ export default function ReceiptsPage() {
       // Fetch active orders
       const { data: oData } = await supabase
         .from('orders')
-        .select('order_id, total_amount, user_id')
+        .select('order_id, total_amount, user_id, shipping_fee')
         .eq('is_deleted', false)
         .order('order_date', { ascending: false });
       
@@ -67,6 +67,7 @@ export default function ReceiptsPage() {
         setOrdersList(oData.map(o => ({
           id: o.order_id,
           amount: o.total_amount,
+          shipping_fee: o.shipping_fee || 0,
           customer: uMap[o.user_id] || "Guest"
         })));
       }
@@ -76,11 +77,17 @@ export default function ReceiptsPage() {
   };
 
   const handleSelectOrder = (order) => {
+    let newItemsSummary = "";
+    if (order.shipping_fee > 0) {
+      newItemsSummary = `Delivery Fee: ₱${Number(order.shipping_fee).toLocaleString("en-PH", { minimumFractionDigits: 2 })}`;
+    }
+    
     setForm(prev => ({
       ...prev,
       order_id: order.id,
       customer_name: order.customer,
-      amount: order.amount
+      amount: order.amount,
+      items_summary: newItemsSummary
     }));
     setShowOrderSuggestions(false);
   };

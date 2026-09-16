@@ -83,7 +83,7 @@ export default function CheckoutPage() {
   const [cart, setCart] = useState([]);
   const [loading, setLoading] = useState(false);
   const [userId, setUserId] = useState(null);
-  const [paymentMethod, setPaymentMethod] = useState("COD");
+  const [paymentMethod, setPaymentMethod] = useState("CASH");
   const [referenceNumber, setReferenceNumber] = useState("");
   const [refError, setRefError] = useState("");
   const [userInfo, setUserInfo] = useState({ name: "", phone: "", address: "" });
@@ -91,6 +91,9 @@ export default function CheckoutPage() {
   // Address input
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [addressError, setAddressError] = useState("");
+
+  const [deliverySettings, setDeliverySettings] = useState({ fee: 0, policy: "", enabled: false });
+  const [deliveryMethod, setDeliveryMethod] = useState("PICKUP");
 
   // Profile modal state
   const [showProfileModal, setShowProfileModal] = useState(false);
@@ -125,6 +128,14 @@ export default function CheckoutPage() {
     if (!token) { router.push("/signin"); return; }
 
     refreshUserInfo();
+
+    async function fetchDelivery() {
+      try {
+        const { data: d } = await supabase.from("settings").select("delivery").eq("id", 1).single();
+        if (d?.delivery) setDeliverySettings(d.delivery);
+      } catch (e) {}
+    }
+    fetchDelivery();
 
     if (data) {
       const parsedCart = JSON.parse(data);
@@ -244,17 +255,21 @@ export default function CheckoutPage() {
         } catch (e) {}
       }
 
+      const shippingFee = deliveryMethod === "DELIVERY" ? deliverySettings.fee : 0;
+      const finalTotal = calculateTotal() + shippingFee;
+
       const { data: order, error: orderErr } = await supabase
         .from("orders")
         .insert([{
-          total_amount: calculateTotal(),
-          payment_method_id: paymentMethod === "GCASH" ? 3 : paymentMethod === "MAYA" ? 4 : paymentMethod === "COD" ? 2 : paymentMethod === "CREDIT" ? 5 : 1,
+          total_amount: finalTotal,
+          shipping_fee: shippingFee,
+          payment_method_id: paymentMethod === "GCASH" ? 3 : paymentMethod === "CASH" ? 2 : paymentMethod === "CREDIT" ? 5 : 1,
           reference_number: paymentMethod === "GCASH" ? referenceNumber : null,
           user_id: userId ? (typeof userId === 'string' && !isNaN(userId) ? Number(userId) : userId) : null,
           delivery_address: deliveryAddress,
           contact_number: contactNumber,
           payment_status_type_id: paymentMethod === "GCASH" ? 12 : 1,
-          delivery_status: "pending",
+          delivery_status: deliveryMethod === "DELIVERY" ? "pending_delivery" : "pending_pickup",
           status_type_id: 1
         }])
         .select()
@@ -320,10 +335,12 @@ export default function CheckoutPage() {
       // ── Create credit record if payment method is Credit  ──
       if (paymentMethod === "CREDIT") {
         try {
+          const shippingFee = deliveryMethod === "DELIVERY" ? deliverySettings.fee : 0;
+          const finalTotal = calculateTotal() + shippingFee;
           const creditPayload = {
             user_id: userId,
             order_id: order.order_id,
-            total_amount: calculateTotal(),
+            total_amount: finalTotal,
             product_name: cart.map(i => `${i.product_name} x${i.qty}`).join(", "),
             quantity: cart.reduce((sum, i) => sum + i.qty, 0),
             unit: "pcs",
@@ -470,10 +487,27 @@ export default function CheckoutPage() {
           ))}
 
           {/* Delivery estimate */}
-          <div className="ck-delivery-estimate">
-            <Truck size={15} />
-            <span>Pickup at BISU Campus</span>
-            <span className="ck-delivery-free">Free</span>
+          <div className="ck-delivery-estimate" style={{display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 10, padding: 15, background: '#f8fafc', borderRadius: 8}}>
+            <div style={{fontWeight: 600, fontSize: 13, color: '#475569', marginBottom: 5}}><Truck size={15} style={{display: 'inline', marginRight: 5, verticalAlign: 'middle', marginTop: -2}} /> Fulfillment Method</div>
+            
+            <label style={{display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', padding: '8px 0'}}>
+              <input type="radio" name="deliveryMethod" value="PICKUP" checked={deliveryMethod === "PICKUP"} onChange={() => setDeliveryMethod("PICKUP")} />
+              <span style={{flex: 1}}>Pickup at BISU Campus</span>
+              <span className="ck-delivery-free" style={{fontWeight: 600, color: '#10b981'}}>Free</span>
+            </label>
+
+            {deliverySettings.enabled && (
+              <label style={{display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', padding: '8px 0', borderTop: '1px solid #e2e8f0'}}>
+                <input type="radio" name="deliveryMethod" value="DELIVERY" checked={deliveryMethod === "DELIVERY"} onChange={() => setDeliveryMethod("DELIVERY")} />
+                <span style={{flex: 1}}>Delivery</span>
+                <span style={{fontWeight: 600}}>₱{deliverySettings.fee.toLocaleString()}</span>
+              </label>
+            )}
+            {deliveryMethod === "DELIVERY" && deliverySettings.policy && (
+              <div style={{fontSize: 12, color: '#64748b', marginTop: 5, fontStyle: 'italic', lineHeight: 1.4}}>
+                {deliverySettings.policy}
+              </div>
+            )}
           </div>
         </section>
 
@@ -485,25 +519,23 @@ export default function CheckoutPage() {
             <span className="ck-summary-value">₱{total.toLocaleString()}</span>
           </div>
           <div className="ck-summary-row">
-            <span>Shipping subtotal</span>
-            <span className="ck-summary-value">₱0.00</span>
-          </div>
-          <div className="ck-summary-row ck-summary-indent">
             <span>Shipping fee</span>
-            <span className="ck-summary-value">₱0.00</span>
+            <span className="ck-summary-value">₱{(deliveryMethod === "DELIVERY" ? deliverySettings.fee : 0).toLocaleString()}</span>
           </div>
           <div className="ck-summary-divider" />
           <div className="ck-summary-row ck-summary-total">
             <span>Total</span>
-            <span className="ck-summary-total-value">₱{total.toLocaleString()}</span>
+            <span className="ck-summary-total-value">₱{(total + (deliveryMethod === "DELIVERY" ? deliverySettings.fee : 0)).toLocaleString()}</span>
           </div>
         </section>
 
         {/* ── 4. Savings Banner ─────────────────────────────────────── */}
-        <div className="ck-savings-banner">
-          <CheckCircle size={16} className="ck-savings-icon" />
-          <span>Free pickup — you save on shipping!</span>
-        </div>
+        {deliveryMethod === "PICKUP" && (
+          <div className="ck-savings-banner">
+            <CheckCircle size={16} className="ck-savings-icon" />
+            <span>Free pickup — you save on shipping!</span>
+          </div>
+        )}
 
         {/* ── 5. Payment Method ─────────────────────────────────────── */}
         <section className="ck-section ck-payment-card">
@@ -525,15 +557,15 @@ export default function CheckoutPage() {
               <span className="ck-pay-option-name">GCash</span>
             </button>
 
-            {/* COD */}
+            {/* Cash */}
             <button
-              className={`ck-pay-option-box ${paymentMethod === "COD" ? "active" : ""}`}
-              onClick={() => setPaymentMethod("COD")}
+              className={`ck-pay-option-box ${paymentMethod === "CASH" ? "active" : ""}`}
+              onClick={() => setPaymentMethod("CASH")}
             >
               <div className="ck-pay-option-icon ck-pay-cod">
                 <Banknote size={24} />
               </div>
-              <span className="ck-pay-option-name">COD</span>
+              <span className="ck-pay-option-name">Cash</span>
             </button>
 
             {/* Credit */}
@@ -548,11 +580,11 @@ export default function CheckoutPage() {
             </button>
           </div>
 
-          {/* COD Info */}
-          {paymentMethod === "COD" && (
+          {/* Cash Info */}
+          {paymentMethod === "CASH" && (
             <div className="ck-cod-info">
-              <div className="ck-cod-info-icon">🏠</div>
-              <p>Prepare <strong>₱{total.toLocaleString()}</strong> upon pickup. Exact change is appreciated.</p>
+              <div className="ck-cod-info-icon">💵</div>
+              <p>Prepare <strong>₱{(total + (deliveryMethod === "DELIVERY" ? deliverySettings.fee : 0)).toLocaleString()}</strong> in cash upon {deliveryMethod === "DELIVERY" ? "delivery" : "pickup"}. Exact change is appreciated.</p>
             </div>
           )}
 
@@ -588,7 +620,7 @@ export default function CheckoutPage() {
               <div className="ck-credit-info-icon">📋</div>
               <div>
                 <p><strong>Credit </strong> — Your order will be recorded as unpaid.</p>
-                <p style={{marginTop: 6, fontSize: 13, opacity: 0.85}}>A credit entry of <strong>₱{total.toLocaleString()}</strong> will be created. You can settle this at the PBS office or during your next visit.</p>
+                <p style={{marginTop: 6, fontSize: 13, opacity: 0.85}}>A credit entry of <strong>₱{(total + (deliveryMethod === "DELIVERY" ? deliverySettings.fee : 0)).toLocaleString()}</strong> will be created. You can settle this at the PBS office. (Note: For Faculty, outstanding credits may be tracked as salary deductions).</p>
               </div>
             </div>
           )}
@@ -606,14 +638,16 @@ export default function CheckoutPage() {
           STICKY BOTTOM BAR
       ═══════════════════════════════════════════════════════════════ */}
       <div className="ck-sticky-bar">
-        <div className="ck-sticky-savings">
-          <CheckCircle size={14} />
-          <span>Free pickup for this order!</span>
-        </div>
+        {deliveryMethod === "PICKUP" && (
+          <div className="ck-sticky-savings">
+            <CheckCircle size={14} />
+            <span>Free pickup for this order!</span>
+          </div>
+        )}
         <div className="ck-sticky-inner">
           <div className="ck-sticky-total">
             <span className="ck-sticky-total-label">Total ({itemCount} item{itemCount !== 1 ? "s" : ""})</span>
-            <span className="ck-sticky-total-value">₱{total.toLocaleString()}</span>
+            <span className="ck-sticky-total-value">₱{(total + (deliveryMethod === "DELIVERY" ? deliverySettings.fee : 0)).toLocaleString()}</span>
           </div>
           <button
             className={`ck-place-btn ${loading ? "loading" : ""}`}
@@ -622,7 +656,7 @@ export default function CheckoutPage() {
           >
             {loading
               ? <><div className="ck-btn-spinner" /> Processing...</>
-              : <>Place Order<br /><span className="ck-place-sub">Free pickup</span></>
+              : <>Place Order<br /><span className="ck-place-sub">{deliveryMethod === "DELIVERY" ? "With Delivery Fee" : "Free pickup"}</span></>
             }
           </button>
         </div>

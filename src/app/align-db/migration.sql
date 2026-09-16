@@ -123,13 +123,7 @@ BEGIN
     ALTER TABLE reservations ADD CONSTRAINT reservations_status_type_id_fkey FOREIGN KEY (status_type_id) REFERENCES status_types(status_type_id);
   END IF;
 
-  -- credits -> products
-  IF NOT EXISTS (
-    SELECT 1 FROM information_schema.table_constraints
-    WHERE constraint_name = 'credits_product_id_fkey'
-  ) THEN
-    ALTER TABLE credits ADD CONSTRAINT credits_product_id_fkey FOREIGN KEY (product_id) REFERENCES products(product_id);
-  END IF;
+  -- (Removed credits -> products FK since credits uses product_name text field now)
 END $$;
 
 -- ── Done! ───────────────────────────────────────────────────────────────────

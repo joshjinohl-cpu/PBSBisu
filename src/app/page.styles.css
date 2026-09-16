@@ -606,3 +606,113 @@ body {
     font-size: 1.6rem;
   }
 }
+
+/* ── Customer Ratings Section ────────────────────────────────────────────── */
+.customer-ratings-section {
+  padding: 80px 20px;
+  background-color: #ffffff;
+  text-align: center;
+}
+
+.cr-container {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.cr-header {
+  margin-bottom: 40px;
+}
+
+.cr-title {
+  font-size: 2.5rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin-bottom: 12px;
+}
+
+.cr-subtitle {
+  font-size: 1.1rem;
+  color: #64748b;
+}
+
+.cr-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 24px;
+  margin-bottom: 32px;
+}
+
+.cr-card {
+  background: #f8fafc;
+  border-radius: 16px;
+  padding: 24px;
+  border: 1px solid #e2e8f0;
+  text-align: left;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.02);
+  transition: transform 0.3s ease;
+}
+
+.cr-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+}
+
+.cr-stars {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 16px;
+}
+
+.star-filled {
+  color: #fbbf24;
+  fill: #fbbf24;
+}
+
+.star-empty {
+  color: #e2e8f0;
+}
+
+.cr-comment {
+  font-size: 1rem;
+  color: #334155;
+  line-height: 1.6;
+  margin-bottom: 20px;
+  font-style: italic;
+}
+
+.cr-author {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.cr-actions {
+  text-align: center;
+  margin-top: 40px;
+}
+
+.btn-show-more {
+  background-color: transparent;
+  color: #2563eb;
+  padding: 12px 32px;
+  border-radius: 8px;
+  font-weight: 700;
+  border: 2px solid #2563eb;
+  cursor: pointer;
+  transition: all 0.3s;
+  font-size: 1rem;
+}
+
+.btn-show-more:hover {
+  background-color: #2563eb;
+  color: #ffffff;
+}
+
+@media (max-width: 768px) {
+  .customer-ratings-section {
+    padding: 60px 20px;
+  }
+  .cr-title {
+    font-size: 2rem;
+  }
+}

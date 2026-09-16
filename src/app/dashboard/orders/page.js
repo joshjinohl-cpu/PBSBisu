@@ -8,7 +8,7 @@ import {
   Search, X, CheckCircle, ShoppingBag, ChevronRight,
   Pencil, Trash2, AlertTriangle, MapPin, Phone, FileText,
   Filter, ClipboardList, GraduationCap, Briefcase, User,
-  Clock, Eye, Printer
+  Clock, Eye, Printer, Star
 } from "lucide-react";
 import { printIGPForm } from '@/lib/printIGP';
 
@@ -19,7 +19,7 @@ import './orders.styles.css';
 const STATUS_MAP = {
   1: "pending", 2: "confirmed", 3: "rejected", 4: "pending", 5: "archived", 
   6: "accepted", 7: "active", 8: "preparing", 9: "cancelled", 
-  12: "checking", 13: "confirmed", 14: "delivered", 15: "paid"
+  12: "checking", 13: "confirmed", 14: "paid", 15: "paid"
 };
 
 const REV_STATUS_MAP = {
@@ -53,7 +53,7 @@ const STATUS_FILTER_OPTIONS = [
   { value: "pending",   label: "Pending" },
   { value: "confirmed", label: "Processing" },
   { value: "preparing", label: "Preparing" },
-  { value: "delivered", label: "Completed" },
+  { value: "completed", label: "Completed" },
   { value: "cancelled", label: "Cancelled" },
 ];
 
@@ -68,7 +68,7 @@ function getStepIndex(status) {
   const s = (status || "").toLowerCase();
   if (s === "pending")                           return 0;
   if (s === "confirmed" || s === "processing")   return 1;
-  if (s === "paid" || s === "delivered" || s === "completed") return 2;
+  if (s === "paid" || s === "completed") return 2;
   return 0;
 }
 
@@ -125,6 +125,14 @@ export default function OrdersPage() {
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [dateFilter, setDateFilter]             = useState("all"); // all | today | week | month | year
 
+  // Rating Modal States
+  const [ratedOrders, setRatedOrders]         = useState({});
+  const [isRatingOpen, setIsRatingOpen]       = useState(false);
+  const [ratingTarget, setRatingTarget]       = useState(null);
+  const [ratingStars, setRatingStars]         = useState(0);
+  const [ratingComment, setRatingComment]     = useState("");
+  const [ratingLoading, setRatingLoading]     = useState(false);
+
   useEffect(() => { fetchOrders(); }, []);
 
   // Fetch all orders based on user role
@@ -143,7 +151,7 @@ export default function OrdersPage() {
           order_id, order_date, created_at, status_type_id, total_amount,
           payment_method_id, reference_number, payment_status_type_id,
           user_id, delivery_address, contact_number, notes,
-          delivery_status
+          delivery_status, shipping_fee
         `)
         .eq('is_deleted', false)
         .order('order_date', { ascending: false });
@@ -248,6 +256,23 @@ export default function OrdersPage() {
       );
 
       setOrders(combined);
+
+      // Fetch rating status for the current customer
+      if (!adminMode) {
+        const { data: userRatings, error: urErr } = await supabase
+          .from('ratings')
+          .select('order_id, service_inquiry_id')
+          .eq('user_id', loggedUserId);
+          
+        if (!urErr && userRatings) {
+          const ratedMap = {};
+          userRatings.forEach(r => {
+            if (r.order_id) ratedMap[`order_${r.order_id}`] = true;
+            if (r.service_inquiry_id) ratedMap[`inquiry_${r.service_inquiry_id}`] = true;
+          });
+          setRatedOrders(ratedMap);
+        }
+      }
 
     } catch (err) {
       console.error("Fetch error:", err.message);
@@ -486,6 +511,54 @@ export default function OrdersPage() {
     }
   };
 
+  // Submit Rating
+  const submitRating = async (e) => {
+    e.preventDefault();
+    if (ratingStars === 0) return alert("Please select a star rating!");
+    setRatingLoading(true);
+
+    try {
+      const payload = {
+        user_id: localStorage.getItem("user_id"),
+        stars: ratingStars,
+        comment: ratingComment,
+      };
+
+      if (ratingTarget.is_inquiry) {
+        payload.service_inquiry_id = ratingTarget.order_id;
+      } else {
+        payload.order_id = ratingTarget.order_id;
+      }
+
+      const res = await fetch("/api/ratings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.error || "Failed to submit rating");
+      }
+
+      alert("Thank you for your rating!");
+      
+      // Update local rated map
+      setRatedOrders(prev => ({
+        ...prev,
+        [ratingTarget.is_inquiry ? `inquiry_${ratingTarget.order_id}` : `order_${ratingTarget.order_id}`]: true
+      }));
+
+      setIsRatingOpen(false);
+      setRatingStars(0);
+      setRatingComment("");
+    } catch (err) {
+      alert("Error submitting rating: " + err.message);
+    } finally {
+      setRatingLoading(false);
+    }
+  };
+
   // Filter orders by search term and status
   // First filter by active tab (all / student / faculty / external) and type (products vs services)
   const typeFiltered = orders.filter(o => 
@@ -543,7 +616,7 @@ export default function OrdersPage() {
     else if (statusFilter === "confirmed") {
       matchStatus = ["confirmed", "preparing", "accepted"].includes(st);
     } else if (statusFilter === "completed") {
-      matchStatus = ["delivered", "completed", "paid"].includes(st);
+      matchStatus = ["completed", "paid"].includes(st);
     } else if (statusFilter === "cancelled") {
       matchStatus = ["cancelled", "rejected", "archived"].includes(st);
     } else {
@@ -578,7 +651,7 @@ export default function OrdersPage() {
         <div style={{ display: "flex", gap: 16, marginBottom: 20, flexWrap: "wrap" }}>
           {[
             { label: "Total Revenue", val: `₱${tabFiltered.reduce((s, o) => s + Number(o.total_amount || 0), 0).toLocaleString()}`, color: "#6366f1" },
-            { label: activeTab === "services" ? "Accepted (Total ₱)" : "Completed (Total ₱)", val: `₱${tabFiltered.filter(o => { const st = (o.status || "").toLowerCase(); return activeTab === "services" ? st === "accepted" : (st === "delivered" || st === "completed"); }).reduce((s, o) => s + Number(o.total_amount || 0), 0).toLocaleString(undefined, {minimumFractionDigits: 2})}`, color: "#16a34a" },
+            { label: activeTab === "services" ? "Accepted (Total ₱)" : "Completed (Total ₱)", val: `₱${tabFiltered.filter(o => { const st = (o.status || "").toLowerCase(); return activeTab === "services" ? st === "accepted" : (st === "paid" || st === "completed"); }).reduce((s, o) => s + Number(o.total_amount || 0), 0).toLocaleString(undefined, {minimumFractionDigits: 2})}`, color: "#16a34a" },
             { label: "Pending (Total ₱)", val: `₱${tabFiltered.filter(o => (o.status || "").toLowerCase() === "pending").reduce((s, o) => s + Number(o.total_amount || 0), 0).toLocaleString(undefined, {minimumFractionDigits: 2})}`, color: "#eab308" },
             { label: activeTab === "services" ? "Rejected (Total ₱)" : "Canceled (Total ₱)", val: `₱${tabFiltered.filter(o => { const st = (o.status || "").toLowerCase(); return activeTab === "services" ? st === "rejected" : (st === "cancelled" || st === "rejected"); }).reduce((s, o) => s + Number(o.total_amount || 0), 0).toLocaleString(undefined, {minimumFractionDigits: 2})}`, color: "#ef4444" },
           ].map((card, i) => (
@@ -634,7 +707,7 @@ export default function OrdersPage() {
         const countAll = base.length;
         const countPending = base.filter(o => (o.status || "").toLowerCase() === "pending").length;
         const countConfirmed = base.filter(o => ["confirmed", "preparing", "ready", "accepted"].includes((o.status || "").toLowerCase())).length;
-        const countCompleted = base.filter(o => ["delivered", "completed", "paid"].includes((o.status || "").toLowerCase())).length;
+        const countCompleted = base.filter(o => ["completed", "paid"].includes((o.status || "").toLowerCase())).length;
         const countCancelled = base.filter(o => ["cancelled", "rejected", "archived"].includes((o.status || "").toLowerCase())).length;
 
         return (
@@ -932,6 +1005,14 @@ export default function OrdersPage() {
                     <span className="om-modal-value">{selectedOrder.notes}</span>
                   </div>
                 )}
+                {selectedOrder.shipping_fee > 0 && (
+                  <div className="om-modal-detail">
+                    <span className="om-modal-label">Shipping Fee</span>
+                    <span className="om-modal-value">
+                      ₱{Number(selectedOrder.shipping_fee).toLocaleString("en-PH", { minimumFractionDigits: 2 })}
+                    </span>
+                  </div>
+                )}
                 <div className="om-modal-detail">
                   <span className="om-modal-label">Total Amount</span>
                   <span className="om-modal-total">
@@ -1046,6 +1127,35 @@ export default function OrdersPage() {
                     })}
                   </div>
                 </>
+              )}
+              
+              {/* Customer Action: Rate Order if Paid and Unrated */}
+              {!isAdmin && selectedOrder.status === "paid" && (
+                <div style={{ marginTop: '20px', display: 'flex', justifyContent: 'center' }}>
+                  {ratedOrders[selectedOrder.is_inquiry ? `inquiry_${selectedOrder.order_id}` : `order_${selectedOrder.order_id}`] ? (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#10b981', fontWeight: 600, background: '#ecfdf5', padding: '10px 20px', borderRadius: '20px' }}>
+                      <CheckCircle size={18} /> You have rated this order
+                    </div>
+                  ) : (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setRatingTarget(selectedOrder);
+                        setRatingStars(0);
+                        setRatingComment("");
+                        setIsRatingOpen(true);
+                      }}
+                      style={{ 
+                        background: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)', 
+                        color: 'white', border: 'none', padding: '12px 24px', borderRadius: '12px', 
+                        fontWeight: '700', display: 'flex', alignItems: 'center', gap: '10px',
+                        cursor: 'pointer', boxShadow: '0 4px 12px rgba(245, 158, 11, 0.25)' 
+                      }}
+                    >
+                      <Star size={18} fill="currentColor" /> Rate this Order
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           </div>
@@ -1204,6 +1314,92 @@ export default function OrdersPage() {
         </div>
       )}
 
+      {/* Customer Rating Modal */}
+      {isRatingOpen && ratingTarget && (
+        <div className="om-overlay" onClick={() => !ratingLoading && setIsRatingOpen(false)}>
+          <div className="om-confirm-modal" onClick={e => e.stopPropagation()} style={{ maxWidth: '400px' }}>
+            <div className="om-confirm-icon-wrap" style={{ background: '#fef3c7', color: '#d97706' }}>
+              <Star size={26} fill="currentColor" />
+            </div>
+            <h3 className="om-confirm-title">Rate your Order</h3>
+            <p className="om-confirm-desc" style={{ marginBottom: '20px' }}>
+              How was your experience with <strong>{encodeOrderId(ratingTarget.order_id)}</strong>?
+            </p>
+            
+            <form onSubmit={submitRating} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+              {/* Star Selector */}
+              <div style={{ display: 'flex', justifyContent: 'center', gap: '10px' }}>
+                {[1, 2, 3, 4, 5].map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => setRatingStars(s)}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      cursor: 'pointer',
+                      color: s <= ratingStars ? '#f59e0b' : '#e2e8f0',
+                      transition: 'transform 0.2s, color 0.2s',
+                      transform: s <= ratingStars ? 'scale(1.2)' : 'scale(1)',
+                    }}
+                    onMouseEnter={(e) => {
+                      if (!ratingLoading) e.currentTarget.style.transform = 'scale(1.2)';
+                    }}
+                    onMouseLeave={(e) => {
+                      if (!ratingLoading) e.currentTarget.style.transform = s <= ratingStars ? 'scale(1.2)' : 'scale(1)';
+                    }}
+                  >
+                    <Star size={36} fill="currentColor" />
+                  </button>
+                ))}
+              </div>
+              {ratingStars > 0 && <div style={{ textAlign: 'center', fontSize: '0.9rem', color: '#f59e0b', fontWeight: 'bold', marginTop: '-10px' }}>
+                {ratingStars === 1 ? 'Poor' : ratingStars === 2 ? 'Fair' : ratingStars === 3 ? 'Good' : ratingStars === 4 ? 'Very Good' : 'Excellent!'}
+              </div>}
+              
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', textAlign: 'left' }}>
+                <label style={{ fontSize: '0.85rem', fontWeight: '700', color: '#475569' }}>Comments (Optional)</label>
+                <textarea
+                  placeholder="Tell us what you think..."
+                  value={ratingComment}
+                  onChange={e => setRatingComment(e.target.value)}
+                  style={{
+                    padding: '12px',
+                    borderRadius: '10px',
+                    border: '1px solid #cbd5e1',
+                    background: '#f8fafc',
+                    minHeight: '80px',
+                    fontSize: '0.9rem',
+                    fontFamily: 'inherit',
+                    outline: 'none',
+                    resize: 'vertical',
+                    boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.02)'
+                  }}
+                />
+              </div>
+
+              <div className="om-confirm-actions">
+                <button 
+                  type="button" 
+                  className="om-cancel-btn"
+                  onClick={() => setIsRatingOpen(false)}
+                  disabled={ratingLoading}
+                >
+                  Cancel
+                </button>
+                <button 
+                  type="submit" 
+                  className="om-confirm-btn"
+                  style={{ background: '#f59e0b', borderColor: '#d97706', color: 'white' }}
+                  disabled={ratingLoading}
+                >
+                  {ratingLoading ? "Submitting..." : "Submit Rating"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
     </div>
   );

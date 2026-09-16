@@ -8,7 +8,7 @@ import {
   Building2, GraduationCap,
   FileText, RefreshCw, Mail,
   Phone, MapPin, Globe, Palette,
-  X, Loader2, ChevronRight, User
+  X, Loader2, ChevronRight, User, Truck
 } from "lucide-react";
 import "./settings.styles.css";
 
@@ -290,6 +290,12 @@ export default function SystemSettings() {
     theme: "light", accent_color: "#2563eb", compact_mode: false,
   });
 
+  const [delivery, setDelivery] = useState({
+    fee: 50,
+    policy: "Free pickup is available. Delivery will incur a fixed fee. Delivery times depend on your location within campus vicinity.",
+    enabled: false
+  });
+
   useEffect(() => { loadSettings(); }, []);
   useEffect(() => { applyAppearance(appearance); }, [appearance]);
 
@@ -300,6 +306,7 @@ export default function SystemSettings() {
       if (error || !data) return;
       if (data.store_info)    setStore(prev => ({ ...prev, ...data.store_info }));
       if (data.notifications) setNotifs(prev => ({ ...prev, ...data.notifications }));
+      if (data.delivery)      setDelivery(prev => ({ ...prev, ...data.delivery }));
       if (data.appearance) {
         const loaded = { ...appearance, ...data.appearance };
         setAppearance(loaded);
@@ -327,7 +334,7 @@ export default function SystemSettings() {
   }
 
   function sectionLabel(key) {
-    return { store_info: "Store Info", notifications: "Notifications", appearance: "Appearance" }[key] || "Settings";
+    return { store_info: "Store Info", notifications: "Notifications", appearance: "Appearance", delivery: "Delivery Settings" }[key] || "Settings";
   }
 
   function checkStrength(val) {
@@ -381,6 +388,7 @@ export default function SystemSettings() {
   const adminNavItems = [
     { key: "profile",    icon: <User size={17} />,    label: "My Profile" },
     { key: "store",      icon: <Store size={17} />,   label: "Store Info" },
+    { key: "delivery",   icon: <Truck size={17} />,   label: "Delivery Settings" },
     { key: "password",   icon: <Lock size={17} />,    label: "Change Password" },
     { key: "notifs",     icon: <Bell size={17} />,    label: "Notifications" },
     { key: "appearance", icon: <Palette size={17} />, label: "Appearance" },
@@ -628,6 +636,37 @@ export default function SystemSettings() {
             <div className="ss-actions">
               <button className="ss-btn-primary" onClick={() => saveSettings("store_info", store)} disabled={saving}>
                 {saving ? <><Loader2 size={15} className="ss-spin" /> Saving...</> : <><Save size={15} /> Save Store Info</>}
+              </button>
+            </div>
+          </Section>
+        )}
+
+        {/* DELIVERY SETTINGS */}
+        {activeSection === "delivery" && (
+          <Section icon={<Truck size={20} />} title="Delivery Settings" description="Configure the delivery fee and policy for the store.">
+            <div className="ss-form-stack">
+              <Toggle checked={delivery.enabled} onChange={v => setDelivery({ ...delivery, enabled: v })} label="Enable Delivery Service" sublabel="Allow customers to choose Delivery during checkout" />
+              <div className="ss-field">
+                <label>Fixed Delivery Fee (₱)</label>
+                <div className="ss-input-icon">
+                  <span style={{paddingLeft:10, opacity:0.6, position: 'absolute', top: 9}}>₱</span>
+                  <input type="number" 
+                    value={delivery.fee} 
+                    onChange={e => setDelivery({ ...delivery, fee: parseFloat(e.target.value) || 0 })} 
+                    style={{paddingLeft: 30}} 
+                  />
+                </div>
+              </div>
+              <div className="ss-field ss-field-full">
+                <label>Delivery Policy</label>
+                <div className="ss-input-icon ss-input-textarea">
+                  <textarea rows={4} value={delivery.policy} onChange={e => setDelivery({ ...delivery, policy: e.target.value })} style={{width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #e2e8f0'}} />
+                </div>
+              </div>
+            </div>
+            <div className="ss-actions" style={{marginTop: 15}}>
+              <button className="ss-btn-primary" onClick={() => saveSettings("delivery", delivery)} disabled={saving}>
+                {saving ? <><Loader2 size={15} className="ss-spin" /> Saving...</> : <><Save size={15} /> Save Delivery Settings</>}
               </button>
             </div>
           </Section>

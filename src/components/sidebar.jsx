@@ -7,7 +7,7 @@ import {
   LayoutDashboard, Package, ShoppingCart,
   Users, BarChart3, ChevronLeft, ChevronRight, Menu,
   Megaphone, CalendarCheck, Home, BookOpen, Printer, ShoppingBag, UserCog,
-  Trash2, GraduationCap, Wallet, Waves, Scissors, Receipt, HandCoins, Key
+  Trash2, GraduationCap, Wallet, Waves, Scissors, Receipt, HandCoins, Key, Star
 } from "lucide-react";
 
 // Admin navigation items
@@ -28,6 +28,7 @@ const ADMIN_NAV_ITEMS = [
   { key: "Cutoffs",       label: "Cutoff Periods",     icon: Scissors },
   { key: "Credits",       label: "Credits",             icon: HandCoins },
   { key: "Receipts",      label: "Receipts",           icon: Receipt },
+  { key: "Ratings",       label: "Ratings",            icon: Star },
   { key: "Archive",       label: "Trash & Archive",    icon: Trash2 },
 ];
 
@@ -53,6 +54,7 @@ const STAFF_NAV_ITEMS = [
   { key: "Cutoffs",       label: "Cutoff Periods",     icon: Scissors },
   { key: "Credits",       label: "Credits",             icon: HandCoins },
   { key: "Receipts",      label: "Receipts",           icon: Receipt },
+  { key: "Ratings",       label: "Ratings",            icon: Star },
   { key: "Archive",      label: "Trash & Archive",    icon: Trash2 },
 ];
 

@@ -26,6 +26,18 @@ export default function Catalog() {
   const [inquiryMsg, setInquiryMsg] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  // --- Uniform Inquiry States ---
+  const [uniformPairs, setUniformPairs] = useState(1);
+  const [uniformType, setUniformType] = useState("both"); // "up", "down", "both"
+  const [uniformSize, setUniformSize] = useState("");
+  const [uniformNotes, setUniformNotes] = useState("");
+
+  const isUniformService = (service) => {
+    if (!service) return false;
+    const name = (service.name || "").toLowerCase();
+    return name.includes("uniform") || name.includes("p.e") || name.includes("pe ") || name.includes("pe.");
+  };
+
   // --- Fish Request States ---
   const [isFishRequestOpen, setIsFishRequestOpen] = useState(false);
   const [fishRequestProduct, setFishRequestProduct] = useState(null);
@@ -146,13 +158,20 @@ export default function Catalog() {
     const user = JSON.parse(userStr);
     setSubmitting(true);
 
+    // Build notes from uniform fields or free text
+    let notes = inquiryMsg;
+    if (isUniformService(selectedService)) {
+      const typeLabel = uniformType === 'up' ? 'Upper only' : uniformType === 'down' ? 'Lower only' : 'Both (Upper & Lower)';
+      notes = `Pairs: ${uniformPairs}\nType: ${typeLabel}${uniformSize ? `\nSize: ${uniformSize}` : ''}${uniformNotes ? `\nAdditional Notes: ${uniformNotes}` : ''}`;
+    }
+
     try {
       const { data, error } = await supabase
         .from("service_inquiries")
         .insert([{
           user_id: user.user_id || user.id,
           service_id: selectedService.id,
-          notes: inquiryMsg,
+          notes: notes,
           status: "pending"
         }])
         .select();
@@ -162,6 +181,10 @@ export default function Catalog() {
       alert("Inquiry sent successfully! Admin will contact you soon.");
       setIsInquiryOpen(false);
       setInquiryMsg("");
+      setUniformPairs(1);
+      setUniformType("both");
+      setUniformSize("");
+      setUniformNotes("");
     } catch (err) {
       alert("Error sending inquiry: " + err.message);
     } finally {
@@ -688,26 +711,111 @@ export default function Catalog() {
       {isInquiryOpen && selectedService && (
         <div className="modal-overlay" onClick={() => setIsInquiryOpen(false)}>
           <div className="inquiry-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
+            <div className="inquiry-modal-header">
               <h2>Service Inquiry</h2>
-              <button className="close-btn" onClick={() => setIsInquiryOpen(false)}>
+              <button className="inquiry-modal-close" onClick={() => setIsInquiryOpen(false)}>
                 <X size={20} />
               </button>
             </div>
-            <form onSubmit={handleInquirySubmit} className="modal-body">
-              <div className="service-preview">
-                <Info size={18} color="#6366f1" />
+            <form onSubmit={handleInquirySubmit} className="inquiry-modal-body">
+              <div className="inquiry-modal-info">
+                <Info size={20} style={{ flexShrink: 0, marginTop: '2px' }} />
                 <span>You are inquiring about: <strong>{selectedService.name}</strong></span>
               </div>
-              <label>Message / Specifications</label>
-              <textarea
-                placeholder="Ex: I want to print 50 pages of my thesis, black and white..."
-                value={inquiryMsg}
-                onChange={(e) => setInquiryMsg(e.target.value)}
-                required
-              />
-              <button type="submit" className="submit-inquiry-btn" disabled={submitting}>
-                {submitting ? "Sending..." : "Send Inquiry"}
+              {isUniformService(selectedService) ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                  <div className="inquiry-qty-wrapper">
+                    <label className="inquiry-qty-label">Number of Pairs / Pieces</label>
+                    <div className="inquiry-qty-control">
+                      <button type="button" className="inquiry-qty-btn" onClick={() => setUniformPairs(q => Math.max(1, q - 1))}>
+                        <Minus size={16} />
+                      </button>
+                      <span className="inquiry-qty-value">{uniformPairs}</span>
+                      <button type="button" className="inquiry-qty-btn" onClick={() => setUniformPairs(q => q + 1)}>
+                        <Plus size={16} />
+                      </button>
+                    </div>
+                  </div>
+                  
+                  <div className="inquiry-qty-wrapper">
+                    <label className="inquiry-qty-label">Garment Type</label>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      {['both', 'up', 'down'].map(t => (
+                        <button
+                          key={t}
+                          type="button"
+                          onClick={() => setUniformType(t)}
+                          style={{
+                            flex: 1, padding: '10px', borderRadius: '8px', border: '1px solid',
+                            borderColor: uniformType === t ? '#7c3aed' : '#cbd5e1',
+                            background: uniformType === t ? '#f5f3ff' : 'white',
+                            color: uniformType === t ? '#6d28d9' : '#475569',
+                            fontWeight: '600', cursor: 'pointer', transition: 'all 0.2s'
+                          }}
+                        >
+                          {t === 'both' ? 'Up & Down' : t === 'up' ? 'Upper Only' : 'Lower Only'}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="inquiry-qty-wrapper">
+                    <label className="inquiry-qty-label">Size (Optional)</label>
+                    <input 
+                      type="text" 
+                      placeholder="Ex: Small, Medium, Large..."
+                      value={uniformSize}
+                      onChange={(e) => setUniformSize(e.target.value)}
+                      style={{ padding: '12px', borderRadius: '10px', border: '1px solid #cbd5e1', outline: 'none' }}
+                    />
+                  </div>
+                  
+                  <div className="inquiry-qty-wrapper">
+                    <label className="inquiry-qty-label">Additional Notes</label>
+                    <textarea 
+                      placeholder="Any specific requests or measurements..."
+                      value={uniformNotes}
+                      onChange={(e) => setUniformNotes(e.target.value)}
+                      style={{ padding: '12px', borderRadius: '10px', border: '1px solid #cbd5e1', minHeight: '80px', outline: 'none', resize: 'vertical' }}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className="inquiry-qty-wrapper">
+                  <label className="inquiry-qty-label">Message / Specifications</label>
+                  <textarea
+                    style={{
+                      width: '100%',
+                      padding: '14px',
+                      borderRadius: '12px',
+                      border: '1px solid #cbd5e1',
+                      background: '#f8fafc',
+                      fontFamily: 'inherit',
+                      fontSize: '0.95rem',
+                      color: '#0f172a',
+                      minHeight: '120px',
+                      resize: 'vertical',
+                      outline: 'none',
+                      transition: 'all 0.2s',
+                      boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.02)'
+                    }}
+                    onFocus={(e) => { e.target.style.borderColor = '#3b82f6'; e.target.style.boxShadow = '0 0 0 3px rgba(59, 130, 246, 0.1)'; }}
+                    onBlur={(e) => { e.target.style.borderColor = '#cbd5e1'; e.target.style.boxShadow = 'inset 0 2px 4px rgba(0,0,0,0.02)'; }}
+                    placeholder={selectedService.category === 'Binding'
+                      ? 'Ex: I need softbound binding for my thesis, 120 pages...'
+                      : selectedService.category === 'School Supplies'
+                      ? 'Ex: I need 5 pieces of yellow pad and 2 folders...'
+                      : selectedService.category === 'Printing'
+                      ? 'Ex: I want to print 50 pages of my thesis, black and white...'
+                      : 'Ex: Describe what you need, quantity, and any specifications...'}
+                    value={inquiryMsg}
+                    onChange={(e) => setInquiryMsg(e.target.value)}
+                    required
+                  />
+                </div>
+              )}
+              <button type="submit" className="inquiry-submit-btn" style={{ background: 'linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%)', boxShadow: '0 4px 12px rgba(124, 58, 237, 0.2)' }} disabled={submitting}>
+                {submitting ? "Sending..." : "Send Service Inquiry"}
               </button>
             </form>
           </div>
@@ -718,48 +826,46 @@ export default function Catalog() {
       {isFishRequestOpen && fishRequestProduct && (
         <div className="modal-overlay" onClick={() => setIsFishRequestOpen(false)}>
           <div className="inquiry-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-header">
-              <h2 style={{ fontSize: '1.2rem', fontWeight: '800', margin: 0 }}>Request Order (Pre-order)</h2>
-              <button style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '5px' }} onClick={() => setIsFishRequestOpen(false)}>
+            <div className="inquiry-modal-header">
+              <h2>Request Order (Pre-order)</h2>
+              <button className="inquiry-modal-close" onClick={() => setIsFishRequestOpen(false)}>
                 <X size={20} />
               </button>
             </div>
-            <form onSubmit={handleFishRequestSubmit} style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '15px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '12px', background: '#eff6ff', borderRadius: '10px', fontSize: '0.9rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <Info size={18} color="#3b82f6" />
-                  <span>You are requesting: <strong>{fishRequestProduct.product_name}</strong></span>
-                </div>
+            <form onSubmit={handleFishRequestSubmit} className="inquiry-modal-body">
+              <div className="inquiry-modal-info">
+                <Info size={20} style={{ flexShrink: 0, marginTop: '2px' }} />
+                <span>You are requesting: <strong>{fishRequestProduct.product_name}</strong></span>
               </div>
               
-              <p style={{ fontSize: "0.85rem", color: "#64748b", margin: "0" }}>
-                There is currently no harvest scheduled. The admin will schedule your request and notify you.
+              <p className="inquiry-modal-desc">
+                There is currently no harvest scheduled. The admin will schedule your request and notify you when it's ready.
               </p>
               
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <label style={{ fontSize: '0.85rem', fontWeight: '700', color: '#475569' }}>Quantity (kg)</label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', background: '#f8fafc', padding: '8px', borderRadius: '8px', width: 'fit-content' }}>
-                  <button type="button" onClick={() => setFishRequestQty(q => Math.max(1, q - 1))} style={{ background: 'white', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '4px', cursor: 'pointer' }}>
-                    <Minus size={14} />
+              <div className="inquiry-qty-wrapper">
+                <label className="inquiry-qty-label">Quantity (kg)</label>
+                <div className="inquiry-qty-control">
+                  <button type="button" className="inquiry-qty-btn" onClick={() => setFishRequestQty(q => Math.max(1, q - 1))}>
+                    <Minus size={16} />
                   </button>
-                  <span style={{ minWidth: '30px', textAlign: 'center', fontWeight: 'bold' }}>{fishRequestQty}</span>
-                  <button type="button" onClick={() => setFishRequestQty(q => q + 1)} style={{ background: 'white', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '4px', cursor: 'pointer' }}>
-                    <Plus size={14} />
+                  <span className="inquiry-qty-value">{fishRequestQty}</span>
+                  <button type="button" className="inquiry-qty-btn" onClick={() => setFishRequestQty(q => q + 1)}>
+                    <Plus size={16} />
                   </button>
                 </div>
               </div>
 
-              <div style={{ display: 'flex', justifySelf: 'flex-end', justifyContent: 'space-between', padding: '15px 0', borderTop: '1px solid #e2e8f0', marginTop: 'auto' }}>
-                 <span style={{ fontWeight: 600 }}>Estimated Total:</span>
-                 <span style={{ fontWeight: 800, color: '#2563eb' }}>₱{(fishRequestProduct.price * fishRequestQty).toLocaleString()}</span>
+              <div className="inquiry-total-section">
+                 <span className="inquiry-total-label">Estimated Total</span>
+                 <span className="inquiry-total-amount">₱{(fishRequestProduct.price * fishRequestQty).toLocaleString(undefined, {minimumFractionDigits: 2})}</span>
               </div>
               
               <button 
                 type="submit" 
-                style={{ width: '100%', padding: '14px', background: '#3b82f6', color: 'white', fontWeight: '700', border: 'none', borderRadius: '8px', cursor: 'pointer' }}
+                className="inquiry-submit-btn"
                 disabled={submitting}
               >
-                {submitting ? "Submitting..." : "Submit Request"}
+                {submitting ? "Submitting Request..." : "Submit Pre-order Request"}
               </button>
             </form>
           </div>

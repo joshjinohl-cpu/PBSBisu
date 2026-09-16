@@ -199,9 +199,7 @@ export default function ReportsPage() {
       const typeMeta = REPORT_TYPES.find(r => r.value === reportType);
       const rangeMeta = DATE_RANGES.find(r => r.value === dateRange);
       const filename = `${typeMeta.label.replace(/ /g, "_")}_${rangeMeta.label.replace(/ /g, "_")}`;
-
-      const STATUS_MAP = { 1: "pending", 2: "processing", 3: "cancelled", 4: "ready", 5: "delivered", 6: "accepted" };
-
+      const STATUS_MAP = { 1: "pending", 2: "processing", 3: "cancelled", 4: "ready", 5: "paid", 6: "accepted", 12: "checking", 13: "confirmed", 14: "paid", 15: "paid" };
       let query;
       if (reportType === "sales") {
         query = supabase.from("orders").select("order_id,user_id,total_amount,created_at,status_type_id").eq('is_deleted', false);

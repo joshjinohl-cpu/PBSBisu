@@ -492,7 +492,7 @@ export default function CreditsPage() {
               </div>
               <div className="cr-field full">
                 <label>Notes</label>
-                <textarea rows="2" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} />
+                <textarea rows="2" placeholder="e.g., Subject to Salary Deduction" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} />
               </div>
               <div className="cr-modal-footer full">
                 <button type="button" className="cr-btn-cancel" onClick={() => setModalOpen(false)}>Cancel</button>

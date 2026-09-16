@@ -12,6 +12,7 @@ import {
   Upload,
   Calendar,
   Package,
+  Megaphone
 } from "lucide-react";
 import { uploadToCloudinary } from "@/lib/cloudinary";
 import "./inventory.styles.css";
@@ -26,11 +27,13 @@ export default function Inventory() {
   const [newProduct, setNewProduct] = useState({
     product_name: "",
     stock_quantity: 0,
+    cost_price: 0,
     price: 0,
     product_category_id: "",
     unit: "",
     description: "",
     harvest_date: "",
+    expiration_date: "",
   });
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(null);
@@ -93,13 +96,40 @@ export default function Inventory() {
       .eq("is_deleted", false)
       .order("product_id", { ascending: false });
 
+    const { data: salesData, error: salesErr } = await supabase
+      .from("orders_details")
+      .select(`
+        product_id, 
+        quantity, 
+        sub_total,
+        orders!inner(is_deleted, status_type_id)
+      `)
+      .eq("orders.is_deleted", false)
+      .neq("orders.status_type_id", 3) // Exclude rejected
+      .neq("orders.status_type_id", 9); // Exclude cancelled
+
     if (error) {
       showToast("Failed to load products: " + error.message, "error");
     } else {
-      const mapped = (data || []).map(p => ({
-        ...p,
-        category: p.product_category?.category_name || "Uncategorized"
-      }));
+      const salesMap = {};
+      if (!salesErr && salesData) {
+        salesData.forEach(sale => {
+          if (!salesMap[sale.product_id]) salesMap[sale.product_id] = { qty: 0, rev: 0 };
+          salesMap[sale.product_id].qty += sale.quantity || 0;
+          salesMap[sale.product_id].rev += sale.sub_total || 0;
+        });
+      }
+
+      const mapped = (data || []).map(p => {
+        const saleStats = salesMap[p.product_id] || { qty: 0, rev: 0 };
+        return {
+          ...p,
+          category: p.product_category?.category_name || "Uncategorized",
+          sold_qty: saleStats.qty,
+          revenue: saleStats.rev,
+          net_profit: saleStats.rev - (saleStats.qty * (p.cost_price || 0))
+        };
+      });
       setProducts(mapped);
     }
     setLoading(false);
@@ -129,11 +159,13 @@ export default function Inventory() {
           {
             product_name: newProduct.product_name,
             stock_quantity: parseInt(newProduct.stock_quantity),
+            cost_price: parseFloat(newProduct.cost_price),
             price: parseFloat(newProduct.price),
-            product_category_id: newProduct.product_category_id ? parseInt(newProduct.product_category_id) : null,
+            category_id: newProduct.product_category_id ? parseInt(newProduct.product_category_id) : null,
             unit: newProduct.unit,
             description: newProduct.description,
             harvest_date: newProduct.harvest_date || null,
+            expiration_date: newProduct.expiration_date || null,
             image_url,
           },
         ])
@@ -188,6 +220,7 @@ export default function Inventory() {
       unit: product.unit || "",
       description: product.description || "",
       harvest_date: product.harvest_date || "",
+      expiration_date: product.expiration_date || "",
     });
     setEditImagePreview(product.image_url);
     setEditImageFile(null);
@@ -214,12 +247,15 @@ export default function Inventory() {
         .update({
           product_name: editingProduct.product_name,
           stock_quantity: parseInt(editingProduct.stock_quantity),
+          cost_price: parseFloat(editingProduct.cost_price || 0),
           price: parseFloat(editingProduct.price),
-          product_category_id: editingProduct.product_category_id ? parseInt(editingProduct.product_category_id) : null,
+          category_id: editingProduct.product_category_id ? parseInt(editingProduct.product_category_id) : null,
           unit: editingProduct.unit,
           description: editingProduct.description,
           harvest_date: editingProduct.harvest_date || null,
+          expiration_date: editingProduct.expiration_date || null,
           image_url,
+          updated_at: new Date().toISOString(),
         })
         .eq("product_id", editingProduct.product_id);
 
@@ -232,6 +268,22 @@ export default function Inventory() {
       showToast("Update error: " + err.message, "error");
     } finally {
       setUploading(false);
+    }
+  };
+
+  const handlePromoteExpiring = async (item) => {
+    try {
+      const msg = `PROMO ALERT! ${item.product_name} is nearing its expiration date. Grab yours now while supplies last!`;
+      const { error } = await supabase.from("announcements").insert([{
+        product_id: item.product_id,
+        title: `${item.product_name} - Expiration Promo!`,
+        content: msg,
+        target_audience: "all",
+      }]);
+      if (error) throw error;
+      showToast("Promotion created successfully! Check Announcements.", "success");
+    } catch(e) {
+      showToast("Promotion error: " + e.message, "error");
     }
   };
 
@@ -386,9 +438,12 @@ export default function Inventory() {
                 <th>IMAGE</th>
                 <th>NAME</th>
                 <th>STOCK</th>
+                <th>EXPIRY</th>
+                <th>COST</th>
                 <th>PRICE</th>
-                <th>CREATED</th>
-                <th>UPDATED</th>
+                <th>SOLD</th>
+                <th>REVENUE</th>
+                <th>NET PROFIT</th>
                 <th>ACTION</th>
               </tr>
             </thead>
@@ -396,7 +451,7 @@ export default function Inventory() {
               <tbody>
                 {[...Array(5)].map((_, i) => (
                   <tr key={i}>
-                    {[...Array(8)].map((_, j) => (
+                    {[...Array(10)].map((_, j) => (
                       <td key={j}>
                         <div className="skeleton-cell" />
                       </td>
@@ -408,7 +463,7 @@ export default function Inventory() {
               <tbody>
                 {filteredProducts.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="empty-state">
+                    <td colSpan={10} className="empty-state">
                       {searchTerm
                         ? `No products found for "${searchTerm}"`
                         : "No products yet. Click Add Product to get started!"}
@@ -455,34 +510,52 @@ export default function Inventory() {
                           )}
                         </div>
                       </td>
+                      <td data-label="Expiry">
+                        {(() => {
+                           if (!item.expiration_date) return <span className="text-gray-400">—</span>;
+                           const today = new Date();
+                           today.setHours(0,0,0,0);
+                           const exp = new Date(item.expiration_date);
+                           exp.setHours(0,0,0,0);
+                           const daysLeft = Math.round((exp - today) / (1000 * 60 * 60 * 24));
+                           if (daysLeft < 0) return <span className="status-badge status-out">Expired</span>;
+                           if (daysLeft <= 7) return <span className="status-badge status-low">Expiring in {daysLeft}d</span>;
+                           return <span className="font-semibold text-gray-700">{new Date(item.expiration_date).toLocaleDateString()}</span>;
+                        })()}
+                      </td>
+                      <td data-label="Cost">
+                        <span className="text-gray-500">
+                          ₱{parseFloat(item.cost_price || 0).toFixed(2)}
+                        </span>
+                      </td>
                       <td data-label="Price">
                         <span className="price-badge">
                           ₱{parseFloat(item.price).toFixed(2)}
                         </span>
                       </td>
-                      <td data-label="Status">
-                        <span
-                          className={`status-badge ${
-                            item.status === "Active"
-                              ? "status-active"
-                              : "status-inactive"
-                          }`}
-                        >
-                          {item.status === "Active" ? (
-                            <CheckCircle size={12} />
-                          ) : (
-                            <X size={12} />
-                          )}
-                          {item.status}
-                        </span>
+                      <td data-label="Sold" className="font-medium text-gray-700">
+                        {item.sold_qty}
                       </td>
-                      <td data-label="Created" className="text-xs text-gray-500">
-                        {item.created_at ? new Date(item.created_at).toLocaleDateString() : 'N/A'}
+                      <td data-label="Revenue" className="font-semibold text-green-600">
+                        ₱{item.revenue.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                       </td>
-                      <td data-label="Updated" className="text-xs text-gray-500">
-                        {item.updated_at ? new Date(item.updated_at).toLocaleDateString() : 'N/A'}
+                      <td data-label="Net Profit" className={`font-bold ${item.net_profit > 0 ? "text-green-700" : item.net_profit < 0 ? "text-red-500" : "text-gray-500"}`}>
+                        {item.net_profit > 0 ? '+' : ''}₱{item.net_profit.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                       </td>
                       <td data-label="Action" className="action-cell">
+                        {item.expiration_date && (() => {
+                           const daysLeft = Math.round((new Date(item.expiration_date).setHours(0,0,0,0) - new Date().setHours(0,0,0,0)) / (1000 * 60 * 60 * 24));
+                           return (daysLeft <= 7 && daysLeft >= 0);
+                        })() && (
+                          <button
+                            className="edit-icon-btn"
+                            style={{ color: '#f59e0b', background: '#fffbeb', borderColor: '#fef3c7', padding: '6px 8px' }}
+                            title="Promote Item"
+                            onClick={() => handlePromoteExpiring(item)}
+                          >
+                            <Megaphone size={16} style={{ strokeWidth: 2.5 }} />
+                          </button>
+                        )}
                         <button
                           className="edit-icon-btn"
                           onClick={() => openEditModal(item)}
@@ -574,20 +647,37 @@ export default function Inventory() {
               </div>
 
               <div className="form-row">
-                <div className="form-group">
-                  <label>
-                    Price (₱) <span className="required">*</span>
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    required
-                    min="0"
-                    value={newProduct.price}
-                    onChange={(e) =>
-                      setNewProduct({ ...newProduct, price: e.target.value })
-                    }
-                  />
+                <div className="form-group grid-2">
+                  <div>
+                    <label>
+                      Cost Price (₱) <span className="required">*</span>
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      required
+                      min="0"
+                      value={newProduct.cost_price}
+                      onChange={(e) =>
+                        setNewProduct({ ...newProduct, cost_price: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label>
+                      Selling Price (₱) <span className="required">*</span>
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      required
+                      min="0"
+                      value={newProduct.price}
+                      onChange={(e) =>
+                        setNewProduct({ ...newProduct, price: e.target.value })
+                      }
+                    />
+                  </div>
                 </div>
                 <div className="form-group">
                   <label>
@@ -623,7 +713,19 @@ export default function Inventory() {
                     }
                   />
                 </div>
-
+                <div className="form-group">
+                  <label>Expiration Date</label>
+                  <input
+                    type="date"
+                    value={newProduct.expiration_date || ""}
+                    onChange={(e) =>
+                      setNewProduct({
+                        ...newProduct,
+                        expiration_date: e.target.value,
+                      })
+                    }
+                  />
+                </div>
               </div>
 
               <div className="form-group">
@@ -803,24 +905,39 @@ export default function Inventory() {
               </div>
 
               <div className="form-row">
-                <div className="form-group">
-                  <label>
-                    Price (₱) <span className="required">*</span>
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    required
-                    min="0"
-                    value={editingProduct.price}
-                    onChange={(e) =>
-                      setEditingProduct({
-                        ...editingProduct,
-                        price: e.target.value,
-                      })
-                    }
-                  />
+                <div className="form-group grid-2">
+                  <div>
+                    <label>
+                      Cost Price (₱) <span className="required">*</span>
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      required
+                      min="0"
+                      value={editingProduct.cost_price}
+                      onChange={(e) =>
+                        setEditingProduct({ ...editingProduct, cost_price: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div>
+                    <label>
+                      Selling Price (₱) <span className="required">*</span>
+                    </label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      required
+                      min="0"
+                      value={editingProduct.price}
+                      onChange={(e) =>
+                        setEditingProduct({ ...editingProduct, price: e.target.value })
+                      }
+                    />
+                  </div>
                 </div>
+
                 <div className="form-group">
                   <label>Unit</label>
                   <input
@@ -871,6 +988,22 @@ export default function Inventory() {
                     <option value="Inactive">Inactive</option>
                     <option value="Out of Stock">Out of Stock</option>
                   </select>
+                </div>
+              </div>
+
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Expiration Date</label>
+                  <input
+                    type="date"
+                    value={editingProduct.expiration_date || ""}
+                    onChange={(e) =>
+                      setEditingProduct({
+                        ...editingProduct,
+                        expiration_date: e.target.value,
+                      })
+                    }
+                  />
                 </div>
               </div>
 

@@ -13,7 +13,7 @@ import { encodeOrderId, decodeOrderId } from "@/lib/hashOrderId";
 const STATUS_MAP = {
   1: "pending", 2: "ready", 3: "rejected", 4: "pending", 5: "archived", 
   6: "approved", 7: "active", 8: "preparing", 9: "cancelled", 
-  12: "checking", 13: "confirmed", 14: "delivered", 15: "paid"
+  12: "checking", 13: "confirmed", 14: "paid", 15: "paid"
 };
 const PM_MAP = { 1: "COD", 2: "Cash", 3: "GCASH" };
 import Navbar from "@/components/navbar";
@@ -24,7 +24,7 @@ const STATUS_STEPS = [
   { key: "pending",   label: "Order Placed",   icon: <ClipboardList size={18} />, desc: "Your order has been received" },
   { key: "confirmed", label: "Confirmed",      icon: <CheckCircle size={18} />,   desc: "Order confirmed by PBS staff" },
   { key: "preparing", label: "Preparing",      icon: <Box size={18} />,           desc: "Your items are being prepared" },
-  { key: "delivered", label: "Delivered",      icon: <PartyPopper size={18} />,    desc: "Order successfully delivered" },
+  { key: "paid", label: "Paid/Completed",      icon: <PartyPopper size={18} />,    desc: "Order successfully completed" },
 ];
 
 export default function TrackOrderPage() {
@@ -126,7 +126,7 @@ export default function TrackOrderPage() {
     if (s === "pending") return 0;
     if (s === "confirmed" || s === "processing") return 1;
     if (s === "preparing") return 2;
-    if (s === "delivered" || s === "completed" || s === "paid") return 3;
+    if (s === "completed" || s === "paid") return 3;
     return 0;
   };
 
@@ -194,7 +194,7 @@ export default function TrackOrderPage() {
                   <div className="to-how-step">Step 03</div>
                   <div className="to-how-icon"><ShoppingBag size={32} color="#2563eb" /></div>
                   <h3 className="to-how-card-title">Receive Order</h3>
-                  <p className="to-how-card-desc">Get your items once the status reaches 'Delivered'.</p>
+                  <p className="to-how-card-desc">Get your items once the status reaches 'Paid/Completed'.</p>
                 </div>
               </div>
             </section>

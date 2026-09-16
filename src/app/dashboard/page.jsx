@@ -29,6 +29,7 @@ const CutoffsPage = dynamic(() => import("./cutoffs/page"), { fallback: <div>Loa
 const ReceiptsPage = dynamic(() => import("./receipts/page"), { fallback: <div>Loading...</div> });
 const CreditsPage = dynamic(() => import("./credits/page"), { fallback: <div>Loading...</div> });
 const OtpRequestsPage = dynamic(() => import("./otp_requests/page"), { fallback: <div>Loading OTP Requests...</div> });
+const RatingsPage = dynamic(() => import("./ratings/page"), { fallback: <div>Loading Ratings...</div> });
 
 import {
   LogOut, Settings, X,
@@ -342,6 +343,7 @@ function Dashboard() {
       case "Cutoffs":       return <CutoffsPage />;
       case "Credits":       return <CreditsPage />;
       case "Receipts":      return <ReceiptsPage />;
+      case "Ratings":       return <RatingsPage />;
       case "Archive":       return <ArchivePage />;
       default:              return <Overview />;
     }

@@ -11,6 +11,7 @@ import Navbar from "@/components/navbar";
 import Footer from "@/components/footer";
 import CartSidebar from "@/components/cart-sidebar";
 import AnnouncementsBanner from "@/components/announcements-banner";
+import CustomerRatings from "@/components/customer-ratings";
 
 export default function Home() {
   const router = useRouter();
@@ -187,6 +188,8 @@ export default function Home() {
           </button>
         </div>
       </section>
+
+      <CustomerRatings />
 
       <Footer />
 

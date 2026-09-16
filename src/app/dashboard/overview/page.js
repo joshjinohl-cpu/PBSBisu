@@ -1,5 +1,6 @@
 
 
+
 "use client";
 
 import React, { useEffect, useState, useRef } from 'react';
@@ -8,8 +9,11 @@ import { supabase } from '@/lib/supabase';
 import '../dashboard.styles.css';
 import {
   DollarSign, ClipboardList, Package, Users,
-  Loader2, AlertTriangle, BellRing
+  Loader2, AlertTriangle, BellRing, CalendarDays
 } from 'lucide-react';
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 function Overview() {
   const router = useRouter();
@@ -21,11 +25,19 @@ function Overview() {
     revenue: 0, orders: 0, lowStock: 0, users: 0
   });
 
+  // ── Date filter state ────────────────────────────────────────────────
+  const currentYear = new Date().getFullYear();
+  const [filterYear, setFilterYear] = useState(currentYear);
+  const [filterMonth, setFilterMonth] = useState("all"); // "all" or 0-11
+
+  // Build year options from 2024 to current year
+  const yearOptions = [];
+  for (let y = 2024; y <= currentYear; y++) yearOptions.push(y);
+
   const audioRef = useRef(null);
 
   useEffect(() => {
     audioRef.current = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
-    fetchDashboardData();
 
     const channel = supabase
       .channel('realtime-orders')
@@ -42,6 +54,11 @@ function Overview() {
     };
   }, []);
 
+  // Re-fetch when filters change
+  useEffect(() => {
+    fetchDashboardData();
+  }, [filterYear, filterMonth]);
+
   const handleNewOrder = (order) => {
     audioRef.current?.play().catch(err => console.log("Audio blocked:", err));
     setNewOrderAlert(`New Order Received! ID: #ORD-${order.order_id} — ₱${Number(order.total_amount).toLocaleString()}`);
@@ -51,10 +68,25 @@ function Overview() {
 
   async function fetchDashboardData() {
     try {
+      // ── Build date range based on filters ─────────────────────────────
+      let dateFrom, dateTo;
+      if (filterMonth === "all") {
+        dateFrom = new Date(filterYear, 0, 1).toISOString();
+        dateTo = new Date(filterYear + 1, 0, 1).toISOString();
+      } else {
+        const m = Number(filterMonth);
+        dateFrom = new Date(filterYear, m, 1).toISOString();
+        dateTo = new Date(filterYear, m + 1, 1).toISOString();
+      }
+
+      // ── Fetch orders within the date range ────────────────────────────
       const { data: ordersData } = await supabase
         .from('orders')
-        .select('total_amount, created_at');
+        .select('total_amount, created_at')
+        .gte('created_at', dateFrom)
+        .lt('created_at', dateTo);
 
+      // ── Fetch non-time-based data (always all) ────────────────────────
       const { data: productsData } = await supabase
         .from('products')
         .select('product_name, stock_quantity');
@@ -63,23 +95,43 @@ function Overview() {
         .from('users')
         .select('*', { count: 'exact', head: true });
 
-      // ── Sales Chart ─────────────────────────────────────────────────────
-      const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      const monthlySales = Array(12).fill(0);
-      ordersData?.forEach(order => {
-        const month = new Date(order.created_at).getMonth();
-        monthlySales[month] += Number(order.total_amount) || 0;
-      });
-      const currentMonth = new Date().getMonth();
-      const formattedSales = MONTHS.slice(0, currentMonth + 1).map((m, i) => ({
-        month: m, value: monthlySales[i]
-      }));
-      const salesData = formattedSales.length > 0
-        ? formattedSales.slice(-7)
-        : MONTHS.slice(0, 7).map(m => ({ month: m, value: 0 }));
+      // ── Sales Chart ─────────────────────────────────────────────────
+      if (filterMonth === "all") {
+        // Show all 12 months for the selected year
+        const monthlySales = Array(12).fill(0);
+        ordersData?.forEach(order => {
+          const month = new Date(order.created_at).getMonth();
+          monthlySales[month] += Number(order.total_amount) || 0;
+        });
 
-      // ── Inventory Line Chart: top 8 products by stock ───────────────────
+        // For the current year, only show up to the current month
+        const lastMonth = filterYear === currentYear ? new Date().getMonth() : 11;
+        const salesData = MONTHS.slice(0, lastMonth + 1).map((m, i) => ({
+          month: m, value: monthlySales[i]
+        }));
+        setSalesChart(salesData.length > 0 ? salesData : MONTHS.slice(0, 7).map(m => ({ month: m, value: 0 })));
+      } else {
+        // Show daily breakdown for the selected month
+        const m = Number(filterMonth);
+        const daysInMonth = new Date(filterYear, m + 1, 0).getDate();
+        const dailySales = Array(daysInMonth).fill(0);
+        ordersData?.forEach(order => {
+          const day = new Date(order.created_at).getDate() - 1;
+          if (day >= 0 && day < daysInMonth) {
+            dailySales[day] += Number(order.total_amount) || 0;
+          }
+        });
+        // Group into weekly buckets for cleaner display
+        const weekBuckets = [];
+        for (let i = 0; i < daysInMonth; i += 7) {
+          const end = Math.min(i + 7, daysInMonth);
+          const sum = dailySales.slice(i, end).reduce((a, b) => a + b, 0);
+          weekBuckets.push({ month: `${i + 1}-${end}`, value: sum });
+        }
+        setSalesChart(weekBuckets);
+      }
+
+      // ── Inventory Line Chart: top 8 products by stock ───────────────
       const formattedInventory = (productsData || [])
         .sort((a, b) => b.stock_quantity - a.stock_quantity)
         .slice(0, 8)
@@ -88,7 +140,6 @@ function Overview() {
           stock: p.stock_quantity
         }));
 
-      setSalesChart(salesData);
       setInventoryChart(formattedInventory);
       setRealStats({
         revenue: ordersData?.reduce((acc, o) => acc + (Number(o.total_amount) || 0), 0) || 0,
@@ -148,6 +199,11 @@ function Overview() {
     y: PAD_T + chartH - (chartH * pct) / 100,
   }));
 
+  // ── Filter label for display ────────────────────────────────────────────
+  const filterLabel = filterMonth === "all"
+    ? `Year ${filterYear}`
+    : `${MONTHS[Number(filterMonth)]} ${filterYear}`;
+
   if (loading) return (
     <div className="loading-state">
       <Loader2 className="animate-spin" size={48} style={{ color: '#2563eb' }} />
@@ -172,18 +228,66 @@ function Overview() {
         </div>
       )}
 
+      {/* ── Date Filter Bar ────────────────────────────────────────────── */}
+      <div style={{
+        display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20,
+        flexWrap: 'wrap', padding: '12px 18px',
+        background: '#fff', borderRadius: 14,
+        boxShadow: '0 1px 6px rgba(0,0,0,0.06)',
+        border: '1px solid #f1f5f9'
+      }}>
+        <CalendarDays size={18} style={{ color: '#6366f1' }} />
+        <span style={{ fontWeight: 700, fontSize: '0.85rem', color: '#334155' }}>Filter Period:</span>
+
+        <select
+          value={filterYear}
+          onChange={e => setFilterYear(Number(e.target.value))}
+          style={{
+            padding: '7px 14px', borderRadius: 10, border: '1.5px solid #e2e8f0',
+            fontWeight: 600, fontSize: '0.82rem', color: '#1e293b',
+            background: '#f8fafc', cursor: 'pointer', outline: 'none'
+          }}
+        >
+          {yearOptions.map(y => (
+            <option key={y} value={y}>{y}</option>
+          ))}
+        </select>
+
+        <select
+          value={filterMonth}
+          onChange={e => setFilterMonth(e.target.value)}
+          style={{
+            padding: '7px 14px', borderRadius: 10, border: '1.5px solid #e2e8f0',
+            fontWeight: 600, fontSize: '0.82rem', color: '#1e293b',
+            background: '#f8fafc', cursor: 'pointer', outline: 'none'
+          }}
+        >
+          <option value="all">All Months</option>
+          {MONTHS.map((m, i) => (
+            <option key={i} value={i}>{m}</option>
+          ))}
+        </select>
+
+        <span style={{
+          marginLeft: 'auto', fontSize: '0.78rem', color: '#94a3b8',
+          fontWeight: 500, display: 'flex', alignItems: 'center', gap: 6
+        }}>
+          Showing: <strong style={{ color: '#6366f1' }}>{filterLabel}</strong>
+        </span>
+      </div>
+
       {/* ── Stats Grid ─────────────────────────────────────────────────── */}
       <div className="stats-grid">
         {[
-          { title: 'Total Revenue', val: `₱${realStats.revenue.toLocaleString()}`, ic: <DollarSign size={22} />, cl: 'stat-green' },
-          { title: 'Total Orders', val: realStats.orders, ic: <ClipboardList size={22} />, cl: 'stat-blue' },
-          { title: 'Low Stock Items', val: realStats.lowStock, ic: <Package size={22} />, cl: realStats.lowStock > 0 ? 'stat-red-alert' : 'stat-orange' },
-          { title: 'Active Users', val: realStats.users, ic: <Users size={22} />, cl: 'stat-purple' },
+          { title: 'Total Revenue', val: `₱${realStats.revenue.toLocaleString()}`, ic: <DollarSign size={22} />, cl: 'stat-green', sub: filterLabel },
+          { title: 'Total Orders', val: realStats.orders, ic: <ClipboardList size={22} />, cl: 'stat-blue', sub: filterLabel },
+          { title: 'Low Stock Items', val: realStats.lowStock, ic: <Package size={22} />, cl: realStats.lowStock > 0 ? 'stat-red-alert' : 'stat-orange', sub: 'Current' },
+          { title: 'Active Users', val: realStats.users, ic: <Users size={22} />, cl: 'stat-purple', sub: 'All time' },
         ].map((s, i) => (
           <div 
             key={i} 
             className={`stat-card ${s.title === 'Low Stock Items' && realStats.lowStock > 0 ? 'pulse-border' : ''} clickable-card`}
-            style={{ cursor: 'pointer', transition: 'transform 0.2s', '&:hover': { transform: 'scale(1.02)' } }}
+            style={{ cursor: 'pointer', transition: 'transform 0.2s' }}
             onClick={() => {
               if (s.title === 'Total Revenue' || s.title === 'Total Orders') router.push('/dashboard?tab=Orders');
               if (s.title === 'Low Stock Items') router.push('/dashboard?tab=Inventory');
@@ -194,6 +298,7 @@ function Overview() {
               <div className="stat-info">
                 <p className="stat-title">{s.title}</p>
                 <h3 className="stat-value">{s.val}</h3>
+                <span style={{ fontSize: '0.7rem', color: '#94a3b8', marginTop: 2 }}>{s.sub}</span>
               </div>
               <div className={`stat-icon ${s.cl}`}>{s.ic}</div>
             </div>
@@ -208,13 +313,13 @@ function Overview() {
         <div className="chart-card">
           <div className="chart-header">
             <h3 className="chart-title">Sales Overview</h3>
-            <span className="chart-subtitle">Monthly Revenue</span>
+            <span className="chart-subtitle">{filterMonth === "all" ? `Monthly Revenue — ${filterYear}` : `Weekly Revenue — ${MONTHS[Number(filterMonth)]} ${filterYear}`}</span>
           </div>
 
           {salesChart.every(d => d.value === 0) ? (
             <div className="chart-empty">
               <DollarSign size={32} opacity={0.3} />
-              <p>No sales data yet</p>
+              <p>No sales data for {filterLabel}</p>
             </div>
           ) : (
             <div className="bar-chart-wrapper">
@@ -350,4 +455,4 @@ function Overview() {
   );
 }
 
-export default Overview;
+export default Overview;
