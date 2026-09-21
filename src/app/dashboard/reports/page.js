@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase";
 import {
   FileDown, X, FileText, FileSpreadsheet, File,
   TrendingUp, Package, Users, ShoppingCart, CheckCircle2,
-  Calendar, ChevronDown, Wallet, HandCoins
+  Calendar, ChevronDown, Wallet, HandCoins, Eye
 } from "lucide-react";
 import "../dashboard.styles.css";
 import "./reports.styles.css";
@@ -53,6 +53,10 @@ export default function ReportsPage() {
   const [exporting, setExporting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [openDropdown, setOpenDropdown] = useState(null);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
+  const [previewData, setPreviewData] = useState([]);
+  const [previewHeaders, setPreviewHeaders] = useState([]);
   const [stats, setStats] = useState({
     totalRevenue: 0, totalOrders: 0, totalProducts: 0, totalCustomers: 0,
   });
@@ -192,96 +196,139 @@ export default function ReportsPage() {
     }
   };
 
-  const handleExport = async () => {
-    setExporting(true);
-    try {
-      const since = getDateFilter();
-      const typeMeta = REPORT_TYPES.find(r => r.value === reportType);
-      const rangeMeta = DATE_RANGES.find(r => r.value === dateRange);
-      const filename = `${typeMeta.label.replace(/ /g, "_")}_${rangeMeta.label.replace(/ /g, "_")}`;
-      const STATUS_MAP = { 1: "pending", 2: "processing", 3: "cancelled", 4: "ready", 5: "paid", 6: "accepted", 12: "checking", 13: "confirmed", 14: "paid", 15: "paid" };
-      let query;
-      if (reportType === "sales") {
-        query = supabase.from("orders").select("order_id,user_id,total_amount,created_at,status_type_id").eq('is_deleted', false);
-        if (since) query = query.gte("created_at", since);
-      } else if (reportType === "inventory") {
-        query = supabase.from("products").select("product_name,stock_quantity,product_category");
-      } else if (reportType === "customers") {
-        query = supabase.from("users").select(`
-          id:user_id,
-          fname, mname, lname, ext,
-          email,
-          created_at,
-          user_roles(role_name)
-        `);
-        if (since) query = query.gte("created_at", since);
-      } else if (reportType === "credits") {
-        query = supabase.from("credits").select("credit_date,product_name,quantity,unit,unit_price,total_amount,amount_paid,is_paid,user_id");
-        if (since) query = query.gte("created_at", since);
-      } else {
-        query = supabase.from("orders").select("order_id,user_id,total_amount,status_type_id,created_at").eq('is_deleted', false);
-        if (since) query = query.gte("created_at", since);
+  const fetchReportData = async () => {
+    const since = getDateFilter();
+    const typeMeta = REPORT_TYPES.find(r => r.value === reportType);
+    const rangeMeta = DATE_RANGES.find(r => r.value === dateRange);
+    const filename = `${typeMeta.label.replace(/ /g, "_")}_${rangeMeta.label.replace(/ /g, "_")}`;
+    const reportTitle = `${typeMeta.label} - ${rangeMeta.label}`;
+    const STATUS_MAP = { 1: "pending", 2: "processing", 3: "cancelled", 4: "ready", 5: "paid", 6: "accepted", 12: "checking", 13: "confirmed", 14: "paid", 15: "paid" };
+    let query;
+    if (reportType === "sales") {
+      query = supabase.from("orders").select("order_id,user_id,total_amount,created_at,status_type_id").eq('is_deleted', false);
+      if (since) query = query.gte("created_at", since);
+    } else if (reportType === "inventory") {
+      query = supabase.from("products").select("product_name,stock_quantity,product_category");
+    } else if (reportType === "customers") {
+      query = supabase.from("users").select(`
+        id:user_id,
+        fname, mname, lname, ext,
+        email,
+        created_at,
+        user_roles(role_name)
+      `);
+      if (since) query = query.gte("created_at", since);
+    } else if (reportType === "credits") {
+      query = supabase.from("credits").select("credit_date,product_name,quantity,unit,unit_price,total_amount,amount_paid,is_paid,user_id");
+      if (since) query = query.gte("created_at", since);
+    } else {
+      query = supabase.from("orders").select("order_id,user_id,total_amount,status_type_id,created_at").eq('is_deleted', false);
+      if (since) query = query.gte("created_at", since);
+    }
+
+    const { data, error } = await query;
+    if (error) throw error;
+
+    let finalData = data || [];
+    if (reportType === "customers") {
+      finalData = data.map(u => ({
+        id: u.id,
+        fullname: [u.fname, u.mname, u.lname, u.ext].filter(Boolean).join(" "),
+        email: u.email,
+        created_at: new Date(u.created_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }),
+        role: u.user_roles?.role_name || ""
+      }));
+    } else if (reportType === "orders" || reportType === "sales") {
+      // Fetch product names for each order
+      const orderIds = data.map(o => o.order_id);
+      let orderItemsMap = {};
+      if (orderIds.length > 0) {
+        const { data: details } = await supabase
+          .from('orders_details')
+          .select('order_id, quantity, products(product_name)')
+          .in('order_id', orderIds);
+        if (details) {
+          details.forEach(d => {
+            const name = d.products?.product_name;
+            if (!name) return;
+            if (!orderItemsMap[d.order_id]) orderItemsMap[d.order_id] = [];
+            orderItemsMap[d.order_id].push(`${name} (x${d.quantity || 1})`);
+          });
+        }
       }
 
-      const { data, error } = await query;
-      if (error) throw error;
+      // Fetch customer names
+      const userIds = [...new Set(data.map(o => o.user_id).filter(Boolean))];
+      let usersMap = {};
+      if (userIds.length > 0) {
+        const { data: usersData } = await supabase
+          .from('users').select('user_id, fname, lname').in('user_id', userIds);
+        if (usersData) usersMap = Object.fromEntries(usersData.map(u => [u.user_id, [u.fname, u.lname].filter(Boolean).join(" ")]));
+      }
 
-      let finalData = data;
-      if (reportType === "customers") {
-        finalData = data.map(u => ({
-          id: u.id,
-          fullname: [u.fname, u.mname, u.lname, u.ext].filter(Boolean).join(" "),
-          email: u.email,
-          created_at: new Date(u.created_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }),
-          role: u.user_roles?.role_name || ""
-        }));
-      } else if (reportType === "orders" || reportType === "sales") {
-        // Fetch product names for each order
-        const orderIds = data.map(o => o.order_id);
-        let orderItemsMap = {};
-        if (orderIds.length > 0) {
-          const { data: details } = await supabase
-            .from('orders_details')
-            .select('order_id, quantity, products(product_name)')
-            .in('order_id', orderIds);
-          if (details) {
-            details.forEach(d => {
-              const name = d.products?.product_name;
-              if (!name) return;
-              if (!orderItemsMap[d.order_id]) orderItemsMap[d.order_id] = [];
-              orderItemsMap[d.order_id].push(`${name} (x${d.quantity || 1})`);
-            });
-          }
-        }
+      finalData = data.map(o => ({
+        order_id: o.order_id,
+        customer: usersMap[o.user_id] || "Guest",
+        items: orderItemsMap[o.order_id]?.join(", ") || "-",
+        total_amount: Number(o.total_amount || 0).toFixed(2),
+        date: new Date(o.created_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }),
+        status: STATUS_MAP[o.status_type_id] || "pending"
+      }));
+    }
 
-        // Fetch customer names
-        const userIds = [...new Set(data.map(o => o.user_id).filter(Boolean))];
-        let usersMap = {};
-        if (userIds.length > 0) {
-          const { data: usersData } = await supabase
-            .from('users').select('user_id, fname, lname').in('user_id', userIds);
-          if (usersData) usersMap = Object.fromEntries(usersData.map(u => [u.user_id, [u.fname, u.lname].filter(Boolean).join(" ")]));
-        }
+    return { finalData, filename, reportTitle };
+  };
 
-        finalData = data.map(o => ({
-          order_id: o.order_id,
-          customer: usersMap[o.user_id] || "Guest",
-          items: orderItemsMap[o.order_id]?.join(", ") || "-",
-          total_amount: Number(o.total_amount || 0).toFixed(2),
-          date: new Date(o.created_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }),
-          status: STATUS_MAP[o.status_type_id] || "pending"
-        }));
+  const handlePreview = async () => {
+    setPreviewing(true);
+    try {
+      const { finalData } = await fetchReportData();
+      if (!finalData || finalData.length === 0) {
+        alert("No data found for this range.");
+        setPreviewing(false);
+        return;
+      }
+      setPreviewHeaders(Object.keys(finalData[0]));
+      setPreviewData(finalData);
+      setPreviewOpen(true);
+    } catch (e) {
+      alert("Preview failed: " + e.message);
+    } finally {
+      setPreviewing(false);
+    }
+  };
+
+  const handleExport = async (isFromPreview = false) => {
+    setExporting(true);
+    try {
+      let finalData, filename, reportTitle;
+      
+      if (isFromPreview && previewData.length > 0) {
+        finalData = previewData;
+        const typeMeta = REPORT_TYPES.find(r => r.value === reportType);
+        const rangeMeta = DATE_RANGES.find(r => r.value === dateRange);
+        filename = `${typeMeta.label.replace(/ /g, "_")}_${rangeMeta.label.replace(/ /g, "_")}`;
+        reportTitle = `${typeMeta.label} - ${rangeMeta.label}`;
+      } else {
+        const result = await fetchReportData();
+        finalData = result.finalData;
+        filename = result.filename;
+        reportTitle = result.reportTitle;
       }
 
       if (exportFormat === "pdf") {
-        await downloadPDF(finalData, filename, `${typeMeta.label} - ${rangeMeta.label}`);
+        await downloadPDF(finalData, filename, reportTitle);
       } else {
         // Fallback for CSV and Excel for now
         downloadCSV(finalData, filename);
       }
 
       setSuccess(true);
-      setTimeout(() => { setSuccess(false); setModalOpen(false); }, 2000);
+      setTimeout(() => { 
+        setSuccess(false); 
+        setModalOpen(false); 
+        if(isFromPreview) setPreviewOpen(false);
+      }, 2000);
     } catch (e) {
       alert("Export failed: " + e.message);
     } finally {
@@ -454,14 +501,76 @@ export default function ReportsPage() {
             {/* Footer */}
             <div className="rpt-modal-footer">
               <button className="btn-secondary" onClick={() => setModalOpen(false)}>Cancel</button>
-              <button className="btn-primary rpt-export-submit"
-                onClick={handleExport} disabled={exporting || success}>
-                {success ? <><CheckCircle2 size={16} /> Exported!</> :
-                  exporting ? <><span className="rpt-spinner" /> Exporting...</> :
-                    <><FileDown size={16} /> Export Report</>}
-              </button>
+              <div style={{ display: "flex", gap: "0.5rem" }}>
+                <button className="btn-secondary rpt-preview-btn"
+                  onClick={handlePreview} disabled={previewing || exporting || success}>
+                    {previewing ? <><span className="rpt-spinner" /> Loading...</> :
+                      <><Eye size={16} /> Preview</>}
+                </button>
+                <button className="btn-primary rpt-export-submit"
+                  onClick={() => handleExport(false)} disabled={exporting || success || previewing}>
+                  {success ? <><CheckCircle2 size={16} /> Exported!</> :
+                    exporting ? <><span className="rpt-spinner" /> Exporting...</> :
+                      <><FileDown size={16} /> Export Report</>}
+                </button>
+              </div>
             </div>
 
+          </div>
+        </div>
+      )}
+
+      {/* ── Preview Modal ─────────────────────────────────────────────────── */}
+      {previewOpen && (
+        <div className="rpt-modal-overlay rpt-preview-overlay"
+          onClick={(e) => { if (e.target === e.currentTarget) setPreviewOpen(false); }}>
+          <div className="rpt-modal rpt-preview-modal" onClick={e => e.stopPropagation()}>
+            <div className="rpt-modal-header">
+              <div className="rpt-modal-title">
+                <div className="rpt-title-icon"><Eye size={18} /></div>
+                <div>
+                  <h3>Report Preview</h3>
+                  <p>{summaryText}</p>
+                </div>
+              </div>
+              <button className="rpt-close-btn" onClick={() => setPreviewOpen(false)}>
+                <X size={18} />
+              </button>
+            </div>
+            
+            <div className="rpt-modal-body rpt-preview-body">
+              <div className="rpt-table-container">
+                <table className="rpt-preview-table">
+                  <thead>
+                    <tr>
+                      {previewHeaders.map((header) => (
+                        <th key={header}>{header.replace(/_/g, ' ').toUpperCase()}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {previewData.map((row, i) => (
+                      <tr key={i}>
+                        {previewHeaders.map((header) => {
+                          const val = row[header];
+                          return <td key={header}>{val !== null && val !== undefined ? val.toString() : "-"}</td>;
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            
+            <div className="rpt-modal-footer">
+              <button className="btn-secondary" onClick={() => setPreviewOpen(false)}>Close Preview</button>
+              <button className="btn-primary rpt-export-submit"
+                onClick={() => handleExport(true)} disabled={exporting || success}>
+                {success ? <><CheckCircle2 size={16} /> Exported!</> :
+                  exporting ? <><span className="rpt-spinner" /> Exporting...</> :
+                    <><FileDown size={16} /> Export Selected ({selectedFormat?.label})</>}
+              </button>
+            </div>
           </div>
         </div>
       )}

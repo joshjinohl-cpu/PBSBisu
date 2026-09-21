@@ -150,7 +150,7 @@ export default function Home() {
               </div>
               <h3 className="feature-card-title">Diverse Catalog</h3>
               <p className="feature-card-desc">
-                From fresh fish to office supplies and specialized services, we have everything you need.
+                From fish products to office supplies and specialized services, we have everything you need.
               </p>
             </div>
 

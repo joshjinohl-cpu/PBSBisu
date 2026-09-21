@@ -36,7 +36,7 @@ import {
   LayoutDashboard, Package, ShoppingCart,
   Users, BarChart3, ChevronLeft, ChevronRight, Menu,
   Megaphone, CalendarCheck, Home, BookOpen, Printer, ShoppingBag, UserCog,
-  Trash2, GraduationCap, Wallet, Waves, Scissors, Receipt, HandCoins, Bell, Key
+  Trash2, GraduationCap, Wallet, Waves, Scissors, Receipt, HandCoins, Bell, Key, Star
 } from "lucide-react";
 
 import AnnouncementDropdown from "@/components/announcement-dropdown";
@@ -56,9 +56,9 @@ const ADMIN_NAV_ITEMS = [
   { key: "OtpRequests",   label: "OTP Requests",       icon: Key },
   { key: "Reports",       label: "Reports",            icon: BarChart3 },
   { key: "SchoolYears",   label: "School Years",       icon: GraduationCap },
-  { key: "Cutoffs",       label: "Cutoff Periods",     icon: Scissors },
+  { key: "Cutoffs",       label: "Closed Order Periods", icon: Scissors },
   { key: "Credits",       label: "Credits",             icon: HandCoins },
-  { key: "Receipts",      label: "Receipts",           icon: Receipt },
+  { key: "Ratings",       label: "Ratings",            icon: Star },
   { key: "Archive",       label: "Trash & Archive",    icon: Trash2 },
 ];
 
@@ -81,9 +81,9 @@ const STAFF_NAV_ITEMS = [
   { key: "Customers",    label: "Customers",          icon: Users },
   { key: "Reports",      label: "Reports",            icon: BarChart3 },
   { key: "SchoolYears",   label: "School Years",       icon: GraduationCap },
-  { key: "Cutoffs",       label: "Cutoff Periods",     icon: Scissors },
+  { key: "Cutoffs",       label: "Closed Order Periods", icon: Scissors },
   { key: "Credits",       label: "Credits",             icon: HandCoins },
-  { key: "Receipts",      label: "Receipts",           icon: Receipt },
+  { key: "Ratings",       label: "Ratings",            icon: Star },
   { key: "Archive",      label: "Trash & Archive",    icon: Trash2 },
 ];
 
@@ -109,6 +109,7 @@ function Dashboard() {
   const [pendingOtpCount, setPendingOtpCount] = useState({ count: 0, latestTime: 0 });
   const [pendingOrdersCount, setPendingOrdersCount] = useState({ count: 0, latestTime: 0 });
   const [pendingReservationsCount, setPendingReservationsCount] = useState({ count: 0, latestTime: 0 });
+  const [pendingInquiriesCount, setPendingInquiriesCount] = useState({ count: 0, latestTime: 0 });
   const [isAnnDropdownOpen, setIsAnnDropdownOpen] = useState(false);
   const [unreadAnnouncements, setUnreadAnnouncements] = useState(0);
   const [ackTimestamps, setAckTimestamps] = useState({});
@@ -122,7 +123,7 @@ function Dashboard() {
 
   // Clear badge when user views the tab
   useEffect(() => {
-    if (["OtpRequests", "Orders", "Reservations", "Customers"].includes(activeTab)) {
+    if (["OtpRequests", "Orders", "Reservations", "Customers", "Services"].includes(activeTab)) {
       setAckTimestamps(prev => {
         const next = { ...prev, [activeTab]: Date.now() };
         localStorage.setItem('ackTimestamps', JSON.stringify(next));
@@ -230,6 +231,18 @@ function Dashboard() {
       if (resCount != null) {
         const latestTime = resData?.length > 0 ? new Date(resData[0].created_at).getTime() : 0;
         setPendingReservationsCount({ count: resCount, latestTime });
+      }
+
+      // Pending service inquiries
+      const { data: inqData, count: inqCount } = await supabase
+        .from('service_inquiries')
+        .select('created_at', { count: 'exact' })
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false })
+        .limit(1);
+      if (inqCount != null) {
+        const latestTime = inqData?.length > 0 ? new Date(inqData[0].created_at).getTime() : 0;
+        setPendingInquiriesCount({ count: inqCount, latestTime });
       }
 
     } catch (e) {
@@ -367,6 +380,7 @@ function Dashboard() {
         pendingOtpCount={activeTab !== "OtpRequests" && pendingOtpCount.latestTime > (ackTimestamps["OtpRequests"] || 0) ? pendingOtpCount.count : 0}
         pendingOrdersCount={activeTab !== "Orders" && pendingOrdersCount.latestTime > (ackTimestamps["Orders"] || 0) ? pendingOrdersCount.count : 0}
         pendingReservationsCount={activeTab !== "Reservations" && pendingReservationsCount.latestTime > (ackTimestamps["Reservations"] || 0) ? pendingReservationsCount.count : 0}
+        pendingInquiriesCount={activeTab !== "Services" && pendingInquiriesCount.latestTime > (ackTimestamps["Services"] || 0) ? pendingInquiriesCount.count : 0}
         onLogout={handleLogout}
         onOpenSettings={() => setSettingsOpen(true)}
       />

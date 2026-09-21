@@ -42,15 +42,15 @@ export async function POST(req) {
       mailOptions = {
         from: `"Bohol Island State University" <${process.env.EMAIL_USER}>`,
         to: customerEmail,
-        subject: `Fish Order Request Approved - ${productName || "Fresh Fish"}`,
-        text: `Hello ${name},\n\nGreat news! Your request for ${quantity || ""} kg of ${productName || "Fresh Fish"} has been approved.\n\nPickup Schedule: ${pickupSchedule}\n\nPlease make sure to pick up your order on time. If you have any questions, contact us directly.\n\nBohol Island State University - Income Generating Project`,
+        subject: `Fish Order Request Approved - ${productName || "Fish Product"}`,
+        text: `Hello ${name},\n\nGreat news! Your request for ${quantity || ""} kg of ${productName || "Fish Product"} has been approved.\n\nPickup Schedule: ${pickupSchedule}\n\nPlease make sure to pick up your order on time. If you have any questions, contact us directly.\n\nBohol Island State University - Income Generating Project`,
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px;">
             <h2 style="color: #16a34a; text-align: center;">🐟 Fish Order Approved!</h2>
             <p>Hello <strong>${name}</strong>,</p>
             <p>Great news! Your request has been <strong style="color: #16a34a;">approved</strong> by the admin.</p>
             <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 15px; margin: 15px 0;">
-              <p style="margin: 5px 0;"><strong>Product:</strong> ${productName || "Fresh Fish"}</p>
+              <p style="margin: 5px 0;"><strong>Product:</strong> ${productName || "Fish Product"}</p>
               <p style="margin: 5px 0;"><strong>Quantity:</strong> ${quantity || "—"} kg</p>
               <p style="margin: 5px 0;"><strong>Pickup Schedule:</strong> ${pickupSchedule}</p>
             </div>

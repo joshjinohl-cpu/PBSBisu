@@ -78,10 +78,11 @@ export default function Catalog() {
 
       if (!prodRes.error) {
         // Map product_category join to a flat `category` field for convenience
-        const mapped = (prodRes.data || []).map(p => ({
-          ...p,
-          category: p.product_category?.category_name || "Uncategorized"
-        }));
+        const mapped = (prodRes.data || []).map(p => {
+          let cat = p.product_category?.category_name || "Uncategorized";
+          if (cat === "Fresh Fish") cat = "Fish Product";
+          return { ...p, category: cat };
+        });
         setProducts(mapped);
       }
       if (!servRes.error) {
@@ -523,7 +524,7 @@ export default function Catalog() {
             </div>
             <div className="cat-tabs">
               {["All", ...(activeType === "Products"
-                ? ["Fresh Fish", "Auxiliary Services"]
+                ? ["Fish Product", "Auxiliary Services"]
                 : ["Printing", "Binding", "School Supplies"])
               ].map((cat) => (
                 <button
@@ -539,7 +540,7 @@ export default function Catalog() {
 
         <section className="products-grid">
           {filteredItems.map((item) => {
-            const isFish = activeType === "Products" && item.category === "Fresh Fish";
+            const isFish = activeType === "Products" && item.category === "Fish Product";
 
             return (
               <article
@@ -579,7 +580,7 @@ export default function Catalog() {
                       <span className="price-amount">₱{item.price}</span>
                       <span className="price-unit">
                         per {activeType === "Products"
-                          ? (item.category === "Fresh Fish" ? "kg" : "pc")
+                          ? (item.category === "Fish Product" ? "kg" : "pc")
                           : "unit"}
                       </span>
                     </div>

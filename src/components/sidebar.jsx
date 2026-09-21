@@ -25,9 +25,8 @@ const ADMIN_NAV_ITEMS = [
   { key: "OtpRequests",   label: "OTP Requests",       icon: Key },
   { key: "Reports",       label: "Reports",            icon: BarChart3 },
   { key: "SchoolYears",   label: "School Years",       icon: GraduationCap },
-  { key: "Cutoffs",       label: "Cutoff Periods",     icon: Scissors },
+  { key: "Cutoffs",       label: "Closed Order Periods", icon: Scissors },
   { key: "Credits",       label: "Credits",             icon: HandCoins },
-  { key: "Receipts",      label: "Receipts",           icon: Receipt },
   { key: "Ratings",       label: "Ratings",            icon: Star },
   { key: "Archive",       label: "Trash & Archive",    icon: Trash2 },
 ];
@@ -51,9 +50,8 @@ const STAFF_NAV_ITEMS = [
   { key: "Customers",    label: "Customers",          icon: Users },
   { key: "Reports",      label: "Reports",            icon: BarChart3 },
   { key: "SchoolYears",   label: "School Years",       icon: GraduationCap },
-  { key: "Cutoffs",       label: "Cutoff Periods",     icon: Scissors },
+  { key: "Cutoffs",       label: "Closed Order Periods", icon: Scissors },
   { key: "Credits",       label: "Credits",             icon: HandCoins },
-  { key: "Receipts",      label: "Receipts",           icon: Receipt },
   { key: "Ratings",       label: "Ratings",            icon: Star },
   { key: "Archive",      label: "Trash & Archive",    icon: Trash2 },
 ];
@@ -72,6 +70,7 @@ export default function Sidebar({
   pendingOtpCount = 0,
   pendingOrdersCount = 0,
   pendingReservationsCount = 0,
+  pendingInquiriesCount = 0,
   onLogout,
   onOpenSettings
 }) {
@@ -130,6 +129,9 @@ export default function Sidebar({
                 )}
                 {key === "Reservations" && pendingReservationsCount > 0 && (userData?.role === "admin" || userData?.role === "staff") && (
                   <span className="db-sidebar-badge db-badge-new">{pendingReservationsCount}</span>
+                )}
+                {key === "Services" && pendingInquiriesCount > 0 && (userData?.role === "admin" || userData?.role === "staff") && (
+                  <span className="db-sidebar-badge db-badge-new">{pendingInquiriesCount}</span>
                 )}
               </>
             )}

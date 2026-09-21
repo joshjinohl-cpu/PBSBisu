@@ -13,7 +13,6 @@ import {
 import { printIGPForm } from '@/lib/printIGP';
 
 const ACTIVE_STATUSES = ["pending", "confirmed", "preparing", "accepted", "checking"];
-const HISTORY_STATUSES = ["delivered", "completed", "cancelled", "rejected", "paid"];
 import './orders.styles.css';
 
 const STATUS_MAP = {
@@ -49,12 +48,9 @@ const EDITABLE_STATUSES = ["pending"];
 
 // Filter options for the status dropdown
 const STATUS_FILTER_OPTIONS = [
-  { value: "all",       label: "All Orders" },
-  { value: "pending",   label: "Pending" },
-  { value: "confirmed", label: "Processing" },
-  { value: "preparing", label: "Preparing" },
-  { value: "completed", label: "Completed" },
-  { value: "cancelled", label: "Cancelled" },
+  { value: "all",    label: "All Orders" },
+  { value: "unpaid", label: "Unpaid" },
+  { value: "paid",   label: "Paid" },
 ];
 
 // Status options available for admin to select
@@ -120,9 +116,6 @@ export default function OrdersPage() {
 
   const [statusLoading, setStatusLoading] = useState(false);
 
-  // New: history toggle & customer modal
-  const [showHistory, setShowHistory]           = useState(false);
-  const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [dateFilter, setDateFilter]             = useState("all"); // all | today | week | month | year
 
   // Rating Modal States
@@ -613,12 +606,10 @@ export default function OrdersPage() {
     let matchStatus = false;
     const st = (o.status || "").toLowerCase();
     if (statusFilter === "all") matchStatus = true;
-    else if (statusFilter === "confirmed") {
-      matchStatus = ["confirmed", "preparing", "accepted"].includes(st);
-    } else if (statusFilter === "completed") {
-      matchStatus = ["completed", "paid"].includes(st);
-    } else if (statusFilter === "cancelled") {
-      matchStatus = ["cancelled", "rejected", "archived"].includes(st);
+    else if (statusFilter === "unpaid") {
+      matchStatus = ["pending", "confirmed", "preparing", "accepted", "checking"].includes(st);
+    } else if (statusFilter === "paid") {
+      matchStatus = ["completed", "paid", "delivered"].includes(st);
     } else {
       matchStatus = st === statusFilter.toLowerCase();
     }
@@ -705,19 +696,15 @@ export default function OrdersPage() {
         const base = orders.filter(o => activeTab === "products" ? !o.is_inquiry : o.is_inquiry).filter(isWithinDateFilter);
         
         const countAll = base.length;
-        const countPending = base.filter(o => (o.status || "").toLowerCase() === "pending").length;
-        const countConfirmed = base.filter(o => ["confirmed", "preparing", "ready", "accepted"].includes((o.status || "").toLowerCase())).length;
-        const countCompleted = base.filter(o => ["completed", "paid"].includes((o.status || "").toLowerCase())).length;
-        const countCancelled = base.filter(o => ["cancelled", "rejected", "archived"].includes((o.status || "").toLowerCase())).length;
+        const countUnpaid = base.filter(o => !["completed", "paid", "delivered"].includes((o.status || "").toLowerCase())).length;
+        const countPaid = base.filter(o => ["completed", "paid", "delivered"].includes((o.status || "").toLowerCase())).length;
 
         return (
           <div className="om-customer-tabs" style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
             {[
-              { key: "all",       label: "All Orders", count: countAll,       icon: <ClipboardList size={14} /> },
-              { key: "pending",   label: "Pending",    count: countPending,   icon: <Clock size={14} /> },
-              { key: "confirmed", label: "Processing", count: countConfirmed, icon: <ShoppingBag size={14} /> },
-              { key: "completed", label: "Completed",  count: countCompleted, icon: <CheckCircle size={14} /> },
-              { key: "cancelled", label: "Cancelled",  count: countCancelled, icon: <Trash2 size={14} /> },
+              { key: "all",    label: "All Orders", count: countAll,    icon: <ClipboardList size={14} /> },
+              { key: "unpaid", label: "Unpaid",     count: countUnpaid, icon: <Clock size={14} /> },
+              { key: "paid",   label: "Paid",       count: countPaid,   icon: <CheckCircle size={14} /> },
             ].map(tab => (
               <button
                 key={tab.key}

@@ -148,6 +148,18 @@ export default function CheckoutPage() {
   const calculateTotal = () =>
     cart.reduce((total, item) => total + item.price * item.qty, 0);
 
+  const hasNonFishItems = cart.some(item => 
+    item.category?.toLowerCase() !== "fish product" && 
+    item.category?.toLowerCase() !== "fresh fish"
+  );
+
+  // Force PICKUP if there are non-fish items
+  useEffect(() => {
+    if (hasNonFishItems && deliveryMethod === "DELIVERY") {
+      setDeliveryMethod("PICKUP");
+    }
+  }, [hasNonFishItems, deliveryMethod]);
+
   const maskPhone = (phone) => {
     if (!phone || phone.length < 6) return phone || "Not set";
     return phone.slice(0, 4) + "****" + phone.slice(-2);
@@ -228,11 +240,8 @@ export default function CheckoutPage() {
       return;
     }
 
-    // 2. Validate GCash ref
-    if (paymentMethod === "GCASH" && referenceNumber.trim().length < 5) {
-      setRefError("Please enter a valid GCash Reference Number.");
-      return;
-    }
+    // 2. For GCash, we'll redirect to PayMongo after creating the order
+    // No need to validate reference number anymore — PayMongo handles it
     setRefError("");
 
     // 2b. Confirm credit
@@ -359,6 +368,43 @@ export default function CheckoutPage() {
 
       localStorage.setItem("lastOrderItems", JSON.stringify(cart));
       localStorage.removeItem("pendingOrder");
+
+      // ── GCash: Redirect to PayMongo checkout ──
+      if (paymentMethod === "GCASH") {
+        try {
+          const pmRes = await fetch("/api/paymongo", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              amount: finalTotal,
+              description: `PBS Order #${order.order_id} — ${cart.map(i => i.product_name).join(", ")}`,
+              order_id: order.order_id,
+            }),
+          });
+          const pmData = await pmRes.json();
+          if (pmRes.ok && pmData.checkout_url) {
+            // Save session for later verification
+            localStorage.setItem("paymongo_session", JSON.stringify({
+              session_id: pmData.session_id,
+              order_id: order.order_id,
+            }));
+            window.location.href = pmData.checkout_url;
+            return;
+          } else {
+            // PayMongo failed but order was created – route to success anyway
+            console.error("PayMongo session error:", pmData.error);
+            alert(`Order created but GCash redirect failed: ${pmData.error || "Unknown error"}. Your order #${order.order_id} has been saved. Please contact PBS to complete payment.`);
+            router.push("/checkout/success?from=dashboard");
+            return;
+          }
+        } catch (pmErr) {
+          console.error("PayMongo error:", pmErr);
+          alert(`Order created but GCash redirect failed. Your order #${order.order_id} has been saved.`);
+          router.push("/checkout/success?from=dashboard");
+          return;
+        }
+      }
+
       router.push("/checkout/success?from=dashboard");
     } catch (err) {
       alert(`Checkout Failed: ${err.message}`);
@@ -497,11 +543,20 @@ export default function CheckoutPage() {
             </label>
 
             {deliverySettings.enabled && (
-              <label style={{display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', padding: '8px 0', borderTop: '1px solid #e2e8f0'}}>
-                <input type="radio" name="deliveryMethod" value="DELIVERY" checked={deliveryMethod === "DELIVERY"} onChange={() => setDeliveryMethod("DELIVERY")} />
-                <span style={{flex: 1}}>Delivery</span>
-                <span style={{fontWeight: 600}}>₱{deliverySettings.fee.toLocaleString()}</span>
-              </label>
+              <>
+                <label style={{display: 'flex', alignItems: 'center', gap: 8, cursor: hasNonFishItems ? 'not-allowed' : 'pointer', padding: '8px 0', borderTop: '1px solid #e2e8f0', opacity: hasNonFishItems ? 0.6 : 1}}>
+                  <input type="radio" name="deliveryMethod" value="DELIVERY" checked={deliveryMethod === "DELIVERY"} onChange={() => {
+                    if (!hasNonFishItems) setDeliveryMethod("DELIVERY");
+                  }} disabled={hasNonFishItems} />
+                  <span style={{flex: 1}}>Delivery</span>
+                  <span style={{fontWeight: 600}}>₱{deliverySettings.fee.toLocaleString()}</span>
+                </label>
+                {hasNonFishItems && (
+                   <div style={{fontSize: 12, color: '#eab308', marginTop: 2, marginBottom: 8, fontWeight: 500}}>
+                     Delivery is only available if your order solely contains Fish Products.
+                   </div>
+                )}
+              </>
             )}
             {deliveryMethod === "DELIVERY" && deliverySettings.policy && (
               <div style={{fontSize: 12, color: '#64748b', marginTop: 5, fontStyle: 'italic', lineHeight: 1.4}}>
@@ -590,26 +645,13 @@ export default function CheckoutPage() {
 
 
 
-          {/* GCash QR + Ref */}
+          {/* GCash via PayMongo */}
           {paymentMethod === "GCASH" && (
-            <div className="ck-gcash-section">
-              <p className="ck-gcash-instruction">Scan or save the QR code then pay via GCash</p>
-              <a href="/image/qrcode.png" download="GCash-QR.png" className="ck-qr-anchor">
-                <img src="/image/qrcode.png" alt="GCash QR Code" className="ck-qr" />
-                <div className="ck-qr-hover"><Download size={16} /> Save QR Code</div>
-              </a>
-              <div className="ck-ref-wrap">
-                <label className="ck-ref-label">Reference Number</label>
-                <input
-                  type="text" inputMode="numeric" placeholder="Enter 13-digit code"
-                  value={referenceNumber} maxLength={13}
-                  onChange={e => { setReferenceNumber(e.target.value); setRefError(""); }}
-                  className={`ck-ref-input ${refError ? "ck-ref-error" : ""}`}
-                />
-                {refError
-                  ? <p className="ck-ref-msg error">{refError}</p>
-                  : <p className="ck-ref-msg">Find this in GCash → Transaction History</p>
-                }
+            <div className="ck-cod-info">
+              <div className="ck-cod-info-icon">📱</div>
+              <div>
+                <p><strong>GCash via PayMongo</strong> — You will be redirected to a secure payment page.</p>
+                <p style={{marginTop: 6, fontSize: 13, opacity: 0.85}}>After clicking "Place Order", you'll be taken to PayMongo's secure checkout to authorize your GCash payment of <strong>₱{(total + (deliveryMethod === "DELIVERY" ? deliverySettings.fee : 0)).toLocaleString()}</strong>.</p>
               </div>
             </div>
           )}

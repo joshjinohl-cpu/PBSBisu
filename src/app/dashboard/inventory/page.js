@@ -12,7 +12,8 @@ import {
   Upload,
   Calendar,
   Package,
-  Megaphone
+  Megaphone,
+  TrendingUp
 } from "lucide-react";
 import { uploadToCloudinary } from "@/lib/cloudinary";
 import "./inventory.styles.css";
@@ -22,6 +23,9 @@ export default function Inventory() {
   const [products, setProducts] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [stockFilter, setStockFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [showPriceCompare, setShowPriceCompare] = useState(false);
+  const [lastYearPrices, setLastYearPrices] = useState({});
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [newProduct, setNewProduct] = useState({
@@ -81,6 +85,7 @@ export default function Inventory() {
   useEffect(() => {
     fetchProducts();
     fetchCategories();
+    fetchLastYearPrices();
   }, []);
 
   async function fetchCategories() {
@@ -122,9 +127,12 @@ export default function Inventory() {
 
       const mapped = (data || []).map(p => {
         const saleStats = salesMap[p.product_id] || { qty: 0, rev: 0 };
+        let catName = p.product_category?.category_name || "Uncategorized";
+        if (catName === "Fresh Fish") catName = "Fish Product";
+        
         return {
           ...p,
-          category: p.product_category?.category_name || "Uncategorized",
+          category: catName,
           sold_qty: saleStats.qty,
           revenue: saleStats.rev,
           net_profit: saleStats.rev - (saleStats.qty * (p.cost_price || 0))
@@ -133,6 +141,42 @@ export default function Inventory() {
       setProducts(mapped);
     }
     setLoading(false);
+  }
+
+  // Fetch historical prices from last year's orders
+  async function fetchLastYearPrices() {
+    try {
+      const now = new Date();
+      const lastYearStart = `${now.getFullYear() - 1}-01-01`;
+      const lastYearEnd = `${now.getFullYear() - 1}-12-31`;
+
+      const { data, error } = await supabase
+        .from("orders_details")
+        .select(`
+          product_id,
+          unit_price,
+          orders!inner(order_date, is_deleted, status_type_id)
+        `)
+        .eq("orders.is_deleted", false)
+        .gte("orders.order_date", lastYearStart)
+        .lte("orders.order_date", lastYearEnd);
+
+      if (!error && data) {
+        const priceMap = {};
+        data.forEach(d => {
+          if (!priceMap[d.product_id]) priceMap[d.product_id] = [];
+          priceMap[d.product_id].push(d.unit_price);
+        });
+        // Average the prices per product
+        const avgMap = {};
+        for (const [pid, prices] of Object.entries(priceMap)) {
+          avgMap[pid] = prices.reduce((a, b) => a + b, 0) / prices.length;
+        }
+        setLastYearPrices(avgMap);
+      }
+    } catch (e) {
+      console.error("Error fetching last year prices", e);
+    }
   }
 
   // --- CLOUDINARY UPLOAD ---
@@ -351,11 +395,17 @@ export default function Inventory() {
 
   const filteredProducts = products.filter((item) => {
     const matchSearch = item.product_name.toLowerCase().includes(searchTerm.toLowerCase());
+    
     let matchStock = true;
     if (stockFilter === "instock") matchStock = item.stock_quantity > 10;
     else if (stockFilter === "low") matchStock = item.stock_quantity > 0 && item.stock_quantity <= 10;
     else if (stockFilter === "out") matchStock = item.stock_quantity <= 0;
-    return matchSearch && matchStock;
+
+    let matchCategory = true;
+    if (categoryFilter === "fish") matchCategory = item.category === "Fish Product";
+    else if (categoryFilter === "auxiliary") matchCategory = item.category !== "Fish Product";
+
+    return matchSearch && matchStock && matchCategory;
   });
 
   return (
@@ -415,19 +465,37 @@ export default function Inventory() {
         </div>
 
         {/* Filter Pills */}
-        <div className="inv-filter-pills">
-          {STOCK_FILTER_OPTIONS.map(opt => (
+        <div className="inv-filter-row" style={{ display: 'flex', gap: '15px', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap' }}>
+          <div className="inv-filter-pills" style={{ margin: 0 }}>
+            {STOCK_FILTER_OPTIONS.map(opt => (
+              <button
+                key={opt.value}
+                className={`inv-filter-pill ${stockFilter === opt.value ? "inv-pill-active" : ""}`}
+                onClick={() => setStockFilter(opt.value)}
+              >
+                {opt.label}
+                {stockFilterCounts[opt.value] > 0 && (
+                  <span className="inv-pill-count">{stockFilterCounts[opt.value]}</span>
+                )}
+              </button>
+            ))}
+          </div>
+          <div style={{ width: '1px', height: '24px', background: '#cbd5e1' }} />
+          <div className="inv-filter-pills" style={{ margin: 0 }}>
+            <button className={`inv-filter-pill ${categoryFilter === "all" ? "inv-pill-active" : ""}`} onClick={() => setCategoryFilter("all")}>All Categories</button>
+            <button className={`inv-filter-pill ${categoryFilter === "fish" ? "inv-pill-active" : ""}`} onClick={() => setCategoryFilter("fish")}>Fish Product</button>
+            <button className={`inv-filter-pill ${categoryFilter === "auxiliary" ? "inv-pill-active" : ""}`} onClick={() => setCategoryFilter("auxiliary")}>Auxiliary Services</button>
+          </div>
+          <div style={{ width: '1px', height: '24px', background: '#cbd5e1' }} />
+          <div className="inv-filter-pills" style={{ margin: 0 }}>
             <button
-              key={opt.value}
-              className={`inv-filter-pill ${stockFilter === opt.value ? "inv-pill-active" : ""}`}
-              onClick={() => setStockFilter(opt.value)}
+              className={`inv-filter-pill ${showPriceCompare ? "inv-pill-active" : ""}`}
+              onClick={() => setShowPriceCompare(!showPriceCompare)}
+              style={showPriceCompare ? { background: '#fef3c7', color: '#92400e', borderColor: '#fcd34d', display: 'flex', alignItems: 'center', gap: '6px' } : { display: 'flex', alignItems: 'center', gap: '6px' }}
             >
-              {opt.label}
-              {stockFilterCounts[opt.value] > 0 && (
-                <span className="inv-pill-count">{stockFilterCounts[opt.value]}</span>
-              )}
+              <TrendingUp size={16} /> Price Changes
             </button>
-          ))}
+          </div>
         </div>
 
         <div className="table-container">
@@ -441,6 +509,8 @@ export default function Inventory() {
                 <th>EXPIRY</th>
                 <th>COST</th>
                 <th>PRICE</th>
+                {showPriceCompare && <th>LAST YEAR</th>}
+                {showPriceCompare && <th>CHANGE</th>}
                 <th>SOLD</th>
                 <th>REVENUE</th>
                 <th>NET PROFIT</th>
@@ -533,6 +603,30 @@ export default function Inventory() {
                           ₱{parseFloat(item.price).toFixed(2)}
                         </span>
                       </td>
+                      {showPriceCompare && (
+                        <td data-label="Last Year">
+                          {lastYearPrices[item.product_id] ? (
+                            <span style={{ color: '#64748b', fontSize: '13px' }}>
+                              ₱{parseFloat(lastYearPrices[item.product_id]).toFixed(2)}
+                            </span>
+                          ) : (
+                            <span style={{ color: '#94a3b8', fontSize: '12px' }}>No data</span>
+                          )}
+                        </td>
+                      )}
+                      {showPriceCompare && (
+                        <td data-label="Change">
+                          {(() => {
+                            const lastPrice = lastYearPrices[item.product_id];
+                            if (!lastPrice) return <span style={{ color: '#94a3b8', fontSize: '12px' }}>—</span>;
+                            const diff = parseFloat(item.price) - lastPrice;
+                            const pct = ((diff / lastPrice) * 100).toFixed(1);
+                            if (diff > 0) return <span style={{ color: '#16a34a', fontWeight: 700, fontSize: '13px' }}>↑ +₱{diff.toFixed(2)} ({pct}%)</span>;
+                            if (diff < 0) return <span style={{ color: '#ef4444', fontWeight: 700, fontSize: '13px' }}>↓ ₱{diff.toFixed(2)} ({pct}%)</span>;
+                            return <span style={{ color: '#64748b', fontSize: '13px' }}>No change</span>;
+                          })()}
+                        </td>
+                      )}
                       <td data-label="Sold" className="font-medium text-gray-700">
                         {item.sold_qty}
                       </td>

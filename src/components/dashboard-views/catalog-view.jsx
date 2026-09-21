@@ -60,10 +60,11 @@ export default function CatalogView() {
       ]);
 
       if (!prodRes.error) {
-        const mapped = (prodRes.data || []).map(p => ({
-          ...p,
-          category: p.product_category?.category_name || "Uncategorized"
-        }));
+        const mapped = (prodRes.data || []).map(p => {
+          let cat = p.product_category?.category_name || "Uncategorized";
+          if (cat === "Fresh Fish") cat = "Fish Product";
+          return { ...p, category: cat };
+        });
         setProducts(mapped);
       }
       if (!servRes.error) {
@@ -478,7 +479,7 @@ export default function CatalogView() {
               </div>
             </div>
               <div className="cat-tabs">
-                {["All", ...(activeType === "Products" ? ["Fresh Fish", "Auxiliary Services"] : ["Printing", "Binding", "School Supplies"])].map((cat) => (
+                {["All", ...(activeType === "Products" ? ["Fish Product", "Auxiliary Services"] : ["Printing", "Binding", "School Supplies"])].map((cat) => (
                   <button
                     key={cat}
                     className={`filter-tab ${filter === cat ? "active" : ""}`}
@@ -493,7 +494,7 @@ export default function CatalogView() {
       <section className="products-grid">
         {filteredItems.length > 0 ? (
           filteredItems.map((item) => {
-            const isFish = activeType === "Products" && item.category === "Fresh Fish";
+            const isFish = activeType === "Products" && item.category === "Fish Product";
 
             return (
               <article key={activeType === "Products" ? item.product_id : item.id} className="product-card">
@@ -526,7 +527,7 @@ export default function CatalogView() {
                     <div className="price-tag">
                       <span className="price-amount">₱{item.price}</span>
                       <span className="price-unit">
-                        per {activeType === "Products" ? (item.category === "Fresh Fish" ? "kg" : "pc") : "unit"}
+                        per {activeType === "Products" ? (item.category === "Fish Product" ? "kg" : "pc") : "unit"}
                       </span>
                     </div>
                   </div>
