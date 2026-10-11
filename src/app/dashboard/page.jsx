@@ -88,15 +88,7 @@ const STAFF_NAV_ITEMS = [
   { key: "Archive",      label: "Trash & Archive",    icon: Trash2 },
 ];
 
-export default function DashboardPage() {
-  return (
-    <Suspense fallback={<div>Loading Dashboard...</div>}>
-      <Dashboard />
-    </Suspense>
-  );
-}
-
-function Dashboard() {
+function DashboardContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [userData, setUserData] = useState(null);
@@ -532,5 +524,13 @@ function Dashboard() {
         <RatingPopup userId={userData.user_id} />
       )}
     </div>
+  );
+}
+
+export default function Dashboard() {
+  return (
+    <Suspense fallback={<div>Loading Dashboard...</div>}>
+      <DashboardContent />
+    </Suspense>
   );
 }

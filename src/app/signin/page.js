@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Navbar from "@/components/navbar";
@@ -9,7 +9,7 @@ import CartSidebar from "@/components/cart-sidebar";
 import { supabase } from "@/lib/supabase";
 import "../globals.css";
 
-export default function SignIn() {
+function SignInContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const verifiedParam = searchParams.get("verified");
@@ -710,5 +710,13 @@ export default function SignIn() {
         }}
       />
     </>
+  );
+}
+
+export default function SignIn() {
+  return (
+    <Suspense fallback={<div>Loading sign in...</div>}>
+      <SignInContent />
+    </Suspense>
   );
 }
