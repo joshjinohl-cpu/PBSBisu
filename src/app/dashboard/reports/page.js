@@ -5,8 +5,9 @@ import { supabase } from "@/lib/supabase";
 import {
   FileDown, X, FileText, FileSpreadsheet, File,
   TrendingUp, Package, Users, ShoppingCart, CheckCircle2,
-  Calendar, ChevronDown, Wallet, HandCoins, Eye
+  Calendar, ChevronDown, Wallet, HandCoins, Eye, Printer
 } from "lucide-react";
+import { printHeaderCSS, printHeaderHTML } from "@/lib/printHeader";
 import "../dashboard.styles.css";
 import "./reports.styles.css";
 
@@ -132,19 +133,41 @@ export default function ReportsPage() {
       });
 
       if (img.complete && img.naturalWidth > 0) {
-        doc.addImage(img, 'PNG', 14, 10, 20, 20); // x, y, width, height
+        doc.addImage(img, 'PNG', 14, 8, 22, 22); // x, y, width, height
       }
 
-      // Add Header Text
-      doc.setFontSize(16);
-      doc.text("Bohol Island State University", 40, 18);
-      doc.setFontSize(10);
-      doc.setTextColor(100);
-      doc.text("PBS Campus - Reports and Analytics", 40, 24);
+      // Official BISU Letterhead
+      doc.setFont("times", "italic");
+      doc.setFontSize(8);
+      doc.setTextColor(60, 60, 60);
+      doc.text("Republic of the Philippines", 105, 12, { align: "center" });
 
-      doc.setTextColor(0);
+      doc.setFont("times", "bold");
       doc.setFontSize(14);
-      doc.text(reportTitle, 14, 42);
+      doc.setTextColor(26, 58, 107);
+      doc.text("BOHOL ISLAND STATE UNIVERSITY", 105, 18, { align: "center" });
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.setTextColor(80, 80, 80);
+      doc.text("Cogtong, Candijay, Bohol, 6312 Philippines", 105, 23, { align: "center" });
+      doc.text("Office of the Campus Director", 105, 27, { align: "center" });
+
+      doc.setFont("times", "italic");
+      doc.setFontSize(7.5);
+      doc.setTextColor(26, 58, 107);
+      doc.text("Balance | Integrity | Stewardship | Uprightness", 105, 31, { align: "center" });
+
+      // Dividing Line
+      doc.setDrawColor(26, 58, 107);
+      doc.setLineWidth(0.8);
+      doc.line(14, 35, 196, 35);
+
+      // Report Title
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(30, 41, 59);
+      doc.setFontSize(12);
+      doc.text(reportTitle, 14, 43);
 
       // Prepare table data
       const headers = Object.keys(rows[0]).map(k => k.replace(/_/g, ' ').toUpperCase());
@@ -174,11 +197,11 @@ export default function ReportsPage() {
       const tableBody = footerRow ? [...body, footerRow] : body;
 
       autoTable(doc, {
-        startY: 48,
+        startY: 47,
         head: [headers],
         body: tableBody,
         theme: 'grid',
-        headStyles: { fillColor: [41, 128, 185] },
+        headStyles: { fillColor: [26, 58, 107] },
         styles: { fontSize: 8 },
         didParseCell: function (data) {
           // Style the total row
@@ -208,7 +231,7 @@ export default function ReportsPage() {
       query = supabase.from("orders").select("order_id,user_id,total_amount,created_at,status_type_id").eq('is_deleted', false);
       if (since) query = query.gte("created_at", since);
     } else if (reportType === "inventory") {
-      query = supabase.from("products").select("product_name,stock_quantity,product_category");
+      query = supabase.from("products").select("product_id,product_name,stock_quantity,price,product_category(category_name)").eq("is_deleted", false).order("product_name", { ascending: true });
     } else if (reportType === "customers") {
       query = supabase.from("users").select(`
         id:user_id,
@@ -219,8 +242,8 @@ export default function ReportsPage() {
       `);
       if (since) query = query.gte("created_at", since);
     } else if (reportType === "credits") {
-      query = supabase.from("credits").select("credit_date,product_name,quantity,unit,unit_price,total_amount,amount_paid,is_paid,user_id");
-      if (since) query = query.gte("created_at", since);
+      query = supabase.from("credits").select("credit_date,product_name,quantity,unit,unit_price,total_amount,amount_paid,is_paid,user_id,users(fname,lname)");
+      if (since) query = query.gte("credit_date", since);
     } else {
       query = supabase.from("orders").select("order_id,user_id,total_amount,status_type_id,created_at").eq('is_deleted', false);
       if (since) query = query.gte("created_at", since);
@@ -234,10 +257,43 @@ export default function ReportsPage() {
       finalData = data.map(u => ({
         id: u.id,
         fullname: [u.fname, u.mname, u.lname, u.ext].filter(Boolean).join(" "),
-        email: u.email,
+        email: u.email || "-",
         created_at: new Date(u.created_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }),
-        role: u.user_roles?.role_name || ""
+        role: u.user_roles?.role_name || "Customer"
       }));
+    } else if (reportType === "inventory") {
+      finalData = data.map(p => {
+        let cat = p.product_category?.category_name || "Uncategorized";
+        if (cat === "Fresh Fish") cat = "Fish Product";
+        const stock = p.stock_quantity ?? 0;
+        let status = "In Stock";
+        if (stock <= 0) status = "Out of Stock";
+        else if (stock < 10) status = "Low Stock";
+
+        return {
+          product_id: p.product_id,
+          product_name: p.product_name,
+          category: cat,
+          stock_quantity: stock,
+          unit_price: Number(p.price || 0).toFixed(2),
+          status: status
+        };
+      });
+    } else if (reportType === "credits") {
+      finalData = data.map(c => {
+        const custName = c.users ? [c.users.fname, c.users.lname].filter(Boolean).join(" ") : "Customer";
+        return {
+          date: c.credit_date ? new Date(c.credit_date).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }) : "-",
+          customer: custName,
+          product: c.product_name || "-",
+          quantity: `${c.quantity || 1} ${c.unit || ''}`.trim(),
+          unit_price: Number(c.unit_price || 0).toFixed(2),
+          total_amount: Number(c.total_amount || 0).toFixed(2),
+          amount_paid: Number(c.amount_paid || 0).toFixed(2),
+          balance: (Number(c.total_amount || 0) - Number(c.amount_paid || 0)).toFixed(2),
+          status: c.is_paid ? "Paid" : "Unpaid"
+        };
+      });
     } else if (reportType === "orders" || reportType === "sales") {
       // Fetch product names for each order
       const orderIds = data.map(o => o.order_id);
@@ -296,6 +352,74 @@ export default function ReportsPage() {
     } finally {
       setPreviewing(false);
     }
+  };
+
+  const handlePrintReport = () => {
+    if (!previewData || previewData.length === 0) return;
+    const printWindow = window.open('', '_blank', 'width=900,height=700');
+    if (!printWindow) {
+      alert("Please allow popups to print the report.");
+      return;
+    }
+    
+    const typeMeta = REPORT_TYPES.find(r => r.value === reportType);
+    const rangeMeta = DATE_RANGES.find(r => r.value === dateRange);
+    const reportTitle = `${typeMeta?.label || 'Report'} - ${rangeMeta?.label || ''}`;
+
+    const headersHtml = previewHeaders.map(h => 
+      `<th style="background: #f1f5f9; padding: 10px 8px; border: 1px solid #cbd5e1; text-align: left; font-size: 11px; text-transform: uppercase;">${h.replace(/_/g, ' ')}</th>`
+    ).join('');
+
+    const rowsHtml = previewData.map(row => 
+      `<tr>${previewHeaders.map(h => 
+        `<td style="padding: 8px; border: 1px solid #e2e8f0; font-size: 11px;">${row[h] !== null && row[h] !== undefined ? row[h].toString() : '-'}</td>`
+      ).join('')}</tr>`
+    ).join('');
+
+    const origin = typeof window !== 'undefined' && window.location.origin ? window.location.origin : '';
+    const html = `<!DOCTYPE html>
+      <html>
+      <head>
+        <title>${reportTitle}</title>
+        ${origin ? `<base href="${origin}/">` : ''}
+        <style>
+          body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 30px; color: #111; }
+          ${printHeaderCSS}
+          .rpt-title { text-align: center; margin-bottom: 20px; }
+          .rpt-title h2 { margin: 0 0 4px 0; font-size: 18px; color: #1a3a6b; font-family: 'Times New Roman', Times, serif; }
+          .rpt-title p { margin: 0; font-size: 12px; color: #64748b; }
+          table { width: 100%; border-collapse: collapse; margin-top: 15px; margin-bottom: 30px; }
+          .sig-block { margin-top: 40px; display: flex; justify-content: space-between; page-break-inside: avoid; }
+          .sig-line { width: 180px; border-top: 1px solid #111; padding-top: 4px; text-align: center; font-size: 12px; font-weight: 600; }
+          @media print {
+            .no-print { display: none !important; }
+            body { padding: 10px 0; }
+          }
+        </style>
+      </head>
+      <body>
+        <div class="no-print" style="margin-bottom: 20px; text-align: right;">
+          <button onclick="window.print()" style="padding: 8px 16px; background: #2563eb; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; font-weight: bold;">Print Report</button>
+        </div>
+        ${printHeaderHTML()}
+        <div class="rpt-title">
+          <h2>${reportTitle}</h2>
+          <p>Generated on ${new Date().toLocaleDateString('en-PH', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
+        </div>
+        <table>
+          <thead><tr>${headersHtml}</tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <div class="sig-block">
+          <div><div class="sig-line"></div>Prepared by</div>
+          <div><div class="sig-line"></div>Verified by</div>
+          <div><div class="sig-line"></div>Approved by</div>
+        </div>
+      </body>
+      </html>`;
+
+    printWindow.document.write(html);
+    printWindow.document.close();
   };
 
   const handleExport = async (isFromPreview = false) => {
@@ -539,6 +663,8 @@ export default function ReportsPage() {
             </div>
             
             <div className="rpt-modal-body rpt-preview-body">
+              <style dangerouslySetInnerHTML={{ __html: printHeaderCSS }} />
+              <div className="rpt-preview-letterhead" dangerouslySetInnerHTML={{ __html: printHeaderHTML() }} />
               <div className="rpt-table-container">
                 <table className="rpt-preview-table">
                   <thead>
@@ -564,6 +690,10 @@ export default function ReportsPage() {
             
             <div className="rpt-modal-footer">
               <button className="btn-secondary" onClick={() => setPreviewOpen(false)}>Close Preview</button>
+              <button className="btn-secondary rpt-print-report-btn"
+                onClick={handlePrintReport} style={{ display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                <Printer size={16} /> Print Report
+              </button>
               <button className="btn-primary rpt-export-submit"
                 onClick={() => handleExport(true)} disabled={exporting || success}>
                 {success ? <><CheckCircle2 size={16} /> Exported!</> :

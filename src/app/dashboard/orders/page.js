@@ -976,7 +976,11 @@ export default function OrdersPage() {
                 )}
                 {selectedOrder.delivery_address && (
                   <div className="om-modal-detail">
-                    <span className="om-modal-label">Delivery Address</span>
+                    <span className="om-modal-label">
+                      {selectedOrder.delivery_status?.toLowerCase().includes("pickup") || selectedOrder.delivery_address?.toLowerCase().includes("pickup")
+                        ? "Pickup Location"
+                        : "Delivery Address"}
+                    </span>
                     <span className="om-modal-value">{selectedOrder.delivery_address}</span>
                   </div>
                 )}
@@ -1238,7 +1242,9 @@ export default function OrdersPage() {
 
               {/* Delivery Address */}
               <div className="om-edit-field">
-                <label className="om-edit-label"><MapPin size={14} /> Delivery Address</label>
+                <label className="om-edit-label">
+                  <MapPin size={14} /> {editForm.delivery_address?.toLowerCase().includes("pickup") ? "Pickup Location" : "Delivery Address"}
+                </label>
                 <input 
                   type="text" 
                   className="om-edit-input" 

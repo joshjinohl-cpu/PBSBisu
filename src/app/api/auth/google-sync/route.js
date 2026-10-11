@@ -62,6 +62,14 @@ export async function POST(req) {
       const bcrypt = require('bcryptjs');
       const hashedPassword = await bcrypt.hash(randomPassword, 10);
 
+      // Auto-generate a username for external users (e.g. from email juan@gmail.com -> juan_gmail)
+      let generatedUsername = null;
+      if (targetRoleName === 'external') {
+        const emailPrefix = email.split('@')[0];
+        const randomSuffix = Math.floor(1000 + Math.random() * 9000);
+        generatedUsername = `${emailPrefix}_${randomSuffix}`.toLowerCase();
+      }
+
       const { data: newUser, error: insertError } = await supabase
         .from('users')
         .insert([{
@@ -70,7 +78,9 @@ export async function POST(req) {
           email:        email,
           password:     hashedPassword,
           user_role_id: roleData.user_role_id,
-          status:       'active'
+          status:       'active',
+          email_verified: true,
+          username:     generatedUsername
         }])
         .select()
         .single();

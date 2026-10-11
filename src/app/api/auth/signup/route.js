@@ -1,15 +1,40 @@
-import { hash } from 'bcryptjs';import jwt from 'jsonwebtoken';
+import { hash } from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import nodemailer from 'nodemailer';
 import { supabase } from '@/lib/supabase';
 
 export async function POST(req) {
   try {
-    const { fname, mname, lname, ext, email, password, userType, studentId, courseId, department, employeeId } = await req.json();
+    const { fname, mname, lname, ext, email, password, userType, studentId, courseId, department, employeeId, username } = await req.json();
 
-    // 1. Validation
+    // 1. Basic validation
     if (!fname || !lname || !email || !password || !userType) {
       return Response.json({ message: 'Missing required fields' }, { status: 400 });
     }
 
+    // 2. Username validation for external customers
+    if (userType.toLowerCase() === 'external') {
+      if (!username) {
+        return Response.json({ message: 'Username is required for external customers' }, { status: 400 });
+      }
+      if (username.length < 4) {
+        return Response.json({ message: 'Username must be at least 4 characters' }, { status: 400 });
+      }
+      if (!/^[a-zA-Z0-9]+$/.test(username)) {
+        return Response.json({ message: 'Username can only contain letters and numbers' }, { status: 400 });
+      }
+      // Check if username already exists
+      const { data: existingUsername } = await supabase
+        .from('users')
+        .select('user_id')
+        .eq('username', username.toLowerCase())
+        .single();
+      if (existingUsername) {
+        return Response.json({ message: 'Username is already taken. Please choose another.' }, { status: 409 });
+      }
+    }
+
+    // 3. Student ID validation
     if (userType.toLowerCase() === 'student') {
       if (!studentId) {
         return Response.json({ message: 'Student ID is required' }, { status: 400 });
@@ -19,7 +44,17 @@ export async function POST(req) {
       }
     }
 
-    // 2. Get user_role_id from user_roles table
+    // 4. Faculty Employee ID validation
+    if (userType.toLowerCase() === 'faculty') {
+      if (!employeeId) {
+        return Response.json({ message: 'Employee ID is required' }, { status: 400 });
+      }
+      if (!/^\d{6}$/.test(employeeId)) {
+        return Response.json({ message: 'Employee ID must be exactly 6 digits' }, { status: 400 });
+      }
+    }
+
+    // 5. Get user_role_id from user_roles table
     const { data: roleData, error: roleError } = await supabase
       .from('user_roles')
       .select('user_role_id, role_name')
@@ -31,21 +66,23 @@ export async function POST(req) {
       return Response.json({ message: 'Invalid account type' }, { status: 400 });
     }
 
-    // 3. Hash password
+    // 6. Hash password
     const hashedPassword = await hash(password, 10);
 
-    // 4. Insert user with user_role_id
+    // 7. Insert user with email_verified = false
     const { data: newUser, error: insertError } = await supabase
       .from('users')
       .insert([{
-        fname:        fname,
-        mname:        mname || null,
-        lname:        lname,
-        ext:          ext || null,
-        email:        email,
-        password:     hashedPassword,
-        user_role_id: roleData.user_role_id,
-        status:       'active'
+        fname:          fname,
+        mname:          mname || null,
+        lname:          lname,
+        ext:            ext || null,
+        email:          email,
+        password:       hashedPassword,
+        user_role_id:   roleData.user_role_id,
+        status:         'pending',
+        email_verified: false,
+        username:       userType.toLowerCase() === 'external' ? username.toLowerCase() : null,
       }])
       .select()
       .single();
@@ -53,12 +90,15 @@ export async function POST(req) {
     if (insertError) {
       console.error('Supabase insert error:', insertError);
       if (insertError.code === '23505') {
+        if (insertError.message && insertError.message.includes('username')) {
+          return Response.json({ message: 'Username is already taken' }, { status: 409 });
+        }
         return Response.json({ message: 'Email already exists' }, { status: 409 });
       }
       return Response.json({ message: insertError.message }, { status: 400 });
     }
 
-    // 5. Profile Creation (Student or Faculty)
+    // 8. Profile Creation (Student or Faculty)
     if (userType.toLowerCase() === 'student') {
       const { error: profileError } = await supabase
         .from('student_profiles')
@@ -101,31 +141,72 @@ export async function POST(req) {
       }
     }
 
-    // 6. Generate JWT (using "role" key for consistency with signin)
-    const token = jwt.sign(
+    // 9. Generate 6-digit verification code & JWT token
+    const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+
+    const verificationToken = jwt.sign(
       {
-        userId:     newUser.user_id,
-        role:       roleData.role_name,
-        userRoleId: roleData.user_role_id
+        userId: newUser.user_id,
+        code: verificationCode,
+        purpose: 'email_verification'
       },
       process.env.JWT_SECRET || 'your-secret-key',
-      { expiresIn: '7d' }
+      { expiresIn: '15m' }
     );
 
-    // 7. Return response
+    // 10. Send verification email
+    if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
+      try {
+        const transporter = nodemailer.createTransport({
+          service: 'gmail',
+          auth: {
+            user: process.env.EMAIL_USER,
+            pass: process.env.EMAIL_PASS,
+          },
+        });
+
+        await transporter.sendMail({
+          from: `"PBS - Bohol Island State University" <${process.env.EMAIL_USER}>`,
+          to: email,
+          subject: 'Verify Your Email - PBS System',
+          html: `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden;">
+              <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; text-align: center;">
+                <h1 style="color: white; margin: 0; font-size: 24px;">Email Verification</h1>
+                <p style="color: rgba(255,255,255,0.9); margin: 8px 0 0;">PBS - Bohol Island State University</p>
+              </div>
+              <div style="padding: 30px;">
+                <p>Hello <strong>${fname}</strong>,</p>
+                <p>Thank you for creating your account! Please use the verification code below to verify your email address:</p>
+                <div style="background: #f0f4ff; border: 2px solid #667eea; border-radius: 12px; padding: 20px; text-align: center; margin: 20px 0;">
+                  <p style="margin: 0 0 8px; color: #6b7280; font-size: 14px;">Your Verification Code</p>
+                  <p style="margin: 0; font-size: 36px; font-weight: bold; letter-spacing: 8px; color: #1e293b;">${verificationCode}</p>
+                </div>
+                <p style="color: #6b7280; font-size: 14px;">This code will expire in <strong>15 minutes</strong>. If you didn't create an account, you can safely ignore this email.</p>
+              </div>
+              <div style="background: #f8fafc; padding: 15px; text-align: center; border-top: 1px solid #e5e7eb;">
+                <p style="margin: 0; font-size: 12px; color: #9ca3af;">Bohol Island State University - Income Generating Project</p>
+              </div>
+            </div>
+          `,
+        });
+      } catch (emailErr) {
+        console.error('Failed to send verification email:', emailErr);
+        // Don't fail the registration if email sending fails
+      }
+    }
+
+    // 11. Return response with verification token (NOT the full auth token)
     return Response.json(
       {
-        token,
+        message: 'Account created! Please check your email for the verification code.',
+        requiresVerification: true,
+        verificationToken,
         user: {
-          id:           newUser.user_id,
-          fname:        newUser.fname,
-          mname:        newUser.mname,
-          lname:        newUser.lname,
-          ext:          newUser.ext,
-          email:        newUser.email,
-          role:         roleData.role_name,
-          user_role_id: roleData.user_role_id,
-          student_id:   userType.toLowerCase() === 'student' ? studentId : null
+          id:    newUser.user_id,
+          fname: newUser.fname,
+          email: newUser.email,
+          role:  roleData.role_name,
         }
       },
       { status: 201 }

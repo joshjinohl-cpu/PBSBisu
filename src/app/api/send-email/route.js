@@ -21,8 +21,53 @@ export async function POST(req) {
 
     let mailOptions;
 
+    // ─── ACCOUNT APPROVED ───
+    if (type === "account_approved") {
+      const { customerName, customerEmail } = body;
+
+      if (!customerEmail) {
+        return NextResponse.json({ error: "No customer email provided" }, { status: 400 });
+      }
+
+      const name = customerName || "Customer";
+      const loginUrl = `${process.env.NEXT_PUBLIC_BASE_URL || "http://localhost:3000"}/signin`;
+
+      mailOptions = {
+        from: `"Bohol Island State University - PBS" <${process.env.EMAIL_USER}>`,
+        to: customerEmail,
+        subject: "Your Account Has Been Approved! - PBS BISU",
+        text: `Hello ${name},\n\nGreat news! Your PBS account has been approved by the administrator.\n\nYou can now log in to your account and freely browse products, make reservations, and place orders.\n\nLog in here: ${loginUrl}\n\nThank you,\nBohol Island State University - Income Generating Project (PBS)`,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; border: 1px solid #e2e8f0; border-radius: 12px; padding: 30px; background: #ffffff;">
+            <div style="text-align: center; margin-bottom: 24px;">
+              <h2 style="color: #16a34a; margin: 0 0 6px 0; font-size: 24px;">🎉 Account Approved!</h2>
+              <p style="color: #64748b; margin: 0; font-size: 14px;">Bohol Island State University — Production & Business Services</p>
+            </div>
+            
+            <p style="font-size: 15px; color: #1e293b;">Hello <strong>${name}</strong>,</p>
+            <p style="font-size: 14px; color: #334155; line-height: 1.6;">
+              Great news! Your PBS account registration has been reviewed and <strong style="color: #16a34a;">approved</strong> by the administrator.
+            </p>
+            <p style="font-size: 14px; color: #334155; line-height: 1.6;">
+              You are now free to log in, browse our complete catalog of fresh produce and auxiliary services, and place orders anytime.
+            </p>
+            
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="${loginUrl}" style="background: #2563eb; color: #ffffff; padding: 12px 28px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 15px; display: inline-block;">
+                Log In to Your Account
+              </a>
+            </div>
+
+            <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
+            <p style="font-size: 12px; color: #94a3b8; text-align: center; margin: 0;">
+              Bohol Island State University — Income Generating Project (PBS)
+            </p>
+          </div>
+        `,
+      };
+
     // ─── FISH REQUEST APPROVED ───
-    if (type === "fish_request") {
+    } else if (type === "fish_request") {
       const { customerName, productName, quantity, pickupSchedule, directEmail, userId } = body;
 
       // Use directEmail if provided, otherwise look up from DB

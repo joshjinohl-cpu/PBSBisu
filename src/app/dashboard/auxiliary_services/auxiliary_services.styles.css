@@ -660,3 +660,142 @@
   cursor: not-allowed;
   transform: none;
 }
+
+/* ========== Sizes Table ========== */
+.sizes-table {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.sizes-table-header {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1fr;
+  gap: 10px;
+  padding: 10px 14px;
+  background: #f1f5f9;
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.sizes-table-row {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1fr;
+  gap: 10px;
+  padding: 8px 14px;
+  align-items: center;
+  border-top: 1px solid #f1f5f9;
+  transition: background 0.15s ease;
+}
+
+.sizes-table-row:hover {
+  background: #f8fafc;
+}
+
+.size-label {
+  font-weight: 600;
+  color: #1e293b;
+  font-size: 14px;
+}
+
+.sizes-table-row .table-price-group {
+  display: flex;
+  align-items: center;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+  transition: border-color 0.2s ease;
+}
+
+.sizes-table-row .table-price-group:focus-within {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.sizes-table-row .table-price-group .table-price-prefix {
+  padding: 6px 8px;
+  background: #f8fafc;
+  color: #64748b;
+  font-weight: 600;
+  font-size: 13px;
+  border-right: 1px solid #e2e8f0;
+}
+
+.sizes-table-row .table-price-group input {
+  border: none;
+  padding: 6px 8px !important;
+  font-size: 14px;
+  width: 100%;
+  outline: none;
+  background: transparent;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.sizes-table-row .stock-input {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 14px;
+  width: 100%;
+  outline: none;
+  transition: border-color 0.2s ease;
+  background: #fff;
+}
+
+.sizes-table-row .stock-input:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+/* ========== Size Badges on Service Cards ========== */
+.service-sizes-display {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+  margin-bottom: 8px;
+}
+
+.size-badge-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: #f1f5f9;
+  border-radius: 8px;
+  padding: 6px 4px;
+  gap: 2px;
+  transition: background 0.2s ease;
+}
+
+.size-badge-item:hover {
+  background: #e2e8f0;
+}
+
+.size-badge-name {
+  font-size: 11px;
+  font-weight: 700;
+  color: #334155;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.size-badge-price {
+  font-size: 12px;
+  font-weight: 600;
+  color: #3b82f6;
+}
+
+.size-badge-stock {
+  font-size: 10px;
+  color: #16a34a;
+  font-weight: 600;
+}
+
+.size-badge-stock.out-of-stock {
+  color: #ef4444;
+}

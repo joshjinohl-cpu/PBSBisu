@@ -76,6 +76,9 @@ export default function AdminReservations() {
           })
         }).catch(err => console.error("Email notification failed:", err));
       }
+    } else if (newStatus === "claimed") {
+      // Auto-set payment to Paid when marking as claimed
+      updateReservation(id, { status: newStatus, payment_status: "Paid" });
     } else {
       updateReservation(id, { status: newStatus });
     }
@@ -192,11 +195,11 @@ export default function AdminReservations() {
                   </td>
                    <td data-label="Payment">
                     <div
-                      className={`td-payment-toggle ${res.payment_status === 'Paid' ? 'paid' : 'pending'}`}
+                      className={`td-payment-toggle ${(res.status?.toLowerCase() === 'claimed' || res.payment_status === 'Paid') ? 'paid' : 'unpaid'}`}
                       onClick={() => togglePayment(res.reservation_id, res.payment_status)}
                     >
                       <Banknote size={14} />
-                      {res.payment_status || 'Pending'}
+                      {res.status?.toLowerCase() === 'claimed' ? 'Paid' : (res.payment_status === 'Paid' ? 'Paid' : 'Unpaid')}
                     </div>
                   </td>
                   <td data-label="Status">

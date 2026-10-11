@@ -11,6 +11,10 @@ import { uploadToCloudinary } from "@/lib/cloudinary";
 import "./auxiliary_services.styles.css";
 import NiceModal from "@/components/ui/nice-modal";
 
+const DEFAULT_SIZES = ["Small", "Medium", "Large", "XL", "XXL", "XXXL"];
+
+const getDefaultVariants = () => DEFAULT_SIZES.map(name => ({ name, price: "", stock: "" }));
+
 export default function AuxiliaryServices() {
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -19,6 +23,7 @@ export default function AuxiliaryServices() {
   const [editingService, setEditingService] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [toast, setToast] = useState(null);
+  const [hasSizes, setHasSizes] = useState(false);
 
   // Confirmation modal state for delete actions
   const [modalConfig, setModalConfig] = useState({ 
@@ -49,7 +54,8 @@ export default function AuxiliaryServices() {
     description: "",
     price: "",
     service_category_id: "4",
-    image_url: ""
+    image_url: "",
+    variants: []
   });
 
   const [imageFile, setImageFile] = useState(null);
@@ -101,22 +107,34 @@ export default function AuxiliaryServices() {
   const handleOpenModal = (service = null) => {
     if (service) {
       setEditingService(service);
+      const savedVariants = service.variants || [];
+      const isUniform = savedVariants.length > 0;
+      setHasSizes(isUniform);
+
+      const mergedVariants = isUniform ? DEFAULT_SIZES.map(size => {
+        const existing = savedVariants.find(v => v.name === size);
+        return existing ? { ...existing } : { name: size, price: "", stock: "" };
+      }) : getDefaultVariants();
+
       setFormData({
         name: service.name,
         description: service.description || "",
         price: service.price,
         service_category_id: service.service_category_id || "4",
-        image_url: service.image_url || ""
+        image_url: service.image_url || "",
+        variants: mergedVariants
       });
       setImagePreview(service.image_url);
     } else {
       setEditingService(null);
+      setHasSizes(false);
       setFormData({
         name: "",
         description: "",
         price: "",
         service_category_id: "4",
-        image_url: ""
+        image_url: "",
+        variants: getDefaultVariants()
       });
       setImagePreview(null);
     }
@@ -128,6 +146,7 @@ export default function AuxiliaryServices() {
   const handleCloseModal = () => {
     setIsModalOpen(false);
     setEditingService(null);
+    setHasSizes(false);
     setImageFile(null);
     setImagePreview(null);
     setFormData({
@@ -135,8 +154,16 @@ export default function AuxiliaryServices() {
       description: "",
       price: "",
       service_category_id: "4",
-      image_url: ""
+      image_url: "",
+      variants: getDefaultVariants()
     });
+  };
+
+  // Handle changes in size/variant row
+  const handleVariantChange = (index, field, value) => {
+    const newVariants = [...(formData.variants || [])];
+    newVariants[index][field] = value;
+    setFormData({ ...formData, variants: newVariants });
   };
 
   // Handle image file selection and validate size and type
@@ -167,12 +194,24 @@ export default function AuxiliaryServices() {
         finalImageUrl = await uploadToCloudinary(imageFile);
       }
 
+      let finalPrice = parseFloat(formData.price || 0);
+      let finalVariants = [];
+      
+      if (hasSizes) {
+        const validVariants = (formData.variants || []).filter(v => v.price !== "");
+        finalPrice = validVariants.length > 0 
+          ? Math.min(...validVariants.map(v => parseFloat(v.price || 0)))
+          : 0;
+        finalVariants = formData.variants;
+      }
+
       const payload = {
         name: formData.name,
         description: formData.description,
-        price: parseFloat(formData.price),
+        price: finalPrice,
         service_category_id: parseInt(formData.service_category_id, 10) || 3,
-        image_url: finalImageUrl
+        image_url: finalImageUrl,
+        variants: finalVariants
       };
 
       if (editingService) {
@@ -232,6 +271,17 @@ export default function AuxiliaryServices() {
     s.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     s.category.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const getPriceDisplay = (service) => {
+    if (service.variants && service.variants.length > 0) {
+      const prices = service.variants.map(v => parseFloat(v.price || 0));
+      const minPrice = Math.min(...prices);
+      const maxPrice = Math.max(...prices);
+      if (minPrice === maxPrice) return `₱${minPrice.toFixed(2)}`;
+      return `₱${minPrice.toFixed(2)} - ₱${maxPrice.toFixed(2)}`;
+    }
+    return `₱${parseFloat(service.price || 0).toFixed(2)}`;
+  };
 
   return (
     <div className="services-manage-container">
@@ -307,9 +357,25 @@ export default function AuxiliaryServices() {
                   <p className="service-desc">
                     {service.description || "No description provided."}
                   </p>
+                  {/* Sizes & Stock Display */}
+                  {service.variants && service.variants.length > 0 && (
+                    <div className="service-sizes-display">
+                      {service.variants
+                        .filter(v => v.price)
+                        .map((v, i) => (
+                        <div key={i} className="size-badge-item">
+                          <span className="size-badge-name">{v.name}</span>
+                          <span className="size-badge-price">₱{parseFloat(v.price).toFixed(0)}</span>
+                          <span className={`size-badge-stock ${parseInt(v.stock || 0) === 0 ? 'out-of-stock' : ''}`}>
+                            {parseInt(v.stock || 0) > 0 ? `${v.stock} pcs` : 'Out'}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   <div className="service-footer">
                     <span className="service-price">
-                      ₱{parseFloat(service.price).toFixed(2)}
+                      {getPriceDisplay(service)}
                     </span>
                     <div className="service-actions">
                       {/* Edit service button */}
@@ -380,7 +446,7 @@ export default function AuxiliaryServices() {
 
               {/* Category and Price Row */}
               <div className="form-row">
-                <div className="form-group">
+                <div className="form-group" style={{ width: '100%' }}>
                   <label>Category <span className="required">*</span></label>
                   <select 
                     value={formData.service_category_id || ""}
@@ -395,9 +461,27 @@ export default function AuxiliaryServices() {
                     ))}
                   </select>
                 </div>
+              </div>
+
+              {/* Sizes Toggle */}
+              <div className="form-group" style={{ flexDirection: 'row', alignItems: 'center', gap: '8px', marginTop: '10px' }}>
+                <input 
+                  type="checkbox" 
+                  id="hasSizesToggle"
+                  checked={hasSizes}
+                  onChange={(e) => setHasSizes(e.target.checked)}
+                  style={{ width: 'auto', transform: 'scale(1.2)' }}
+                />
+                <label htmlFor="hasSizesToggle" style={{ cursor: 'pointer', userSelect: 'none', fontWeight: '600' }}>
+                  This service has different sizes (e.g. Uniforms)
+                </label>
+              </div>
+
+              {/* Single Price if no sizes */}
+              {!hasSizes && (
                 <div className="form-group">
-                  <label>Price <span className="required">*</span></label>
-                  <div className="price-input-group">
+                  <label>Base Price <span className="required">*</span></label>
+                  <div className="price-input-group" style={{ maxWidth: '200px' }}>
                     <span className="price-prefix">₱</span>
                     <input 
                       type="number" 
@@ -410,7 +494,7 @@ export default function AuxiliaryServices() {
                     />
                   </div>
                 </div>
-              </div>
+              )}
 
               {/* Description */}
               <div className="form-group">
@@ -422,6 +506,49 @@ export default function AuxiliaryServices() {
                   rows={3}
                 />
               </div>
+
+              {/* Sizes & Pricing Table */}
+              {hasSizes && (
+                <div className="form-group variants-section">
+                  <label>Sizes, Prices & Stock <span className="required">*</span></label>
+                  <div className="sizes-table">
+                    <div className="sizes-table-header">
+                      <span>Size</span>
+                      <span>Price (₱)</span>
+                      <span>Stock</span>
+                    </div>
+                    {(formData.variants || []).map((variant, index) => (
+                      <div key={variant.name} className="sizes-table-row">
+                        <span className="size-label">{variant.name}</span>
+                        <div className="table-price-group">
+                          <span className="table-price-prefix">₱</span>
+                          <input 
+                            type="number" 
+                            step="0.01"
+                            min="0"
+                            placeholder="0.00" 
+                            value={variant.price}
+                            onChange={(e) => handleVariantChange(index, 'price', e.target.value)}
+                            required={hasSizes}
+                          />
+                        </div>
+                        <input 
+                          type="number" 
+                          min="0"
+                          placeholder="0" 
+                          value={variant.stock || ''}
+                          onChange={(e) => handleVariantChange(index, 'stock', e.target.value)}
+                          required={hasSizes}
+                          className="stock-input"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  <p style={{ fontSize: '12px', color: '#94a3b8', marginTop: '8px' }}>
+                    Set the price and available stock for each size.
+                  </p>
+                </div>
+              )}
 
               {/* Image Upload */}
               <div className="form-group">

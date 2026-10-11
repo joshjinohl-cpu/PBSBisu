@@ -141,10 +141,10 @@ export default function ReservationPage() {
                 {/* Payment Row */}
                 <div className="res-payment-row">
                   <span className={`res-payment-badge ${
-                    res.payment_status?.toLowerCase() === "paid" ? "paid" : "unpaid"
+                    (res.status?.toLowerCase() === "claimed" || res.payment_status?.toLowerCase() === "paid") ? "paid" : "unpaid"
                   }`}>
                     <CreditCard size={12} />
-                    {res.payment_status || "Pending"}
+                    {res.status?.toLowerCase() === "claimed" ? "Paid" : (res.payment_status === "Paid" ? "Paid" : "Unpaid")}
                   </span>
                   <span className="res-total-price">
                     ₱{totalPrice.toLocaleString("en-PH", { minimumFractionDigits: 2 })}

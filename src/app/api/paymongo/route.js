@@ -9,15 +9,22 @@ export async function POST(req) {
     const body = await req.json();
     const { amount, description, order_id, success_url, failed_url } = body;
 
-    if (!amount || amount < 100) {
+    const numAmount = parseFloat(amount || 0);
+    const amountInCentavos = Math.round(numAmount * 100);
+
+    if (!numAmount || amountInCentavos < 100) {
       return NextResponse.json(
         { error: "Amount must be at least ₱1.00 (100 centavos)." },
         { status: 400 }
       );
     }
 
-    // PayMongo expects amount in centavos (e.g. ₱100 = 10000)
-    const amountInCentavos = Math.round(amount * 100);
+    if (!PAYMONGO_SECRET_KEY || PAYMONGO_SECRET_KEY === "sk_test_REPLACE_ME") {
+      return NextResponse.json(
+        { error: "PayMongo secret key is not configured. Please add PAYMONGO_SECRET_KEY in your .env.local file." },
+        { status: 400 }
+      );
+    }
 
     // Create a PayMongo Checkout Session
     const response = await fetch("https://api.paymongo.com/v1/checkout_sessions", {

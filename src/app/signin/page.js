@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Navbar from "@/components/navbar";
 import Footer from "@/components/footer";
@@ -11,17 +11,34 @@ import "../globals.css";
 
 export default function SignIn() {
   const router = useRouter();
-  const [formData, setFormData] = useState({ email: "", password: "" });
+  const searchParams = useSearchParams();
+  const verifiedParam = searchParams.get("verified");
+  const pendingParam = searchParams.get("pending");
+
+  const [activeTab, setActiveTab] = useState("campus"); // "campus" | "external"
+  const [formData, setFormData] = useState({ identifier: "", password: "" });
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState(
+    pendingParam
+      ? "Registration complete! Your account is pending administrator approval. You will receive an email notification once your account has been approved."
+      : verifiedParam
+        ? "Email verified successfully! You can now sign in."
+        : ""
+  );
   const [cart, setCart] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [view, setView] = useState("signin"); // "signin" | "forgot_password"
+  const [view, setView] = useState("signin"); // "signin" | "forgot_password" | "verify_email"
   const [otpEmail, setOtpEmail] = useState("");
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [showReservationSuccessModal, setShowReservationSuccessModal] = useState(false);
   const [reservationSuccessData, setReservationSuccessData] = useState(null);
   const [showIncompleteProfileModal, setShowIncompleteProfileModal] = useState(false);
+
+  // Verification state for login interception
+  const [verificationCode, setVerificationCode] = useState("");
+  const [verificationEmail, setVerificationEmail] = useState("");
+  const [verificationToken, setVerificationToken] = useState("");
 
   useEffect(() => {
     const savedCart = localStorage.getItem("pendingOrder");
@@ -33,6 +50,14 @@ export default function SignIn() {
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
     if (error) setError("");
+    if (success) setSuccess("");
+  };
+
+  const handleTabChange = (tab) => {
+    setActiveTab(tab);
+    setFormData({ identifier: "", password: "" });
+    setError("");
+    setSuccess("");
   };
 
   const handleGoogleSignIn = async () => {
@@ -56,18 +81,48 @@ export default function SignIn() {
     e.preventDefault();
     setLoading(true);
     setError("");
+    setSuccess("");
+
+    if (activeTab === "campus" && !/^\d{6}$/.test(formData.identifier)) {
+      setError("ID Number must be exactly 6 digits.");
+      setLoading(false);
+      return;
+    }
 
     try {
       const res = await fetch("/api/auth/signin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          identifier: formData.identifier,
+          password: formData.password,
+          loginType: activeTab
+        }),
       });
 
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.message || "Invalid Email or Password");
+        if (data.requiresVerification) {
+          // Send verification code first
+          const verifyRes = await fetch("/api/auth/resend-verification", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: data.email })
+          });
+          
+          if (verifyRes.ok) {
+            const verifyData = await verifyRes.json();
+            setVerificationToken(verifyData.verificationToken);
+            setVerificationEmail(data.email);
+            setView("verify_email");
+            setError("");
+          } else {
+             setError(data.message || "Verification required, but failed to send code.");
+          }
+        } else {
+          setError(data.message || "Invalid credentials");
+        }
         setLoading(false);
         return;
       }
@@ -118,10 +173,9 @@ export default function SignIn() {
                setReservationSuccessData(resData);
                setShowReservationSuccessModal(true);
                setLoading(false);
-               return; // Skip normal redirect and let the modal's OK button handle it
+               return; 
              }
           } else {
-             // Incomplete profile, show modal to redirect to Settings
              setShowIncompleteProfileModal(true);
              setLoading(false);
              return;
@@ -131,7 +185,6 @@ export default function SignIn() {
 
       router.refresh();
 
-      // Redirect admin/staff to Overview, others to Home
       if (data.role === "admin" || data.role === "staff") {
         router.push("/dashboard?tab=Overview");
       } else {
@@ -141,9 +194,43 @@ export default function SignIn() {
     } catch (err) {
       setError("Connection Error. Please try again.");
     } finally {
-      if (!showReservationSuccessModal && !showIncompleteProfileModal) {
+      if (!showReservationSuccessModal && !showIncompleteProfileModal && view === "signin") {
         setLoading(false);
       }
+    }
+  };
+
+  const handleVerifyEmail = async (e) => {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+
+    try {
+      const res = await fetch("/api/auth/verify-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          verificationToken,
+          code: verificationCode
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        setError(data.message || "Verification failed");
+        setLoading(false);
+        return;
+      }
+
+      setSuccess("Email verified successfully! You can now sign in.");
+      setView("signin");
+      // Don't clear form data so they can just click sign in immediately
+
+    } catch (err) {
+      setError("An error occurred. Please try again.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -169,7 +256,6 @@ export default function SignIn() {
 
       setLoading(false);
       setShowSuccessModal(true);
-      // Wait for user to close modal to reset view
     } catch (err) {
       setError("Connection Error. Please try again.");
       setLoading(false);
@@ -194,6 +280,35 @@ export default function SignIn() {
                   <p>Access your account to order</p>
                 </div>
 
+                <div className="form-group">
+                  <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
+                    {[
+                      { id: 'campus', label: 'Student / Faculty' },
+                      { id: 'external', label: 'External' }
+                    ].map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => handleTabChange(tab.id)}
+                        style={{
+                          flex: 1,
+                          padding: '10px 4px',
+                          border: `2px solid ${activeTab === tab.id || (activeTab === 'student' && tab.id === 'campus') ? '#3b82f6' : '#e2e8f0'}`,
+                          background: activeTab === tab.id || (activeTab === 'student' && tab.id === 'campus') ? '#eff6ff' : 'white',
+                          color: activeTab === tab.id || (activeTab === 'student' && tab.id === 'campus') ? '#1e40af' : '#64748b',
+                          borderRadius: '8px',
+                          fontWeight: '600',
+                          fontSize: '0.9rem',
+                          cursor: 'pointer',
+                          transition: 'all 0.2s'
+                        }}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 <form onSubmit={handleSubmit} className="auth-form">
                   {error && (
                     <div className="error-message">
@@ -204,12 +319,45 @@ export default function SignIn() {
                     </div>
                   )}
 
+                  {success && (
+                    <div className="success-message" style={{ 
+                      background: pendingParam ? '#fffbeb' : '#d1fae5', 
+                      color: pendingParam ? '#92400e' : '#065f46', 
+                      border: pendingParam ? '1px solid #fcd34d' : '1px solid #a7f3d0',
+                      padding: '14px', 
+                      borderRadius: '8px', 
+                      display: 'flex', 
+                      alignItems: 'flex-start', 
+                      gap: '10px', 
+                      marginBottom: '16px',
+                      fontSize: '0.88rem',
+                      lineHeight: '1.5'
+                    }}>
+                      {pendingParam ? (
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" style={{ flexShrink: 0, marginTop: '2px' }}>
+                          <path d="M10 0C4.48 0 0 4.48 0 10C0 15.52 4.48 20 10 20C15.52 20 20 15.52 20 10C20 4.48 15.52 0 10 0ZM11 15H9V9H11V15ZM11 7H9V5H11V7Z" fill="#f59e0b" />
+                        </svg>
+                      ) : (
+                        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" style={{ flexShrink: 0, marginTop: '2px' }}>
+                          <path d="M10 0C4.48 0 0 4.48 0 10C0 15.52 4.48 20 10 20C15.52 20 20 15.52 20 10C20 4.48 15.52 0 10 0ZM8 15L3 10L4.41 8.59L8 12.17L15.59 4.58L17 6L8 15Z" fill="#10B981" />
+                        </svg>
+                      )}
+                      <span>{success}</span>
+                    </div>
+                  )}
+
                   <div className="form-group">
-                    <label htmlFor="email">Email Address</label>
+                    <label htmlFor="identifier">
+                      {activeTab === "external" ? "Username" : "ID Number"}
+                    </label>
                     <input
-                      type="email" id="email" name="email"
-                      value={formData.email} onChange={handleChange}
-                      placeholder="juan@bisu.edu.ph" required disabled={loading}
+                      type="text" id="identifier" name="identifier"
+                      value={formData.identifier} onChange={handleChange}
+                      placeholder={
+                        activeTab === "external" ? "Enter your username" : "e.g. 637212 or 123456"
+                      } 
+                      required disabled={loading}
+                      maxLength={activeTab === "external" ? 50 : 6}
                     />
                   </div>
 
@@ -267,7 +415,94 @@ export default function SignIn() {
                   </div>
                 </form>
               </>
+            ) : view === "verify_email" ? (
+              // Verification View (intercepted during sign in)
+              <>
+                <div className="auth-header">
+                  <h1>Verify Email</h1>
+                  <p>Check your inbox for the verification code</p>
+                </div>
+
+                <form onSubmit={handleVerifyEmail} className="auth-form">
+                  {error && (
+                    <div className="error-message">
+                      <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                        <path d="M10 0C4.48 0 0 4.48 0 10C0 15.52 4.48 20 10 20C15.52 20 20 15.52 20 10C20 4.48 15.52 0 10 0ZM11 15H9V13H11V15ZM11 11H9V5H11V11Z" fill="#EF4444" />
+                      </svg>
+                      {error}
+                    </div>
+                  )}
+
+                  <div className="form-group" style={{ textAlign: 'center' }}>
+                    <div style={{
+                      backgroundColor: '#eff6ff', 
+                      padding: '16px', 
+                      borderRadius: '8px', 
+                      marginBottom: '24px'
+                    }}>
+                      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ margin: '0 auto 12px' }}>
+                        <rect x="2" y="4" width="20" height="16" rx="2" ry="2"></rect>
+                        <polyline points="2 4 12 14 22 4"></polyline>
+                      </svg>
+                      <p style={{ margin: 0, color: '#1e3a8a', fontSize: '0.95rem' }}>
+                        We sent a 6-digit code to:<br/>
+                        <strong>{verificationEmail}</strong>
+                      </p>
+                    </div>
+
+                    <label htmlFor="verificationCode" style={{ textAlign: 'left' }}>Verification Code</label>
+                    <input
+                      type="text" 
+                      id="verificationCode" 
+                      value={verificationCode} 
+                      onChange={(e) => {
+                        const val = e.target.value.replace(/\D/g, "").slice(0, 6);
+                        setVerificationCode(val);
+                        if (error) setError("");
+                      }}
+                      placeholder="Enter 6-digit code" 
+                      required 
+                      disabled={loading}
+                      maxLength={6}
+                      style={{ 
+                        textAlign: 'center', 
+                        letterSpacing: '0.5em', 
+                        fontSize: '1.2rem', 
+                        fontWeight: 'bold' 
+                      }}
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className={`auth-button ${loading ? "loading" : ""}`}
+                    disabled={loading || verificationCode.length !== 6}
+                  >
+                    {loading ? "Verifying..." : "Verify & Continue"}
+                  </button>
+
+                  <div className="auth-footer" style={{ marginTop: '20px' }}>
+                     <p>
+                      Back to{" "}
+                      <button 
+                        type="button" 
+                        onClick={() => {
+                          setView("signin");
+                          setVerificationCode("");
+                          setError("");
+                        }}
+                        disabled={loading}
+                        className="toggle-link"
+                        style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
+                      >
+                        Sign In
+                      </button>
+                    </p>
+                  </div>
+                </form>
+              </>
             ) : (
+              // Forgot Password View
               <>
                 <div className="auth-header">
                   <h1>Forgot Password</h1>
@@ -459,7 +694,6 @@ export default function SignIn() {
         </div>
       )}
 
-      {/* Basic keyframes for smooth modal entry */}
       <style dangerouslySetInnerHTML={{__html: `
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }

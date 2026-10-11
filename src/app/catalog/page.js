@@ -34,6 +34,8 @@ export default function Catalog() {
 
   const isUniformService = (service) => {
     if (!service) return false;
+    // Check if the service has variant/size data
+    if (service.variants && service.variants.length > 0) return true;
     const name = (service.name || "").toLowerCase();
     return name.includes("uniform") || name.includes("p.e") || name.includes("pe ") || name.includes("pe.");
   };
@@ -761,14 +763,64 @@ export default function Catalog() {
                   </div>
 
                   <div className="inquiry-qty-wrapper">
-                    <label className="inquiry-qty-label">Size (Optional)</label>
-                    <input 
-                      type="text" 
-                      placeholder="Ex: Small, Medium, Large..."
-                      value={uniformSize}
-                      onChange={(e) => setUniformSize(e.target.value)}
-                      style={{ padding: '12px', borderRadius: '10px', border: '1px solid #cbd5e1', outline: 'none' }}
-                    />
+                    <label className="inquiry-qty-label">Select Size</label>
+                    {selectedService.variants && selectedService.variants.filter(v => v.price).length > 0 ? (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                        {selectedService.variants.filter(v => v.price).map(v => {
+                          const stock = parseInt(v.stock || 0);
+                          const isSelected = uniformSize === v.name;
+                          const isOutOfStock = stock === 0;
+                          
+                          // Automatic 50% pricing for Upper/Lower only
+                          let displayPrice = parseFloat(v.price);
+                          if (uniformType === 'up' || uniformType === 'down') {
+                            displayPrice = displayPrice / 2;
+                          }
+
+                          return (
+                            <button
+                              key={v.name}
+                              type="button"
+                              disabled={isOutOfStock}
+                              onClick={() => setUniformSize(v.name)}
+                              style={{
+                                padding: '10px 14px',
+                                borderRadius: '10px',
+                                border: '1.5px solid',
+                                borderColor: isOutOfStock ? '#e2e8f0' : isSelected ? '#7c3aed' : '#cbd5e1',
+                                background: isOutOfStock ? '#f1f5f9' : isSelected ? '#f5f3ff' : 'white',
+                                color: isOutOfStock ? '#94a3b8' : isSelected ? '#6d28d9' : '#334155',
+                                fontWeight: '600',
+                                cursor: isOutOfStock ? 'not-allowed' : 'pointer',
+                                transition: 'all 0.2s',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                gap: '4px',
+                                minWidth: '90px',
+                                opacity: isOutOfStock ? 0.6 : 1
+                              }}
+                            >
+                              <span style={{ fontSize: '14px' }}>{v.name}</span>
+                              <span style={{ fontSize: '12px', color: isSelected ? '#7c3aed' : '#3b82f6', fontWeight: '700' }}>
+                                ₱{displayPrice.toFixed(0)}
+                              </span>
+                              <span style={{ fontSize: '10px', color: isOutOfStock ? '#ef4444' : '#16a34a', fontWeight: '600' }}>
+                                {isOutOfStock ? 'Out of Stock' : `${stock} available`}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <input 
+                        type="text" 
+                        placeholder="Ex: Small, Medium, Large..."
+                        value={uniformSize}
+                        onChange={(e) => setUniformSize(e.target.value)}
+                        style={{ padding: '12px', borderRadius: '10px', border: '1px solid #cbd5e1', outline: 'none' }}
+                      />
+                    )}
                   </div>
                   
                   <div className="inquiry-qty-wrapper">

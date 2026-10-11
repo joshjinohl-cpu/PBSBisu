@@ -1,3 +1,5 @@
+import { printHeaderCSS, printHeaderHTML } from './printHeader';
+
 export const printIGPForm = (order, items) => {
   if (!order) return;
 
@@ -12,9 +14,10 @@ export const printIGPForm = (order, items) => {
 
   const css = `
     body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 40px; color: #111; max-width: 800px; margin: auto; }
-    .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #2563eb; padding-bottom: 20px; }
-    .header h2 { margin: 0 0 10px 0; font-size: 24px; font-weight: 700; color: #1e3a8a; font-family: 'Times New Roman', Times, serif; }
-    .header p { margin: 0; font-size: 16px; color: #475569; }
+    ${printHeaderCSS}
+    .igp-title { text-align: center; margin-bottom: 30px; padding-top: 10px; }
+    .igp-title h2 { margin: 0 0 5px 0; font-size: 20px; font-weight: 700; color: #1e3a8a; font-family: 'Times New Roman', Times, serif; }
+    .igp-title p { margin: 0; font-size: 14px; color: #475569; }
     .details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 30px; font-size: 14px; background: #f8fafc; padding: 20px; border-radius: 8px; }
     .details-grid p { margin: 0 0 5px 0; }
     .details-grid strong { color: #334155; display: inline-block; width: 120px; }
@@ -35,18 +38,20 @@ export const printIGPForm = (order, items) => {
   const orderIdText = order.is_inquiry ? "INQ-" + order.order_id.toString().padStart(4, '0') : order.order_id;
   const orderDateText = new Date(order.order_date || order.created_at || Date.now()).toLocaleDateString("en-PH", { year: 'numeric', month: 'long', day: 'numeric' });
 
+  const origin = typeof window !== 'undefined' && window.location.origin ? window.location.origin : '';
   const html = '<!DOCTYPE html>' +
     '<html>' +
       '<head>' +
         '<title>IGP #' + orderIdText + '</title>' +
+        (origin ? '<base href="' + origin + '/">' : '') +
         '<style>' + css + '</style>' +
       '</head>' +
       '<body>' +
         '<div class="actions" style="margin-bottom: 20px; text-align: right;">' +
           '<button onclick="window.print()" style="padding: 8px 16px; background: #2563eb; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; font-weight: bold;">Print Document</button>' +
         '</div>' +
-        '<div class="header">' +
-          '<h2>BOHOL ISLAND STATE UNIVERSITY</h2>' +
+        printHeaderHTML() +
+        '<div class="igp-title">' +
           '<h2>Income Generating Project (IGP)</h2>' +
           '<p>Order / Service Request Form</p>' +
         '</div>' +

@@ -63,7 +63,7 @@ export async function POST(req) {
     // 5. Mag-insert ng notification para kay Admin
     await supabase.from("notifications").insert([{
       title: "New Reservation!",
-      message: `May bagong reservation para sa ${product.product_name} sa ${new Date(pickup_date).toLocaleDateString()}`,
+      message: `New reservation for ${product.product_name} on ${new Date(pickup_date).toLocaleDateString()}`,
       user_id: 1 // Palitan ng actual Admin ID
     }]);
 

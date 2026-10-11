@@ -115,7 +115,6 @@ export default function CheckoutPage() {
           phone: userData.contact_number || "",
           address: addr,
         });
-        if (!deliveryAddress) setDeliveryAddress(addr);
       }
     } catch (e) {
       console.error("Error refreshing user data", e);
@@ -148,17 +147,44 @@ export default function CheckoutPage() {
   const calculateTotal = () =>
     cart.reduce((total, item) => total + item.price * item.qty, 0);
 
-  const hasNonFishItems = cart.some(item => 
-    item.category?.toLowerCase() !== "fish product" && 
-    item.category?.toLowerCase() !== "fresh fish"
-  );
+  const DEFAULT_PICKUP_LOCATION = "Pickup to IGE / IGP Office (BISU Campus)";
 
-  // Force PICKUP if there are non-fish items
+  const isAuxiliaryOrder = cart.some(item => {
+    const cat = (item.category || "").toLowerCase();
+    return (
+      cat.includes("auxiliary") ||
+      cat.includes("school supplies") ||
+      cat.includes("printing") ||
+      cat.includes("binding") ||
+      (cat !== "fish product" && cat !== "fresh fish")
+    );
+  });
+
+  const hasNonFishItems = isAuxiliaryOrder;
+
+  // Auto-set fulfillment and pickup location for auxiliary items / pickup
   useEffect(() => {
-    if (hasNonFishItems && deliveryMethod === "DELIVERY") {
-      setDeliveryMethod("PICKUP");
+    if (cart.length > 0) {
+      if (isAuxiliaryOrder) {
+        setDeliveryMethod("PICKUP");
+        setDeliveryAddress(DEFAULT_PICKUP_LOCATION);
+      } else if (deliveryMethod === "PICKUP") {
+        setDeliveryAddress(DEFAULT_PICKUP_LOCATION);
+      } else {
+        setDeliveryAddress(prev => (prev === DEFAULT_PICKUP_LOCATION ? (userInfo.address || "") : prev || userInfo.address || ""));
+      }
     }
-  }, [hasNonFishItems, deliveryMethod]);
+  }, [cart, isAuxiliaryOrder, deliveryMethod, userInfo.address]);
+
+  const handleDeliveryMethodChange = (method) => {
+    setDeliveryMethod(method);
+    if (method === "PICKUP") {
+      setDeliveryAddress(DEFAULT_PICKUP_LOCATION);
+    } else {
+      setDeliveryAddress(userInfo.address || "");
+    }
+    setAddressError("");
+  };
 
   const maskPhone = (phone) => {
     if (!phone || phone.length < 6) return phone || "Not set";
@@ -224,9 +250,14 @@ export default function CheckoutPage() {
   };
 
   const handlePlaceOrder = async () => {
-    // 0. Validate address field
-    if (!deliveryAddress.trim()) {
-      setAddressError("Please enter your delivery/pickup address before placing an order.");
+    const isPickup = isAuxiliaryOrder || deliveryMethod === "PICKUP";
+    const finalAddress = isPickup 
+      ? (deliveryAddress.trim() || DEFAULT_PICKUP_LOCATION) 
+      : deliveryAddress.trim();
+
+    // 0. Validate address field (only required when DELIVERY is chosen)
+    if (!finalAddress) {
+      setAddressError("Please enter your delivery address before placing an order.");
       document.querySelector(".ck-address-input")?.focus();
       return;
     }
@@ -275,7 +306,7 @@ export default function CheckoutPage() {
           payment_method_id: paymentMethod === "GCASH" ? 3 : paymentMethod === "CASH" ? 2 : paymentMethod === "CREDIT" ? 5 : 1,
           reference_number: paymentMethod === "GCASH" ? referenceNumber : null,
           user_id: userId ? (typeof userId === 'string' && !isNaN(userId) ? Number(userId) : userId) : null,
-          delivery_address: deliveryAddress,
+          delivery_address: finalAddress,
           contact_number: contactNumber,
           payment_status_type_id: paymentMethod === "GCASH" ? 12 : 1,
           delivery_status: deliveryMethod === "DELIVERY" ? "pending_delivery" : "pending_pickup",
@@ -369,42 +400,6 @@ export default function CheckoutPage() {
       localStorage.setItem("lastOrderItems", JSON.stringify(cart));
       localStorage.removeItem("pendingOrder");
 
-      // ── GCash: Redirect to PayMongo checkout ──
-      if (paymentMethod === "GCASH") {
-        try {
-          const pmRes = await fetch("/api/paymongo", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              amount: finalTotal,
-              description: `PBS Order #${order.order_id} — ${cart.map(i => i.product_name).join(", ")}`,
-              order_id: order.order_id,
-            }),
-          });
-          const pmData = await pmRes.json();
-          if (pmRes.ok && pmData.checkout_url) {
-            // Save session for later verification
-            localStorage.setItem("paymongo_session", JSON.stringify({
-              session_id: pmData.session_id,
-              order_id: order.order_id,
-            }));
-            window.location.href = pmData.checkout_url;
-            return;
-          } else {
-            // PayMongo failed but order was created – route to success anyway
-            console.error("PayMongo session error:", pmData.error);
-            alert(`Order created but GCash redirect failed: ${pmData.error || "Unknown error"}. Your order #${order.order_id} has been saved. Please contact PBS to complete payment.`);
-            router.push("/checkout/success?from=dashboard");
-            return;
-          }
-        } catch (pmErr) {
-          console.error("PayMongo error:", pmErr);
-          alert(`Order created but GCash redirect failed. Your order #${order.order_id} has been saved.`);
-          router.push("/checkout/success?from=dashboard");
-          return;
-        }
-      }
-
       router.push("/checkout/success?from=dashboard");
     } catch (err) {
       alert(`Checkout Failed: ${err.message}`);
@@ -476,17 +471,57 @@ export default function CheckoutPage() {
             </button>
           </div>
           <div className="ck-address-field">
-            <label className="ck-address-label">
-              <MapPin size={14} /> Delivery / Pickup Address
-            </label>
-            <textarea
-              className={`ck-address-input ${addressError ? "ck-address-error" : ""}`}
-              placeholder="Enter your complete address (e.g. Purok 5, Mahangin, Candijay, Bohol)"
-              value={deliveryAddress}
-              onChange={e => { setDeliveryAddress(e.target.value); setAddressError(""); }}
-              rows={2}
-            />
-            {addressError && <p className="ck-address-err-msg">{addressError}</p>}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+              <label className="ck-address-label" style={{ margin: 0 }}>
+                <MapPin size={14} /> {isAuxiliaryOrder || deliveryMethod === "PICKUP" ? "Pickup Location" : "Delivery Address"}
+              </label>
+              {(isAuxiliaryOrder || deliveryMethod === "PICKUP") && (
+                <span style={{
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  color: '#059669',
+                  background: '#ecfdf5',
+                  padding: '3px 8px',
+                  borderRadius: '12px',
+                  border: '1px solid #a7f3d0'
+                }}>
+                  ✓ Automatic Campus Pickup
+                </span>
+              )}
+            </div>
+
+            {isAuxiliaryOrder || deliveryMethod === "PICKUP" ? (
+              <div style={{
+                background: '#f8fafc',
+                border: '1.5px solid #cbd5e1',
+                borderRadius: '10px',
+                padding: '14px 16px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '6px'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#1e293b', fontWeight: 700, fontSize: '14px' }}>
+                  <MapPin size={18} color="#7c3aed" style={{ flexShrink: 0 }} />
+                  <span>Pickup to IGE / IGP Office (BISU Campus)</span>
+                </div>
+                <p style={{ margin: 0, fontSize: '12px', color: '#64748b', lineHeight: 1.4 }}>
+                  {isAuxiliaryOrder
+                    ? "Automatic campus pickup for auxiliary items. No need to input a delivery or pickup address."
+                    : "Your order will be prepared for pickup at the IGE / IGP Office on campus."}
+                </p>
+              </div>
+            ) : (
+              <>
+                <textarea
+                  className={`ck-address-input ${addressError ? "ck-address-error" : ""}`}
+                  placeholder="Enter your complete delivery address (e.g. Purok 5, Mahangin, Candijay, Bohol)"
+                  value={deliveryAddress}
+                  onChange={e => { setDeliveryAddress(e.target.value); setAddressError(""); }}
+                  rows={2}
+                />
+                {addressError && <p className="ck-address-err-msg">{addressError}</p>}
+              </>
+            )}
           </div>
         </section>
 
@@ -537,8 +572,8 @@ export default function CheckoutPage() {
             <div style={{fontWeight: 600, fontSize: 13, color: '#475569', marginBottom: 5}}><Truck size={15} style={{display: 'inline', marginRight: 5, verticalAlign: 'middle', marginTop: -2}} /> Fulfillment Method</div>
             
             <label style={{display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', padding: '8px 0'}}>
-              <input type="radio" name="deliveryMethod" value="PICKUP" checked={deliveryMethod === "PICKUP"} onChange={() => setDeliveryMethod("PICKUP")} />
-              <span style={{flex: 1}}>Pickup at BISU Campus</span>
+              <input type="radio" name="deliveryMethod" value="PICKUP" checked={deliveryMethod === "PICKUP"} onChange={() => handleDeliveryMethodChange("PICKUP")} />
+              <span style={{flex: 1}}>Pickup to IGE / IGP Office (BISU Campus)</span>
               <span className="ck-delivery-free" style={{fontWeight: 600, color: '#10b981'}}>Free</span>
             </label>
 
@@ -546,14 +581,14 @@ export default function CheckoutPage() {
               <>
                 <label style={{display: 'flex', alignItems: 'center', gap: 8, cursor: hasNonFishItems ? 'not-allowed' : 'pointer', padding: '8px 0', borderTop: '1px solid #e2e8f0', opacity: hasNonFishItems ? 0.6 : 1}}>
                   <input type="radio" name="deliveryMethod" value="DELIVERY" checked={deliveryMethod === "DELIVERY"} onChange={() => {
-                    if (!hasNonFishItems) setDeliveryMethod("DELIVERY");
+                    if (!hasNonFishItems) handleDeliveryMethodChange("DELIVERY");
                   }} disabled={hasNonFishItems} />
                   <span style={{flex: 1}}>Delivery</span>
                   <span style={{fontWeight: 600}}>₱{deliverySettings.fee.toLocaleString()}</span>
                 </label>
                 {hasNonFishItems && (
                    <div style={{fontSize: 12, color: '#eab308', marginTop: 2, marginBottom: 8, fontWeight: 500}}>
-                     Delivery is only available if your order solely contains Fish Products.
+                     Delivery is only available for Fish Products. Auxiliary services/items are for campus pickup at IGE / IGP Office.
                    </div>
                 )}
               </>
@@ -645,13 +680,39 @@ export default function CheckoutPage() {
 
 
 
-          {/* GCash via PayMongo */}
+          {/* GCash */}
           {paymentMethod === "GCASH" && (
             <div className="ck-cod-info">
               <div className="ck-cod-info-icon">📱</div>
-              <div>
-                <p><strong>GCash via PayMongo</strong> — You will be redirected to a secure payment page.</p>
-                <p style={{marginTop: 6, fontSize: 13, opacity: 0.85}}>After clicking "Place Order", you'll be taken to PayMongo's secure checkout to authorize your GCash payment of <strong>₱{(total + (deliveryMethod === "DELIVERY" ? deliverySettings.fee : 0)).toLocaleString()}</strong>.</p>
+              <div style={{ flex: 1 }}>
+                <p><strong>GCash Payment</strong> — Pay via GCash transfer or scan upon pickup/delivery.</p>
+                <p style={{ marginTop: 4, fontSize: 13, opacity: 0.9 }}>
+                  Total to pay: <strong>₱{(total + (deliveryMethod === "DELIVERY" ? deliverySettings.fee : 0)).toLocaleString()}</strong>
+                </p>
+                <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: '#334155' }}>
+                    GCash Reference No. (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 1002 9384 1928"
+                    value={referenceNumber}
+                    onChange={(e) => setReferenceNumber(e.target.value)}
+                    style={{
+                      padding: '8px 12px',
+                      borderRadius: '8px',
+                      border: '1.5px solid #cbd5e1',
+                      fontSize: '14px',
+                      outline: 'none',
+                      width: '100%',
+                      boxSizing: 'border-box',
+                      background: 'white'
+                    }}
+                  />
+                  <span style={{ fontSize: 11, color: '#64748b' }}>
+                    You can also present a screenshot of your GCash receipt upon claiming your order.
+                  </span>
+                </div>
               </div>
             </div>
           )}

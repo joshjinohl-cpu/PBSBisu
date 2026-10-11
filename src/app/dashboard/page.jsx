@@ -30,6 +30,7 @@ const ReceiptsPage = dynamic(() => import("./receipts/page"), { fallback: <div>L
 const CreditsPage = dynamic(() => import("./credits/page"), { fallback: <div>Loading...</div> });
 const OtpRequestsPage = dynamic(() => import("./otp_requests/page"), { fallback: <div>Loading OTP Requests...</div> });
 const RatingsPage = dynamic(() => import("./ratings/page"), { fallback: <div>Loading Ratings...</div> });
+const RatingPopup = dynamic(() => import("@/components/rating-popup"), { ssr: false });
 
 import {
   LogOut, Settings, X,
@@ -525,6 +526,11 @@ function Dashboard() {
         cart={cart} 
         onUpdateCart={setCart} 
       />
+
+      {/* Auto Rating Popup for Customers */}
+      {userData && userData.role !== "admin" && userData.role !== "staff" && (
+        <RatingPopup userId={userData.user_id} />
+      )}
     </div>
   );
 }

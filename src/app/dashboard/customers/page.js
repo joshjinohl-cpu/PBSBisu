@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { RefreshCcw, Search, Filter } from "lucide-react";
+import { RefreshCcw, Search, Filter, CheckCircle, XCircle, Clock, UserCheck, UserX } from "lucide-react";
 import "./customers.styles.css";
 
 export default function Customers() {
@@ -10,6 +10,8 @@ export default function Customers() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all"); // "all" | "active" | "pending" | "rejected"
+  const [notification, setNotification] = useState(null); // { type: "success" | "error", message: "" }
 
   const [editModal, setEditModal] = useState(false);
   const [editCustomer, setEditCustomer] = useState(null);
@@ -177,10 +179,79 @@ export default function Customers() {
     const matchesRole =
       roleFilter === "all" ||
       customer.user_roles?.role_name?.toLowerCase() === roleFilter.toLowerCase();
-    return matchesSearch && matchesRole;
+    const matchesStatus =
+      statusFilter === "all" ||
+      (customer.status || "active").toLowerCase() === statusFilter.toLowerCase();
+    return matchesSearch && matchesRole && matchesStatus;
   });
 
+  const pendingCount = customerList.filter(c => c.status === "pending").length;
+
   const uniqueRoles = roles.map(r => r.role_name).filter(r => r !== 'admin' && r !== 'staff');
+
+  // Auto-dismiss notifications
+  useEffect(() => {
+    if (notification) {
+      const timer = setTimeout(() => setNotification(null), 5000);
+      return () => clearTimeout(timer);
+    }
+  }, [notification]);
+
+  async function handleApprove(customer) {
+    try {
+      const { error } = await supabase
+        .from("users")
+        .update({ status: "active" })
+        .eq("user_id", customer.user_id);
+      if (error) throw error;
+
+      // Update local state
+      setCustomerList((prev) =>
+        prev.map((c) =>
+          c.user_id === customer.user_id ? { ...c, status: "active" } : c
+        )
+      );
+
+      // Send approval email
+      try {
+        await fetch("/api/send-email", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            type: "account_approved",
+            customerName: customer.fullname,
+            customerEmail: customer.email,
+          }),
+        });
+        setNotification({ type: "success", message: `${customer.fullname}'s account has been approved. An email notification has been sent to ${customer.email}.` });
+      } catch (emailErr) {
+        // Account approved but email failed
+        setNotification({ type: "success", message: `${customer.fullname}'s account has been approved, but the email notification could not be sent.` });
+      }
+    } catch (error) {
+      setNotification({ type: "error", message: "Failed to approve account: " + error.message });
+    }
+  }
+
+  async function handleReject(customer) {
+    if (!window.confirm(`Are you sure you want to reject ${customer.fullname}'s account?`)) return;
+    try {
+      const { error } = await supabase
+        .from("users")
+        .update({ status: "rejected" })
+        .eq("user_id", customer.user_id);
+      if (error) throw error;
+
+      setCustomerList((prev) =>
+        prev.map((c) =>
+          c.user_id === customer.user_id ? { ...c, status: "rejected" } : c
+        )
+      );
+      setNotification({ type: "success", message: `${customer.fullname}'s account has been rejected.` });
+    } catch (error) {
+      setNotification({ type: "error", message: "Failed to reject account: " + error.message });
+    }
+  }
 
   if (loading)
     return (
@@ -192,6 +263,15 @@ export default function Customers() {
 
   return (
     <div className="customers-section">
+      {/* NOTIFICATION TOAST */}
+      {notification && (
+        <div className={`cs-toast cs-toast-${notification.type}`}>
+          {notification.type === "success" ? <CheckCircle size={18} /> : <XCircle size={18} />}
+          <span>{notification.message}</span>
+          <button className="cs-toast-close" onClick={() => setNotification(null)}>&times;</button>
+        </div>
+      )}
+
       <div className="customers-header">
         <div>
           <h2 className="customers-title">
@@ -204,6 +284,26 @@ export default function Customers() {
           <RefreshCcw size={16} className={loading ? "spin" : ""} />
           Refresh
         </button>
+      </div>
+
+      {/* STATUS FILTER TABS */}
+      <div className="cs-status-tabs">
+        {[
+          { key: "all", label: "All Accounts", icon: null },
+          { key: "pending", label: "Pending Approval", icon: <Clock size={14} />, count: pendingCount },
+          { key: "active", label: "Active", icon: <CheckCircle size={14} /> },
+          { key: "rejected", label: "Rejected", icon: <XCircle size={14} /> },
+        ].map((tab) => (
+          <button
+            key={tab.key}
+            className={`cs-tab-pill ${statusFilter === tab.key ? "cs-tab-active" : ""} ${tab.key === "pending" && pendingCount > 0 ? "cs-tab-pending-highlight" : ""}`}
+            onClick={() => setStatusFilter(tab.key)}
+          >
+            {tab.icon}
+            {tab.label}
+            {tab.count > 0 && <span className="cs-tab-counter">{tab.count}</span>}
+          </button>
+        ))}
       </div>
 
       <div className="customers-controls">
@@ -258,7 +358,7 @@ export default function Customers() {
                 </tr>
               ) : (
                 filteredCustomers.map((customer) => (
-                  <tr key={customer.user_id}>
+                  <tr key={customer.user_id} className={customer.status === "pending" ? "cs-row-pending" : ""}>
                     <td data-label="Full Name" className="font-semibold">
                       {customer.fullname}
                     </td>
@@ -294,9 +394,13 @@ export default function Customers() {
                     </td>
                     <td data-label="Status">
                       <span className={`badge ${
-                        customer.status === "active" || !customer.status
-                          ? "badge-active"
-                          : "badge-inactive"
+                        customer.status === "pending"
+                          ? "badge-pending"
+                          : customer.status === "rejected"
+                            ? "badge-rejected"
+                            : customer.status === "active" || !customer.status
+                              ? "badge-active"
+                              : "badge-inactive"
                       }`}>
                         {customer.status || "active"}
                       </span>
@@ -310,8 +414,23 @@ export default function Customers() {
                     </td>
                     <td data-label="Actions">
                       <div className="action-buttons">
-                        <button className="btn-edit" onClick={() => openEditModal(customer)}>Edit</button>
-                        <button className="btn-delete" onClick={() => openDeleteModal(customer)}>Delete</button>
+                        {customer.status === "pending" ? (
+                          <>
+                            <button className="btn-approve" onClick={() => handleApprove(customer)}>
+                              <UserCheck size={13} />
+                              Approve
+                            </button>
+                            <button className="btn-reject" onClick={() => handleReject(customer)}>
+                              <UserX size={13} />
+                              Reject
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button className="btn-edit" onClick={() => openEditModal(customer)}>Edit</button>
+                            <button className="btn-delete" onClick={() => openDeleteModal(customer)}>Delete</button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>

@@ -91,6 +91,28 @@
    .rpt-preview-table td { padding:12px 16px; border-bottom:1px solid #e2e8f0; color:#334155; white-space:nowrap; }
    .rpt-preview-table tbody tr:hover { background-color:#f1f5f9; }
 
+   .rpt-preview-letterhead {
+     padding: 16px 24px 0;
+     background: white;
+   }
+   .rpt-preview-letterhead .bisu-print-header {
+     margin-bottom: 12px;
+   }
+   .rpt-print-report-btn {
+     background: #f1f5f9;
+     color: #1e3a8a;
+     border: 1px solid #cbd5e1;
+     padding: 10px 16px;
+     font-weight: 600;
+     border-radius: 10px;
+     cursor: pointer;
+     transition: all 0.2s;
+   }
+   .rpt-print-report-btn:hover {
+     background: #e2e8f0;
+     color: #1a3a6b;
+   }
+
    /* ── Dark Mode ───────────────────────────────────────────────────────────── */
    .dashboard-dark .reports-title,
    .dashboard-dark .rpt-quick-title,

@@ -5,41 +5,116 @@ import { supabase } from "@/lib/supabase";
 
 export async function POST(req) {
   try {
-    const { email, password } = await req.json();
+    const { identifier, password, loginType } = await req.json();
 
-    // 1. Kunin ang user kasama ang role at profile data gamit ang joins
-    const { data: user, error } = await supabase
+    if (!identifier || !password || !loginType) {
+      return Response.json({ message: "Missing required fields" }, { status: 400 });
+    }
+
+    let userId = null;
+
+    // 1. Find user based on login type
+    if (loginType === "campus") {
+      // Lookup by student_id_number in student_profiles
+      const { data: studentProfile, error: studentError } = await supabase
+        .from("student_profiles")
+        .select("user_id")
+        .eq("student_id_number", identifier)
+        .maybeSingle();
+
+      if (studentProfile) {
+        userId = studentProfile.user_id;
+      } else {
+        // Fallback: Lookup by employee_id in faculty_profiles
+        const { data: facultyProfile, error: facultyError } = await supabase
+          .from("faculty_profiles")
+          .select("user_id")
+          .eq("employee_id", identifier)
+          .maybeSingle();
+
+        if (facultyProfile) {
+          userId = facultyProfile.user_id;
+        } else {
+          return Response.json({ message: "Invalid ID Number or Password" }, { status: 401 });
+        }
+      }
+
+    } else if (loginType === "external") {
+      // Lookup by username in users table
+      const { data: user, error } = await supabase
+        .from("users")
+        .select("user_id")
+        .eq("username", identifier.toLowerCase())
+        .single();
+
+      if (error || !user) {
+        return Response.json({ message: "Invalid Username or Password" }, { status: 401 });
+      }
+      userId = user.user_id;
+
+    } else {
+      return Response.json({ message: "Invalid login type" }, { status: 400 });
+    }
+
+    // 2. Get full user data with joins
+    const { data: user, error: userError } = await supabase
       .from("users")
       .select(`
-        user_id, email, password, fname, mname, lname, ext, 
+        user_id, email, password, fname, mname, lname, ext, email_verified, status,
         user_role_id,
         user_roles!inner(role_name),
         student_profiles(student_id_number),
         faculty_profiles(employee_id, departments(department_name))
       `)
-      .eq("email", email)
+      .eq("user_id", userId)
       .single();
 
-    if (error || !user) {
+    if (userError || !user) {
       return Response.json({ message: "Invalid credentials" }, { status: 401 });
     }
 
-    // 2. Compare hashed password
+    // 3. Check email verification
+    if (!user.email_verified) {
+      return Response.json({ 
+        message: "Please verify your email first. Check your inbox for the verification code.",
+        requiresVerification: true,
+        email: user.email
+      }, { status: 403 });
+    }
+
+    // 4. Check admin approval status (exempt admin & staff)
+    const roleName = user.user_roles?.role_name?.toLowerCase() || "customer";
+    if (roleName !== "admin" && roleName !== "staff") {
+      if (user.status === "pending") {
+        return Response.json({
+          message: "Your account is currently pending administrator approval. You will receive an email once your account is approved.",
+          status: "pending"
+        }, { status: 403 });
+      }
+
+      if (user.status === "rejected" || user.status === "inactive") {
+        return Response.json({
+          message: "Your account is not active or has been declined. Please contact the administrator for assistance.",
+          status: "inactive"
+        }, { status: 403 });
+      }
+    }
+
+    // 4. Compare hashed password
     const isPasswordCorrect = await compare(password, user.password);
     if (!isPasswordCorrect) {
       return Response.json({ message: "Invalid credentials" }, { status: 401 });
     }
 
-    // 3. Isama ang role at type sa JWT payload
-    const roleName = user.user_roles?.role_name || "customer";
+    // 5. Build response data (roleName already resolved above)
     
-    // Validate whether the relation is an array or a 1:1 scalar object
     const sp = Array.isArray(user.student_profiles) ? user.student_profiles[0] : user.student_profiles;
     const fp = Array.isArray(user.faculty_profiles) ? user.faculty_profiles[0] : user.faculty_profiles;
     
     const studentId = sp?.student_id_number || null;
     const facultyData = fp || null;
 
+    // 6. Generate JWT
     const token = jwt.sign(
       { 
         userId: user.user_id, 

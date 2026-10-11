@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { Plus, Edit, Trash2, Receipt, TrendingUp, Hash, CheckCircle, AlertCircle, Search, Printer, ChevronDown, X } from "lucide-react";
+import { printHeaderCSS, printHeaderHTML } from "@/lib/printHeader";
 import "./receipts.styles.css";
 
 export default function ReceiptsPage() {
@@ -251,10 +252,12 @@ export default function ReceiptsPage() {
       <html>
       <head>
         <title>Receipt - ${item.receipt_number}</title>
+        <base href="${typeof window !== 'undefined' ? window.location.origin : ''}/">
         <style>
           @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap');
 
           * { margin: 0; padding: 0; box-sizing: border-box; }
+          ${printHeaderCSS}
 
           html, body {
             width: 100%;
@@ -536,9 +539,7 @@ export default function ReceiptsPage() {
           <div class="torn-edge-top"></div>
           <div class="receipt">
 
-            <div class="store-name">PBS BISU</div>
-            <div class="store-sub">Production Business Services</div>
-            <div class="store-addr">Bilar, Bohol · Philippines</div>
+            ${printHeaderHTML({ variant: 'receipt' })}
 
             <div class="sep-double"></div>
 
