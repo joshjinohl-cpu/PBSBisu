@@ -568,7 +568,7 @@ export default function Inventory() {
                       <td data-label="Stock">
                         <div className="stock-cell">
                           <span className="stock-val">
-                            {item.stock_quantity}{item.unit ? ` ${item.unit}` : ''}
+                            {item.stock_quantity}
                           </span>
                           {item.stock_quantity <= 10 &&
                             item.stock_quantity > 0 && (
