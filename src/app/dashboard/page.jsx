@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, Suspense, useRef } from "react";
-import { useRouter, useSearchParams } from "next/navigation"; 
+import { useRouter, useSearchParams } from "next/navigation";
 import "./dashboard.styles.css";
 import Sidebar from "@/components/sidebar";
 import CartSidebar from "@/components/cart-sidebar";
@@ -44,48 +44,48 @@ import AnnouncementDropdown from "@/components/announcement-dropdown";
 
 // Admin navigation items including Trash & Archive
 const ADMIN_NAV_ITEMS = [
-  { key: "Home",          label: "Home",               icon: Home },
-  { key: "Catalog",       label: "Product & Services", icon: BookOpen },
-  { key: "Overview",      label: "Overview",           icon: LayoutDashboard },
-  { key: "Announcements", label: "Post Announcement",  icon: Megaphone },
-  { key: "Inventory",     label: "Inventory",          icon: Package },
-  { key: "Orders",        label: "Orders",             icon: ShoppingBag },
-  { key: "Services",      label: "Services",           icon: Printer },
-  { key: "Reservations",  label: "Reservations",       icon: CalendarCheck },
-  { key: "Customers",     label: "Customers",          icon: Users },
-  { key: "Staff",         label: "Staff",              icon: UserCog },
-  { key: "OtpRequests",   label: "OTP Requests",       icon: Key },
-  { key: "Reports",       label: "Reports",            icon: BarChart3 },
-  { key: "SchoolYears",   label: "School Years",       icon: GraduationCap },
-  { key: "Cutoffs",       label: "Closed Order Periods", icon: Scissors },
-  { key: "Credits",       label: "Credits",             icon: HandCoins },
-  { key: "Ratings",       label: "Ratings",            icon: Star },
-  { key: "Archive",       label: "Trash & Archive",    icon: Trash2 },
+  { key: "Home", label: "Home", icon: Home },
+  { key: "Catalog", label: "Product & Services", icon: BookOpen },
+  { key: "Overview", label: "Overview", icon: LayoutDashboard },
+  { key: "Announcements", label: "Post Announcement", icon: Megaphone },
+  { key: "Inventory", label: "Inventory", icon: Package },
+  { key: "Orders", label: "Orders", icon: ShoppingBag },
+  { key: "Services", label: "Services", icon: Printer },
+  { key: "Reservations", label: "Reservations", icon: CalendarCheck },
+  { key: "Customers", label: "Customers", icon: Users },
+  { key: "Staff", label: "Staff", icon: UserCog },
+  { key: "OtpRequests", label: "OTP Requests", icon: Key },
+  { key: "Reports", label: "Reports", icon: BarChart3 },
+  { key: "SchoolYears", label: "School Years", icon: GraduationCap },
+  { key: "Cutoffs", label: "Closed Order Periods", icon: Scissors },
+  { key: "Credits", label: "Credits", icon: HandCoins },
+  { key: "Ratings", label: "Ratings", icon: Star },
+  { key: "Archive", label: "Trash & Archive", icon: Trash2 },
 ];
 
 // Customer navigation items
 const CUSTOMER_NAV_ITEMS = [
-  { key: "Home",         label: "Home",               icon: Home },
-  { key: "Catalog",      label: "Product & Services", icon: BookOpen },
-  { key: "Orders",       label: "My Orders",          icon: ShoppingBag },
-  { key: "Reservations", label: "My Reservations",    icon: CalendarCheck },
+  { key: "Home", label: "Home", icon: Home },
+  { key: "Catalog", label: "Product & Services", icon: BookOpen },
+  { key: "Orders", label: "My Orders", icon: ShoppingBag },
+  { key: "Reservations", label: "My Reservations", icon: CalendarCheck },
 ];
 
 // Staff navigation items
 const STAFF_NAV_ITEMS = [
-  { key: "Home",         label: "Home",               icon: Home },
-  { key: "Inventory",    label: "Inventory",          icon: Package },
-  { key: "Orders",       label: "Orders",             icon: ShoppingBag },
-  { key: "Announcements",label: "Post Announcement",  icon: Megaphone },
-  { key: "Services",     label: "Services",           icon: Printer },
-  { key: "Reservations", label: "Reservations",       icon: CalendarCheck },
-  { key: "Customers",    label: "Customers",          icon: Users },
-  { key: "Reports",      label: "Reports",            icon: BarChart3 },
-  { key: "SchoolYears",   label: "School Years",       icon: GraduationCap },
-  { key: "Cutoffs",       label: "Closed Order Periods", icon: Scissors },
-  { key: "Credits",       label: "Credits",             icon: HandCoins },
-  { key: "Ratings",       label: "Ratings",            icon: Star },
-  { key: "Archive",      label: "Trash & Archive",    icon: Trash2 },
+  { key: "Home", label: "Home", icon: Home },
+  { key: "Inventory", label: "Inventory", icon: Package },
+  { key: "Orders", label: "Orders", icon: ShoppingBag },
+  { key: "Announcements", label: "Post Announcement", icon: Megaphone },
+  { key: "Services", label: "Services", icon: Printer },
+  { key: "Reservations", label: "Reservations", icon: CalendarCheck },
+  { key: "Customers", label: "Customers", icon: Users },
+  { key: "Reports", label: "Reports", icon: BarChart3 },
+  { key: "SchoolYears", label: "School Years", icon: GraduationCap },
+  { key: "Cutoffs", label: "Closed Order Periods", icon: Scissors },
+  { key: "Credits", label: "Credits", icon: HandCoins },
+  { key: "Ratings", label: "Ratings", icon: Star },
+  { key: "Archive", label: "Trash & Archive", icon: Trash2 },
 ];
 
 function DashboardContent() {
@@ -142,15 +142,15 @@ function DashboardContent() {
     const token = localStorage.getItem("token");
     const storedUser = localStorage.getItem("user");
 
-    if (!token) { 
-      router.push("/signin"); 
-      return; 
+    if (!token) {
+      router.push("/signin");
+      return;
     }
-    
+
     if (storedUser) {
-      try { 
+      try {
         const user = JSON.parse(storedUser);
-        setUserData(user); 
+        setUserData(user);
 
         // Initial tab setting if none provided in URL
         if (!searchParams.get("tab") && !activeTab) {
@@ -162,9 +162,9 @@ function DashboardContent() {
           fetchNewCustomerCount();
           fetchPendingCounts();
         }
-      } 
-      catch (e) { 
-        setUserData({ name: "Admin" }); 
+      }
+      catch (e) {
+        setUserData({ name: "Admin" });
       }
     }
   }, [router]);
@@ -173,26 +173,26 @@ function DashboardContent() {
   const fetchNewCustomerCount = async () => {
     try {
       const { supabase } = await import("@/lib/supabase");
-        const { data, count, error } = await supabase
-          .from('users')
-          .select('created_at, user_roles!inner(role_name)', { count: 'exact' })
-          .not('status', 'eq', 'active')
-          .neq('user_roles.role_name', 'admin')
-          .order('created_at', { ascending: false })
-          .limit(1);
+      const { data, count, error } = await supabase
+        .from('users')
+        .select('created_at, user_roles!inner(role_name)', { count: 'exact' })
+        .not('status', 'eq', 'active')
+        .neq('user_roles.role_name', 'admin')
+        .order('created_at', { ascending: false })
+        .limit(1);
 
       if (!error) {
         const latestTime = data?.length > 0 ? new Date(data[0].created_at).getTime() : 0;
         setNewCustomerCount({ count: count || 0, latestTime });
       }
-    } catch (e) {}
+    } catch (e) { }
   };
 
   // Fetch pending counts for Sidebar badges (OTP, Orders, Reservations)
   const fetchPendingCounts = async () => {
     try {
       const { supabase } = await import("@/lib/supabase");
-      
+
       const { data: otpData, count: otpCount } = await supabase
         .from('users')
         .select('otp_requested_at', { count: 'exact' })
@@ -285,7 +285,7 @@ function DashboardContent() {
     const syncCart = () => {
       const saved = localStorage.getItem("pendingOrder");
       if (saved) {
-        try { setCart(JSON.parse(saved)); } catch (e) {}
+        try { setCart(JSON.parse(saved)); } catch (e) { }
       } else {
         setCart([]);
       }
@@ -323,43 +323,43 @@ function DashboardContent() {
     // Customer view — limited tabs only
     if (userData?.role !== "admin" && userData?.role !== "staff") {
       switch (activeTab) {
-        case "Home":         return <HomeView />;
-        case "Catalog":      return <CatalogView />;
-        case "Orders":       return <OrdersPage />;
+        case "Home": return <HomeView />;
+        case "Catalog": return <CatalogView />;
+        case "Orders": return <OrdersPage />;
         case "Reservations": return <MyReservations />;
-        default:             return <HomeView />;
+        default: return <HomeView />;
       }
     }
 
     // Admin and Staff view — full access
     switch (activeTab) {
-      case "Home":          return <HomeView />;
-      case "Catalog":       return <CatalogView />;
-      case "Overview":      return <Overview />;
+      case "Home": return <HomeView />;
+      case "Catalog": return <CatalogView />;
+      case "Overview": return <Overview />;
       case "Announcements": return <PostAnnouncement />;
-      case "Inventory":     return <Inventory />;
-      case "Orders":        return <OrdersPage />;
-      case "Services":      return <AuxiliaryServices />;
-      case "Reservations":  return <AdminReservations />;
-      case "Customers":     return <Customers />;
-      case "Staff":         return <StaffPage />;
-      case "OtpRequests":   return <OtpRequestsPage />;
-      case "Reports":       return <ReportsPage />;
-      case "SchoolYears":   return <SchoolYearsPage />;
-      case "Cutoffs":       return <CutoffsPage />;
-      case "Credits":       return <CreditsPage />;
-      case "Receipts":      return <ReceiptsPage />;
-      case "Ratings":       return <RatingsPage />;
-      case "Archive":       return <ArchivePage />;
-      default:              return <Overview />;
+      case "Inventory": return <Inventory />;
+      case "Orders": return <OrdersPage />;
+      case "Services": return <AuxiliaryServices />;
+      case "Reservations": return <AdminReservations />;
+      case "Customers": return <Customers />;
+      case "Staff": return <StaffPage />;
+      case "OtpRequests": return <OtpRequestsPage />;
+      case "Reports": return <ReportsPage />;
+      case "SchoolYears": return <SchoolYearsPage />;
+      case "Cutoffs": return <CutoffsPage />;
+      case "Credits": return <CreditsPage />;
+      case "Receipts": return <ReceiptsPage />;
+      case "Ratings": return <RatingsPage />;
+      case "Archive": return <ArchivePage />;
+      default: return <Overview />;
     }
   };
 
   return (
     <div className={`db-layout ${sidebarCollapsed ? "db-collapsed" : ""}`}>
-      
+
       {/* Sidebar Navigation */}
-      <Sidebar 
+      <Sidebar
         userData={userData}
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -388,7 +388,7 @@ function DashboardContent() {
 
       {/* Main Content Area */}
       <div className="db-main-area">
-        
+
         {/* Top Header Bar */}
         <header className="db-topbar">
           <div className="db-topbar-left">
@@ -403,8 +403,8 @@ function DashboardContent() {
             <h1 className="db-page-title">
               {(() => {
                 const role = userData?.role?.toLowerCase();
-                const items = role === "admin" 
-                  ? ADMIN_NAV_ITEMS 
+                const items = role === "admin"
+                  ? ADMIN_NAV_ITEMS
                   : (role === "staff" ? STAFF_NAV_ITEMS : CUSTOMER_NAV_ITEMS);
                 return items.find(n => n.key === activeTab)?.label || activeTab;
               })()}
@@ -413,9 +413,9 @@ function DashboardContent() {
           <div className="db-topbar-right">
             {/* Announcement Bell */}
             <div className="ann-notif-wrapper" style={{ position: 'relative' }}>
-              <button 
-                className="db-topbar-btn" 
-                onClick={handleBellClick} 
+              <button
+                className="db-topbar-btn"
+                onClick={handleBellClick}
                 title="View Announcements"
               >
                 <Bell size={19} className={unreadAnnouncements > 0 ? "bell-pulse" : ""} />
@@ -431,8 +431,8 @@ function DashboardContent() {
 
             {/* Cart button in topbar — for customers only */}
             {userData?.role !== "admin" && userData?.role !== "staff" && (
-              <button 
-                className="db-topbar-btn cart-trigger" 
+              <button
+                className="db-topbar-btn cart-trigger"
                 onClick={() => setIsCartOpen(true)}
                 title="View Cart"
               >
@@ -486,7 +486,7 @@ function DashboardContent() {
         <main className="db-content">
           {renderContent()}
         </main>
-        
+
         {/* Global Footer - Minimal version for Dashboard */}
         <Footer variant="dashboard" />
       </div>
@@ -512,11 +512,11 @@ function DashboardContent() {
       )}
 
       {/* Cart Sidebar Drawer */}
-      <CartSidebar 
-        isOpen={isCartOpen} 
-        onClose={() => setIsCartOpen(false)} 
-        cart={cart} 
-        onUpdateCart={setCart} 
+      <CartSidebar
+        isOpen={isCartOpen}
+        onClose={() => setIsCartOpen(false)}
+        cart={cart}
+        onUpdateCart={setCart}
       />
 
       {/* Auto Rating Popup for Customers */}

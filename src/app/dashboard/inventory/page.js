@@ -56,11 +56,11 @@ export default function Inventory() {
   const [categories, setCategories] = useState([]);
 
   // Modal State
-  const [modalConfig, setModalConfig] = useState({ 
-    isOpen: false, 
-    title: "", 
-    message: "", 
-    type: "info", 
+  const [modalConfig, setModalConfig] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+    type: "info",
     onConfirm: null,
     onCancel: null
   });
@@ -73,7 +73,7 @@ export default function Inventory() {
       message,
       type: "warning",
       onConfirm,
-      onCancel: () => {}
+      onCancel: () => { }
     });
   };
 
@@ -129,7 +129,7 @@ export default function Inventory() {
         const saleStats = salesMap[p.product_id] || { qty: 0, rev: 0 };
         let catName = p.product_category?.category_name || "Uncategorized";
         if (catName === "Fresh Fish") catName = "Fish Product";
-        
+
         return {
           ...p,
           category: catName,
@@ -240,8 +240,8 @@ export default function Inventory() {
           // Soft delete: update is_deleted flag
           const { error } = await supabase
             .from("products")
-            .update({ 
-              is_deleted: true, 
+            .update({
+              is_deleted: true,
               deleted_at: new Date().toISOString()
             })
             .eq("product_id", id);
@@ -326,7 +326,7 @@ export default function Inventory() {
       }]);
       if (error) throw error;
       showToast("Promotion created successfully! Check Announcements.", "success");
-    } catch(e) {
+    } catch (e) {
       showToast("Promotion error: " + e.message, "error");
     }
   };
@@ -395,7 +395,7 @@ export default function Inventory() {
 
   const filteredProducts = products.filter((item) => {
     const matchSearch = item.product_name.toLowerCase().includes(searchTerm.toLowerCase());
-    
+
     let matchStock = true;
     if (stockFilter === "instock") matchStock = item.stock_quantity > 10;
     else if (stockFilter === "low") matchStock = item.stock_quantity > 0 && item.stock_quantity <= 10;
@@ -506,6 +506,7 @@ export default function Inventory() {
                 <th>IMAGE</th>
                 <th>NAME</th>
                 <th>STOCK</th>
+                <th>UNIT</th>
                 <th>EXPIRY</th>
                 <th>COST</th>
                 <th>PRICE</th>
@@ -567,7 +568,7 @@ export default function Inventory() {
                       <td data-label="Stock">
                         <div className="stock-cell">
                           <span className="stock-val">
-                            {item.stock_quantity}
+                            {item.stock_quantity}{item.unit ? ` ${item.unit}` : ''}
                           </span>
                           {item.stock_quantity <= 10 &&
                             item.stock_quantity > 0 && (
@@ -580,17 +581,22 @@ export default function Inventory() {
                           )}
                         </div>
                       </td>
+                      <td data-label="Unit">
+                        <span className="font-medium text-gray-700" style={{ textTransform: 'uppercase' }}>
+                          {item.unit || '—'}
+                        </span>
+                      </td>
                       <td data-label="Expiry">
                         {(() => {
-                           if (!item.expiration_date) return <span className="text-gray-400">—</span>;
-                           const today = new Date();
-                           today.setHours(0,0,0,0);
-                           const exp = new Date(item.expiration_date);
-                           exp.setHours(0,0,0,0);
-                           const daysLeft = Math.round((exp - today) / (1000 * 60 * 60 * 24));
-                           if (daysLeft < 0) return <span className="status-badge status-out">Expired</span>;
-                           if (daysLeft <= 7) return <span className="status-badge status-low">Expiring in {daysLeft}d</span>;
-                           return <span className="font-semibold text-gray-700">{new Date(item.expiration_date).toLocaleDateString()}</span>;
+                          if (!item.expiration_date) return <span className="text-gray-400">—</span>;
+                          const today = new Date();
+                          today.setHours(0, 0, 0, 0);
+                          const exp = new Date(item.expiration_date);
+                          exp.setHours(0, 0, 0, 0);
+                          const daysLeft = Math.round((exp - today) / (1000 * 60 * 60 * 24));
+                          if (daysLeft < 0) return <span className="status-badge status-out">Expired</span>;
+                          if (daysLeft <= 7) return <span className="status-badge status-low">Expiring in {daysLeft}d</span>;
+                          return <span className="font-semibold text-gray-700">{new Date(item.expiration_date).toLocaleDateString()}</span>;
                         })()}
                       </td>
                       <td data-label="Cost">
@@ -638,18 +644,18 @@ export default function Inventory() {
                       </td>
                       <td data-label="Action" className="action-cell">
                         {item.expiration_date && (() => {
-                           const daysLeft = Math.round((new Date(item.expiration_date).setHours(0,0,0,0) - new Date().setHours(0,0,0,0)) / (1000 * 60 * 60 * 24));
-                           return (daysLeft <= 7 && daysLeft >= 0);
+                          const daysLeft = Math.round((new Date(item.expiration_date).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / (1000 * 60 * 60 * 24));
+                          return (daysLeft <= 7 && daysLeft >= 0);
                         })() && (
-                          <button
-                            className="edit-icon-btn"
-                            style={{ color: '#f59e0b', background: '#fffbeb', borderColor: '#fef3c7', padding: '6px 8px' }}
-                            title="Promote Item"
-                            onClick={() => handlePromoteExpiring(item)}
-                          >
-                            <Megaphone size={16} style={{ strokeWidth: 2.5 }} />
-                          </button>
-                        )}
+                            <button
+                              className="edit-icon-btn"
+                              style={{ color: '#f59e0b', background: '#fffbeb', borderColor: '#fef3c7', padding: '6px 8px' }}
+                              title="Promote Item"
+                              onClick={() => handlePromoteExpiring(item)}
+                            >
+                              <Megaphone size={16} style={{ strokeWidth: 2.5 }} />
+                            </button>
+                          )}
                         <button
                           className="edit-icon-btn"
                           onClick={() => openEditModal(item)}
@@ -777,15 +783,18 @@ export default function Inventory() {
                   <label>
                     Unit <span className="required">*</span>
                   </label>
-                  <input
-                    type="text"
+                  <select
                     required
-                    placeholder="e.g., kg, pcs, liter"
                     value={newProduct.unit}
                     onChange={(e) =>
                       setNewProduct({ ...newProduct, unit: e.target.value })
                     }
-                  />
+                    className="modal-select"
+                  >
+                    <option value="">Select Unit</option>
+                    <option value="kg">kg (Kilogram)</option>
+                    <option value="pcs">pcs (Pieces)</option>
+                  </select>
                 </div>
               </div>
 
@@ -1034,9 +1043,7 @@ export default function Inventory() {
 
                 <div className="form-group">
                   <label>Unit</label>
-                  <input
-                    type="text"
-                    placeholder="e.g., kg, pcs, liter"
+                  <select
                     value={editingProduct.unit}
                     onChange={(e) =>
                       setEditingProduct({
@@ -1044,7 +1051,12 @@ export default function Inventory() {
                         unit: e.target.value,
                       })
                     }
-                  />
+                    className="modal-select"
+                  >
+                    <option value="">Select Unit</option>
+                    <option value="kg">kg (Kilogram)</option>
+                    <option value="pcs">pcs (Pieces)</option>
+                  </select>
                 </div>
               </div>
 
@@ -1120,9 +1132,8 @@ export default function Inventory() {
               <div className="form-group">
                 <label>Product Image (Optional)</label>
                 <div
-                  className={`dropzone${
-                    isEditDragging ? " dropzone-active" : ""
-                  }`}
+                  className={`dropzone${isEditDragging ? " dropzone-active" : ""
+                    }`}
                   onDrop={(e) => handleDrop(e, true)}
                   onDragOver={(e) => handleDragOver(e, true)}
                   onDragLeave={() => handleDragLeave(true)}

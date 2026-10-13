@@ -3,7 +3,7 @@
 import React from "react";
 import { useRouter } from "next/navigation";
 import {
-  LogOut, Settings, 
+  LogOut, Settings,
   LayoutDashboard, Package, ShoppingCart,
   Users, BarChart3, ChevronLeft, ChevronRight, Menu,
   Megaphone, CalendarCheck, Home, BookOpen, Printer, ShoppingBag, UserCog,
@@ -12,57 +12,57 @@ import {
 
 // Admin navigation items
 const ADMIN_NAV_ITEMS = [
-  { key: "Home",          label: "Home",               icon: Home },
-  { key: "Catalog",       label: "Product & Services", icon: BookOpen },
-  { key: "Overview",      label: "Overview",           icon: LayoutDashboard },
-  { key: "Announcements", label: "Post Announcement",  icon: Megaphone },
-  { key: "Inventory",     label: "Inventory",          icon: Package },
-  { key: "Orders",        label: "Orders",             icon: ShoppingBag },
-  { key: "Services",      label: "Services",           icon: Printer },
-  { key: "Reservations",  label: "Reservations",       icon: CalendarCheck },
-  { key: "Customers",     label: "Customers",          icon: Users },
-  { key: "Staff",         label: "Staff",              icon: UserCog },
-  { key: "OtpRequests",   label: "OTP Requests",       icon: Key },
-  { key: "Reports",       label: "Reports",            icon: BarChart3 },
-  { key: "SchoolYears",   label: "School Years",       icon: GraduationCap },
-  { key: "Cutoffs",       label: "Closed Order Periods", icon: Scissors },
-  { key: "Credits",       label: "Credits",             icon: HandCoins },
-  { key: "Ratings",       label: "Ratings",            icon: Star },
-  { key: "Archive",       label: "Trash & Archive",    icon: Trash2 },
+  { key: "Home", label: "Home", icon: Home },
+  { key: "Catalog", label: "Product & Services", icon: BookOpen },
+  { key: "Overview", label: "Overview", icon: LayoutDashboard },
+  { key: "Announcements", label: "Post Announcement", icon: Megaphone },
+  { key: "Inventory", label: "Inventory", icon: Package },
+  { key: "Orders", label: "Orders", icon: ShoppingBag },
+  { key: "Services", label: "Services", icon: Printer },
+  { key: "Reservations", label: "Reservations", icon: CalendarCheck },
+  { key: "Customers", label: "Customers", icon: Users },
+  { key: "Staff", label: "Staff", icon: UserCog },
+  { key: "OtpRequests", label: "OTP Requests", icon: Key },
+  { key: "Reports", label: "Reports", icon: BarChart3 },
+  { key: "SchoolYears", label: "School Years", icon: GraduationCap },
+  { key: "Cutoffs", label: "Closed Order Periods", icon: Scissors },
+  { key: "Credits", label: "Credits", icon: HandCoins },
+  { key: "Ratings", label: "Ratings", icon: Star },
+  { key: "Archive", label: "Trash & Archive", icon: Trash2 },
 ];
 
 // Customer navigation items
 const CUSTOMER_NAV_ITEMS = [
-  { key: "Home",         label: "Home",               icon: Home },
-  { key: "Catalog",      label: "Product & Services", icon: BookOpen },
-  { key: "Orders",       label: "My Orders",          icon: ShoppingBag },
-  { key: "Reservations", label: "My Reservations",    icon: CalendarCheck },
+  { key: "Home", label: "Home", icon: Home },
+  { key: "Catalog", label: "Product & Services", icon: BookOpen },
+  { key: "Orders", label: "My Orders", icon: ShoppingBag },
+  { key: "Reservations", label: "My Reservations", icon: CalendarCheck },
 ];
 
 // Staff navigation items
 const STAFF_NAV_ITEMS = [
-  { key: "Home",         label: "Home",               icon: Home },
-  { key: "Inventory",    label: "Inventory",          icon: Package },
-  { key: "Orders",       label: "Orders",             icon: ShoppingBag },
-  { key: "Announcements",label: "Post Announcement",  icon: Megaphone },
-  { key: "Services",     label: "Services",           icon: Printer },
-  { key: "Reservations", label: "Reservations",       icon: CalendarCheck },
-  { key: "Customers",    label: "Customers",          icon: Users },
-  { key: "Reports",      label: "Reports",            icon: BarChart3 },
-  { key: "SchoolYears",   label: "School Years",       icon: GraduationCap },
-  { key: "Cutoffs",       label: "Closed Order Periods", icon: Scissors },
-  { key: "Credits",       label: "Credits",             icon: HandCoins },
-  { key: "Ratings",       label: "Ratings",            icon: Star },
-  { key: "Archive",      label: "Trash & Archive",    icon: Trash2 },
+  { key: "Home", label: "Home", icon: Home },
+  { key: "Inventory", label: "Inventory", icon: Package },
+  { key: "Orders", label: "Orders", icon: ShoppingBag },
+  { key: "Announcements", label: "Post Announcement", icon: Megaphone },
+  { key: "Services", label: "Services", icon: Printer },
+  { key: "Reservations", label: "Reservations", icon: CalendarCheck },
+  { key: "Customers", label: "Customers", icon: Users },
+  { key: "Reports", label: "Reports", icon: BarChart3 },
+  { key: "SchoolYears", label: "School Years", icon: GraduationCap },
+  { key: "Cutoffs", label: "Closed Order Periods", icon: Scissors },
+  { key: "Credits", label: "Credits", icon: HandCoins },
+  { key: "Ratings", label: "Ratings", icon: Star },
+  { key: "Archive", label: "Trash & Archive", icon: Trash2 },
 ];
 
-export default function Sidebar({ 
-  userData, 
-  activeTab, 
-  setActiveTab, 
-  sidebarCollapsed, 
-  setSidebarCollapsed, 
-  mobileSidebarOpen, 
+export default function Sidebar({
+  userData,
+  activeTab,
+  setActiveTab,
+  sidebarCollapsed,
+  setSidebarCollapsed,
+  mobileSidebarOpen,
   setMobileSidebarOpen,
   setIsCartOpen,
   cartCount = 0,
@@ -105,13 +105,13 @@ export default function Sidebar({
           <button
             key={key}
             className={`db-nav-item ${activeTab === key ? "db-nav-active" : ""}`}
-            onClick={() => { 
+            onClick={() => {
               if (href) {
                 router.push(href);
               } else {
                 router.push(`/dashboard?tab=${key}`);
               }
-              setMobileSidebarOpen(false); 
+              setMobileSidebarOpen(false);
             }}
           >
             <span className="db-nav-icon"><Icon size={19} /></span>
@@ -137,7 +137,7 @@ export default function Sidebar({
             )}
           </button>
         ))}
-        
+
         {/* Shopping Cart button — visible for customers only */}
         {userData?.role !== "admin" && userData?.role !== "staff" && (
           <button
