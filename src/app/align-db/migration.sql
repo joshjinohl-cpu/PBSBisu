@@ -57,8 +57,16 @@ ON CONFLICT (service_category_id) DO NOTHING;
 DO $$
 BEGIN
   IF NOT EXISTS (
-    SELECT 1 FROM information_schema.table_constraints
-    WHERE constraint_name = 'auxiliary_services_service_category_id_fkey'
+    SELECT 1
+    FROM pg_constraint c
+    JOIN pg_attribute src ON src.attrelid = c.conrelid AND src.attnum = c.conkey[1]
+    JOIN pg_attribute dst ON dst.attrelid = c.confrelid AND dst.attnum = c.confkey[1]
+    WHERE c.contype = 'f'
+      AND c.conrelid = 'public.auxiliary_services'::regclass
+      AND c.confrelid = 'public.service_categories'::regclass
+      AND src.attname = 'service_category_id'
+      AND dst.attname = 'service_category_id'
+      AND cardinality(c.conkey) = 1
   ) THEN
     ALTER TABLE auxiliary_services
       ADD CONSTRAINT auxiliary_services_service_category_id_fkey
@@ -73,52 +81,75 @@ ALTER TABLE orders_details DROP COLUMN IF EXISTS order_name;
 ALTER TABLE reservations DROP COLUMN IF EXISTS status;
 
 -- ── 7. Drop redundant text fields from receipts ─────────────────────────────
-ALTER TABLE receipts DROP COLUMN IF EXISTS customer_name;
-ALTER TABLE receipts DROP COLUMN IF EXISTS payment_method;
-ALTER TABLE receipts DROP COLUMN IF EXISTS items_summary;
+-- Keep these fields as receipt snapshots: the current UI and API still use them.
 
 -- ── 8. Rename products.category_id → product_category_id ────────────────────
-DO $$
-BEGIN
-  IF EXISTS (
-    SELECT 1 FROM information_schema.columns
-    WHERE table_name = 'products' AND column_name = 'category_id'
-  ) THEN
-    ALTER TABLE products RENAME COLUMN category_id TO product_category_id;
-  END IF;
-END $$;
+-- Keep products.category_id as the canonical FK column. The current app and
+-- live schema use category_id; renaming it would break product create/edit.
 
 -- ── 9. Add Foreign Keys for status_types and payment_methods ───────────────
 DO $$
 BEGIN
   -- orders -> status_types
   IF NOT EXISTS (
-    SELECT 1 FROM information_schema.table_constraints
-    WHERE constraint_name = 'orders_status_type_id_fkey'
+    SELECT 1
+    FROM pg_constraint c
+    JOIN pg_attribute src ON src.attrelid = c.conrelid AND src.attnum = c.conkey[1]
+    JOIN pg_attribute dst ON dst.attrelid = c.confrelid AND dst.attnum = c.confkey[1]
+    WHERE c.contype = 'f'
+      AND c.conrelid = 'public.orders'::regclass
+      AND c.confrelid = 'public.status_types'::regclass
+      AND src.attname = 'status_type_id'
+      AND dst.attname = 'status_type_id'
+      AND cardinality(c.conkey) = 1
   ) THEN
     ALTER TABLE orders ADD CONSTRAINT orders_status_type_id_fkey FOREIGN KEY (status_type_id) REFERENCES status_types(status_type_id);
   END IF;
 
   -- orders -> payment_methods
   IF NOT EXISTS (
-    SELECT 1 FROM information_schema.table_constraints
-    WHERE constraint_name = 'orders_payment_method_id_fkey'
+    SELECT 1
+    FROM pg_constraint c
+    JOIN pg_attribute src ON src.attrelid = c.conrelid AND src.attnum = c.conkey[1]
+    JOIN pg_attribute dst ON dst.attrelid = c.confrelid AND dst.attnum = c.confkey[1]
+    WHERE c.contype = 'f'
+      AND c.conrelid = 'public.orders'::regclass
+      AND c.confrelid = 'public.payment_methods'::regclass
+      AND src.attname = 'payment_method_id'
+      AND dst.attname = 'payment_method_id'
+      AND cardinality(c.conkey) = 1
   ) THEN
     ALTER TABLE orders ADD CONSTRAINT orders_payment_method_id_fkey FOREIGN KEY (payment_method_id) REFERENCES payment_methods(payment_method_id);
   END IF;
 
   -- service_inquiries -> status_types
   IF NOT EXISTS (
-    SELECT 1 FROM information_schema.table_constraints
-    WHERE constraint_name = 'service_inquiries_status_type_id_fkey'
+    SELECT 1
+    FROM pg_constraint c
+    JOIN pg_attribute src ON src.attrelid = c.conrelid AND src.attnum = c.conkey[1]
+    JOIN pg_attribute dst ON dst.attrelid = c.confrelid AND dst.attnum = c.confkey[1]
+    WHERE c.contype = 'f'
+      AND c.conrelid = 'public.service_inquiries'::regclass
+      AND c.confrelid = 'public.status_types'::regclass
+      AND src.attname = 'status_type_id'
+      AND dst.attname = 'status_type_id'
+      AND cardinality(c.conkey) = 1
   ) THEN
     ALTER TABLE service_inquiries ADD CONSTRAINT service_inquiries_status_type_id_fkey FOREIGN KEY (status_type_id) REFERENCES status_types(status_type_id);
   END IF;
 
   -- reservations -> status_types
   IF NOT EXISTS (
-    SELECT 1 FROM information_schema.table_constraints
-    WHERE constraint_name = 'reservations_status_type_id_fkey'
+    SELECT 1
+    FROM pg_constraint c
+    JOIN pg_attribute src ON src.attrelid = c.conrelid AND src.attnum = c.conkey[1]
+    JOIN pg_attribute dst ON dst.attrelid = c.confrelid AND dst.attnum = c.confkey[1]
+    WHERE c.contype = 'f'
+      AND c.conrelid = 'public.reservations'::regclass
+      AND c.confrelid = 'public.status_types'::regclass
+      AND src.attname = 'status_type_id'
+      AND dst.attname = 'status_type_id'
+      AND cardinality(c.conkey) = 1
   ) THEN
     ALTER TABLE reservations ADD CONSTRAINT reservations_status_type_id_fkey FOREIGN KEY (status_type_id) REFERENCES status_types(status_type_id);
   END IF;

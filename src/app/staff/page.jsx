@@ -37,10 +37,14 @@ export default function StaffDashboard() {
     if (role === "admin") { router.push("/dashboard"); return; }
     if (role !== "staff") { router.push("/catalog"); return; }
 
-    if (storedUser) {
+    if (!storedUser) return;
+
+    const frame = window.requestAnimationFrame(() => {
       try { setUserData(JSON.parse(storedUser)); }
       catch { setUserData({ name: "Staff" }); }
-    }
+    });
+
+    return () => window.cancelAnimationFrame(frame);
   }, [router]);
 
   // Lock body scroll when sidebar open on mobile

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { supabase } from "@/lib/supabase";
+import { authHeaders } from "@/lib/clientAuth";
 import { Plus, Edit, Trash2, Receipt, TrendingUp, Hash, CheckCircle, AlertCircle, Search, Printer, ChevronDown, X } from "lucide-react";
 import { printHeaderCSS, printHeaderHTML } from "@/lib/printHeader";
 import "./receipts.styles.css";
@@ -42,11 +42,11 @@ export default function ReceiptsPage() {
 
   const fetchAutocompleteData = async () => {
     try {
-      // Fetch all registered users
-      const { data: uData } = await supabase
-        .from('users')
-        .select('user_id, fname, lname')
-        .order('fname', { ascending: true });
+      const response = await fetch("/api/admin/receipts/options", {
+        headers: authHeaders(),
+      });
+      if (!response.ok) throw new Error("Failed to load receipt options");
+      const { users: uData = [], orders: oData = [] } = await response.json();
       
       let uMap = {};
       if (uData) {
@@ -57,21 +57,12 @@ export default function ReceiptsPage() {
         })));
       }
 
-      // Fetch active orders
-      const { data: oData } = await supabase
-        .from('orders')
-        .select('order_id, total_amount, user_id, shipping_fee')
-        .eq('is_deleted', false)
-        .order('order_date', { ascending: false });
-      
-      if (oData) {
-        setOrdersList(oData.map(o => ({
-          id: o.order_id,
-          amount: o.total_amount,
-          shipping_fee: o.shipping_fee || 0,
-          customer: uMap[o.user_id] || "Guest"
-        })));
-      }
+      setOrdersList(oData.map(o => ({
+        id: o.order_id,
+        amount: o.total_amount,
+        shipping_fee: o.shipping_fee || 0,
+        customer: uMap[o.user_id] || "Guest"
+      })));
     } catch (e) {
       console.error("Error fetching autocomplete data:", e);
     }
@@ -106,19 +97,9 @@ export default function ReceiptsPage() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from("receipts")
-        .select(`
-          id, receipt_number, amount, notes, issued_date, order_id,
-          customer_name, payment_method,
-          orders (
-            payment_method_id,
-            users!fk_orders_customer (fname, lname)
-          )
-        `)
-        .order("issued_date", { ascending: false });
-
-      if (error) throw error;
+      const response = await fetch("/api/receipts", { headers: authHeaders() });
+      if (!response.ok) throw new Error("Failed to load receipts");
+      const data = await response.json();
 
       // Extract details through joins
       const PM_MAP = { 1: "COD", 2: "Cash", 3: "GCASH", 4: "Maya", 5: "Credit" };
@@ -164,7 +145,7 @@ export default function ReceiptsPage() {
 
       const res = await fetch(url, { 
         method, 
-        headers: { "Content-Type": "application/json" }, 
+        headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify(payload) 
       });
       
@@ -210,7 +191,7 @@ export default function ReceiptsPage() {
   const handleDelete = async (id) => {
     if (!window.confirm("Delete this receipt?")) return;
     try {
-      const res = await fetch(`/api/receipts/${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/receipts/${id}`, { method: "DELETE", headers: authHeaders() });
       if (res.ok) { showToast("Receipt deleted!"); fetchData(); }
     } catch (e) {}
   };

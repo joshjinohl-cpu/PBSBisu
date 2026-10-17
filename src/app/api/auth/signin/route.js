@@ -1,10 +1,12 @@
 import { compare } from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { supabase } from "@/lib/supabase";
+import { getJwtSecret } from "@/lib/jwtSecret";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
 
 export async function POST(req) {
   try {
+    const supabase = getSupabaseAdmin();
     const { identifier, password, loginType } = await req.json();
 
     if (!identifier || !password || !loginType) {
@@ -60,7 +62,7 @@ export async function POST(req) {
     const { data: user, error: userError } = await supabase
       .from("users")
       .select(`
-        user_id, email, password, fname, mname, lname, ext, email_verified, status,
+        user_id, email, password, fname, mname, lname, ext, address, contact_number, email_verified, status,
         user_role_id,
         user_roles!inner(role_name),
         student_profiles(student_id_number),
@@ -121,7 +123,7 @@ export async function POST(req) {
         role: roleName, 
         userRoleId: user.user_role_id 
       },
-      process.env.JWT_SECRET || 'your-fallback-secret',
+      getJwtSecret(),
       { expiresIn: "7d" }
     );
 
@@ -133,6 +135,8 @@ export async function POST(req) {
           id: user.user_id, 
           email: user.email,
           fullname: [user.fname, user.mname, user.lname, user.ext].filter(Boolean).join(" "),
+          address: user.address || null,
+          contact_number: user.contact_number || null,
           role: roleName,
           user_role_id: user.user_role_id,
           student_id: studentId,

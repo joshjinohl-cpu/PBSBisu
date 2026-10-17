@@ -2,40 +2,14 @@
 
 import React, { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { authHeaders } from "@/lib/clientAuth";
 import { 
-  Bell, Calendar, X, Clock, 
-  CalendarCheck, Send, Info, Megaphone 
+  Bell, Calendar, X, Clock,
+  CalendarCheck, Send, Info
 } from "lucide-react";
 import "./announcements.styles.css";
 import { useModal } from "@/context/ModalContext";
-
-// Configuration for each announcement type (icon, label, color, background)
-const TYPE_CONFIG = {
-  product_availability: {
-    icon: X,
-    label: "Sold Out",
-    color: "#ef4444",
-    bg: "linear-gradient(135deg, #fee2e2 0%, #fecaca 100%)",
-  },
-  harvest_update: {
-    icon: Calendar,
-    label: "Harvest Update",
-    color: "#10b981",
-    bg: "linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%)",
-  },
-  reservation_open: {
-    icon: Bell,
-    label: "Pre-order Open",
-    color: "#f59e0b",
-    bg: "linear-gradient(135deg, #fef3c7 0%, #fde68a 100%)",
-  },
-  general: {
-    icon: Megaphone,
-    label: "Announcement",
-    color: "#6366f1",
-    bg: "linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%)",
-  },
-};
+import { ANNOUNCEMENT_TYPE_CONFIG } from "@/lib/announcementTypeConfig";
 
 export default function AnnouncementsBanner() {
   const { showModal } = useModal();
@@ -126,7 +100,7 @@ export default function AnnouncementsBanner() {
       // Send reservation request to API using product_id only (no announcement_id)
       const res = await fetch("/api/reservations", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
           user_id: userId,
           product_id: selectedAnn.product_id,
@@ -185,7 +159,7 @@ export default function AnnouncementsBanner() {
         {/* Announcement Cards Grid */}
         <div className="ann-grid">
           {visible.map((item) => {
-            const config = TYPE_CONFIG[item.announcement_type] || TYPE_CONFIG.general;
+            const config = ANNOUNCEMENT_TYPE_CONFIG[item.announcement_type] || ANNOUNCEMENT_TYPE_CONFIG.general;
             const IconComp = config.icon;
 
             // Calculate stock values from product (not from announcement)

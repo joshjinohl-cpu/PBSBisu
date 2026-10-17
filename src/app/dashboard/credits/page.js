@@ -415,7 +415,7 @@ export default function CreditsPage() {
         <div className="cr-modal-overlay" onClick={e => e.target === e.currentTarget && setModalOpen(false)}>
           <div className="cr-modal">
             <h3 style={{ fontWeight: 800, marginBottom: 4 }}>{editing ? "Edit Credit" : "Record New Credit"}</h3>
-            <p style={{ fontSize: "0.82rem", color: "#64748b", marginBottom: 8 }}>Track a customer's credit purchase</p>
+             <p style={{ fontSize: "0.82rem", color: "#64748b", marginBottom: 8 }}>Track a customer&apos;s credit purchase</p>
             <form onSubmit={handleSubmit} className="cr-form-grid">
               <div className="cr-field full">
                 <label>Customer *</label>
@@ -508,7 +508,7 @@ export default function CreditsPage() {
         <div className="cr-modal-overlay" onClick={e => e.target === e.currentTarget && setPayModalOpen(false)}>
           <div className="cr-modal" style={{ maxWidth: 420 }}>
             <h3 style={{ fontWeight: 800, marginBottom: 4 }}>Record Payment</h3>
-            <p style={{ fontSize: "0.82rem", color: "#64748b" }}>Process payment for {payingItem.customer_name}'s credit</p>
+             <p style={{ fontSize: "0.82rem", color: "#64748b" }}>Process payment for {payingItem.customer_name}&apos;s credit</p>
             <div className="cr-pay-info">
               <div className="cr-pay-row"><span>Total Credit:</span><strong>₱{Number(payingItem.total_amount).toLocaleString()}</strong></div>
               <div className="cr-pay-row"><span>Already Paid:</span><strong style={{ color: "#16a34a" }}>₱{Number(payingItem.amount_paid || 0).toLocaleString()}</strong></div>

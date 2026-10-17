@@ -1,10 +1,14 @@
-import { supabase } from "@/lib/supabase";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
+import { apiAuthErrorResponse, requireApiUser } from "@/lib/apiAuth";
 import { NextResponse } from "next/server";
 // GET: All inquiries (for Admin)
 
-export async function GET() {
+const MANAGERS = ["admin", "staff"];
+
+export async function GET(request) {
   try {
-    const { data, error } = await supabase
+    await requireApiUser(request, MANAGERS);
+    const { data, error } = await getSupabaseAdmin()
       .from("service_inquiries")
       .select(`
         *,
@@ -27,6 +31,7 @@ export async function GET() {
     }));
     return NextResponse.json(mapped);
   } catch (err) {
+    if (err?.name === "ApiAuthError") return apiAuthErrorResponse(err);
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }
@@ -34,14 +39,15 @@ export async function GET() {
 // POST: Create a new inquiry (for Customer)
 export async function POST(request) {
   try {
+    const authUser = await requireApiUser(request);
     const body = await request.json();
-    const { user_id, service_id, quantity, notes } = body;
+    const { service_id, quantity, notes } = body;
 
-    const { data, error } = await supabase
+    const { data, error } = await getSupabaseAdmin()
       .from("service_inquiries")
       .insert([
         { 
-          user_id, 
+          user_id: authUser.userId,
           service_id, 
           quantity: parseInt(quantity) || 1, 
           notes,
@@ -54,6 +60,7 @@ export async function POST(request) {
     if (error) throw error;
     return NextResponse.json(data, { status: 201 });
   } catch (err) {
+    if (err?.name === "ApiAuthError") return apiAuthErrorResponse(err);
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }

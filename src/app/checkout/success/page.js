@@ -5,17 +5,22 @@ import { CheckCircle, ShoppingBag, ArrowLeft } from "lucide-react";
 import "./success.styles.css"; // Make sure success.styles.css is in src/app/checkout/success/
 
 export default function SuccessPage() {
-  const [orderItems, setOrderItems] = useState([]);
+  const [orderItems] = useState(() => {
+    if (typeof window === "undefined") return [];
+
+    try {
+      const data = window.localStorage.getItem("lastOrderItems");
+      return data ? JSON.parse(data) : [];
+    } catch (error) {
+      console.error("Error reading last order items", error);
+      return [];
+    }
+  });
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    try {
-      const data = localStorage.getItem("lastOrderItems");
-      if (data) setOrderItems(JSON.parse(data));
-    } catch (e) {
-      console.error("Error reading last order items", e);
-    }
-    setMounted(true);
+    const frame = window.requestAnimationFrame(() => setMounted(true));
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
   const total = orderItems.reduce((sum, i) => sum + i.price * i.qty, 0);
@@ -33,7 +38,7 @@ export default function SuccessPage() {
         {/* Heading */}
         <h1 className="suc-title">Order Placed!</h1>
         <p className="suc-subtitle">
-          Thank you for your order. We're now preparing your items.
+          Thank you for your order. We&apos;re now preparing your items.
         </p>
         
         <div style={{ backgroundColor: "#eff6ff", color: "#1e3a8a", padding: "14px 16px", borderRadius: "8px", fontSize: "0.85rem", marginTop: "18px", display: "flex", gap: "10px", textAlign: "left", alignItems: "flex-start" }}>

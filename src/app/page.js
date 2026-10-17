@@ -22,7 +22,6 @@ export default function Home() {
 
   // 1. Initial Load: Simulate loading and fetch Cart from LocalStorage
   useEffect(() => {
-    setMounted(true);
     // Redirect logged-in users to dashboard unified shell
     const token = localStorage.getItem("token");
     const userStr = localStorage.getItem("user");
@@ -43,18 +42,24 @@ export default function Home() {
       return;
     }
 
+    const savedCart = localStorage.getItem("pendingOrder");
+    const frame = window.requestAnimationFrame(() => {
+      setMounted(true);
+      if (savedCart) {
+        try {
+          setCart(JSON.parse(savedCart));
+        } catch (e) {
+          console.error("Error parsing cart from localStorage", e);
+        }
+      }
+    });
+
     const timer = setTimeout(() => setLoading(false), 500);
 
-    const savedCart = localStorage.getItem("pendingOrder");
-    if (savedCart) {
-      try {
-        setCart(JSON.parse(savedCart));
-      } catch (e) {
-        console.error("Error parsing cart from localStorage", e);
-      }
-    }
-    
-    return () => clearTimeout(timer);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
   }, [router]);
 
   // 2. State Sync: Function to update Home state from Sidebar
@@ -170,7 +175,7 @@ export default function Home() {
               </div>
               <h3 className="feature-card-title">Inventory Accuracy</h3>
               <p className="feature-card-desc">
-                See what's in stock instantly. No more guessing games.
+                 See what&apos;s in stock instantly. No more guessing games.
               </p>
             </div>
           </div>

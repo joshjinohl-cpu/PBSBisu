@@ -654,7 +654,7 @@ export default function SignUp() {
 
                   <div className="auth-footer" style={{ marginTop: '20px' }}>
                     <p>
-                      Didn't receive the code?{" "}
+                       Didn&apos;t receive the code?{" "}
                       <button 
                         type="button" 
                         onClick={handleResendCode}

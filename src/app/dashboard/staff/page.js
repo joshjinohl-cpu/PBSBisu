@@ -416,7 +416,7 @@ export default function StaffPage() {
             <span className="delete-icon">🗑️</span>
             <h3 className="modal-title">Delete Staff Member</h3>
             <p className="modal-subtitle">
-              You're about to permanently remove{" "}
+               You&apos;re about to permanently remove{" "}
               <strong>{deleteStaff?.fullname}</strong>. This cannot be undone.
             </p>
             <div className="modal-actions">

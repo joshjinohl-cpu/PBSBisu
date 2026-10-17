@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { 
   CheckCircle2, AlertCircle, 
   Info, AlertTriangle, X 
@@ -18,22 +18,13 @@ const NiceModal = ({
   confirmText,
   cancelText
 }) => {
-  const [isRendered, setIsRendered] = useState(false);
-
   useEffect(() => {
-    if (isOpen) {
-      setIsRendered(true);
-      document.body.style.overflow = "hidden";
-    } else {
-      const timer = setTimeout(() => {
-        setIsRendered(false);
-        document.body.style.overflow = "unset";
-      }, 300);
-      return () => clearTimeout(timer);
-    }
-  }, [isOpen]);
+    document.body.style.overflow = isOpen ? "hidden" : "unset";
 
-  if (!isRendered && !isOpen) return null;
+    return () => {
+      if (isOpen) document.body.style.overflow = "unset";
+    };
+  }, [isOpen]);
 
   const getTypeStyles = () => {
     switch (type) {

@@ -1,11 +1,13 @@
-import { supabase } from "@/lib/supabase";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
+import { apiAuthErrorResponse, requireApiUser } from "@/lib/apiAuth";
 import { NextResponse } from "next/server";
 // GET all services with categories
 export async function GET() {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await getSupabaseAdmin()
       .from("auxiliary_services")
-      .select("*, service_categories(category_name)")
+      .select("id, name, description, price, image_url, is_deleted, service_category_id, variants, service_categories(category_name)")
+      .eq("is_deleted", false)
       .order("name");
 
     if (error) throw error;
@@ -22,6 +24,8 @@ export async function GET() {
 
 export async function POST(request) {
   try {
+    await requireApiUser(request, ["admin", "staff"]);
+    const supabase = getSupabaseAdmin();
     const body = await request.json();
     
     // Find category ID based on the input string to avoid hardcoding
@@ -52,6 +56,7 @@ export async function POST(request) {
     if (error) throw error;
     return NextResponse.json(data, { status: 201 });
   } catch (err) {
+    if (err?.name === "ApiAuthError") return apiAuthErrorResponse(err);
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }

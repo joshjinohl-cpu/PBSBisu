@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import {
   Search,
@@ -77,15 +77,9 @@ export default function Inventory() {
     });
   };
 
-  const showToast = (message, type = "error") => {
+  const showToast = useCallback((message, type = "error") => {
     setToast({ message, type });
     setTimeout(() => setToast(null), 4000);
-  };
-
-  useEffect(() => {
-    fetchProducts();
-    fetchCategories();
-    fetchLastYearPrices();
   }, []);
 
   async function fetchCategories() {
@@ -93,7 +87,7 @@ export default function Inventory() {
     if (data) setCategories(data);
   }
 
-  async function fetchProducts() {
+  const fetchProducts = useCallback(async () => {
     setLoading(true);
     const { data, error } = await supabase
       .from("products")
@@ -141,7 +135,7 @@ export default function Inventory() {
       setProducts(mapped);
     }
     setLoading(false);
-  }
+  }, [showToast]);
 
   // Fetch historical prices from last year's orders
   async function fetchLastYearPrices() {
@@ -179,6 +173,12 @@ export default function Inventory() {
     }
   }
 
+  useEffect(() => {
+    fetchProducts();
+    fetchCategories();
+    fetchLastYearPrices();
+  }, [fetchProducts]);
+
   // --- CLOUDINARY UPLOAD ---
   // Replaced with shared helper from @/lib/cloudinary
 
@@ -189,12 +189,8 @@ export default function Inventory() {
       let image_url = null;
 
       if (imageFile) {
-        try {
-          image_url = await uploadToCloudinary(imageFile);
-        } catch (uploadErr) {
-          showToast("Image upload skipped: " + uploadErr.message, "error");
-          // Continue saving the product without the image
-        }
+        // Do not create a product that appears successful when its selected image failed to upload.
+        image_url = await uploadToCloudinary(imageFile);
       }
 
       const { data: insertedProduct, error } = await supabase
@@ -261,6 +257,7 @@ export default function Inventory() {
   const openEditModal = (product) => {
     setEditingProduct({
       ...product,
+      product_category_id: product.category_id || "",
       unit: product.unit || "",
       description: product.description || "",
       harvest_date: product.harvest_date || "",

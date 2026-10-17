@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { 
   Plus, Search, X, Edit, Trash2, 
@@ -64,9 +64,10 @@ export default function AuxiliaryServices() {
 
   const [categories, setCategories] = useState([]);
 
-  useEffect(() => {
-    fetchServices();
-    fetchCategories();
+  // Show a toast notification for success or error feedback
+  const showToast = useCallback((message, type = "success") => {
+    setToast({ message, type });
+    setTimeout(() => setToast(null), 3000);
   }, []);
 
   const fetchCategories = async () => {
@@ -77,7 +78,7 @@ export default function AuxiliaryServices() {
   };
 
   // Fetch all active (non-deleted) services
-  const fetchServices = async () => {
+  const fetchServices = useCallback(async () => {
     setLoading(true);
     try {
       const { data, error } = await supabase
@@ -95,13 +96,12 @@ export default function AuxiliaryServices() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [showToast]);
 
-  // Show a toast notification for success or error feedback
-  const showToast = (message, type = "success") => {
-    setToast({ message, type });
-    setTimeout(() => setToast(null), 3000);
-  };
+  useEffect(() => {
+    fetchServices();
+    fetchCategories();
+  }, [fetchServices]);
 
   // Open the add/edit service modal and pre-fill form if editing
   const handleOpenModal = (service = null) => {

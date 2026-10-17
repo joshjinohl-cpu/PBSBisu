@@ -194,7 +194,7 @@ export default function TrackOrderPage() {
                   <div className="to-how-step">Step 03</div>
                   <div className="to-how-icon"><ShoppingBag size={32} color="#2563eb" /></div>
                   <h3 className="to-how-card-title">Receive Order</h3>
-                  <p className="to-how-card-desc">Get your items once the status reaches 'Paid/Completed'.</p>
+                   <p className="to-how-card-desc">Get your items once the status reaches &apos;Paid/Completed&apos;.</p>
                 </div>
               </div>
             </section>
@@ -218,7 +218,7 @@ export default function TrackOrderPage() {
               ) : myOrders.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '60px', background: '#fff', borderRadius: '20px', border: '1px solid #e2e8f0' }}>
                   <Package size={48} color="#cbd5e1" style={{ margin: '0 auto 15px' }} />
-                  <p style={{ color: '#94a3b8' }}>You haven't placed any orders yet.</p>
+                   <p style={{ color: '#94a3b8' }}>You haven&apos;t placed any orders yet.</p>
                 </div>
               ) : (
                 <div className="to-my-orders-list">

@@ -1,17 +1,21 @@
-import { supabase } from "@/lib/supabase";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
+import { apiAuthErrorResponse, requireApiUser } from "@/lib/apiAuth";
 import { NextResponse } from "next/server";
 
 export async function POST(req) {
   try {
+    const authUser = await requireApiUser(req);
+    const supabase = getSupabaseAdmin();
     const body = await req.json();
-    const { user_id, product_id, quantity, pickup_date } = body;
+    const { product_id, quantity, pickup_date } = body;
 
     // 0. Validate required fields
     if (!product_id) {
       return NextResponse.json({ error: "No product linked to this announcement. Cannot reserve." }, { status: 400 });
     }
-    if (!user_id) {
-      return NextResponse.json({ error: "Please sign in to make a reservation." }, { status: 400 });
+    const normalizedQuantity = Number(quantity);
+    if (!Number.isInteger(normalizedQuantity) || normalizedQuantity < 1) {
+      return NextResponse.json({ error: "Quantity must be a positive whole number." }, { status: 400 });
     }
 
     // 1. Check product if exists and has enough stock
@@ -33,9 +37,9 @@ export async function POST(req) {
     const { data: reservation, error: resError } = await supabase
       .from("reservations")
       .insert([{
-        user_id,
+        user_id: authUser.userId,
         product_id,
-        quantity,
+        quantity: normalizedQuantity,
         pickup_date,
         status_type_id: 1
       }])
@@ -45,7 +49,7 @@ export async function POST(req) {
     if (resError) throw resError;
 
     // 3. Decrement stock in products table immediately
-    const newStock = Math.max(0, (product.stock_quantity || 0) - quantity);
+    const newStock = Math.max(0, (product.stock_quantity || 0) - normalizedQuantity);
     await supabase
       .from("products")
       .update({ stock_quantity: newStock })
@@ -56,7 +60,7 @@ export async function POST(req) {
       .from("inventory_log")
       .insert([{
         product_id: product_id,
-        quantity_change: -quantity,
+        quantity_change: -normalizedQuantity,
         action: `Reservation Placed (Res ID: ${reservation.reservation_id})`,
       }]);
 
@@ -70,6 +74,7 @@ export async function POST(req) {
     return NextResponse.json({ success: true, data: reservation }, { status: 201 });
 
   } catch (err) {
+    if (err?.name === "ApiAuthError") return apiAuthErrorResponse(err);
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
 }

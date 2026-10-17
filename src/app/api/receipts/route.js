@@ -1,16 +1,22 @@
-import { supabase } from "@/lib/supabase";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
+import { apiAuthErrorResponse, requireApiUser } from "@/lib/apiAuth";
 import { NextResponse } from "next/server";
 
-export async function GET() {
+const RECEIPT_MANAGERS = ["admin", "staff"];
+
+export async function GET(request) {
   try {
-    const { data, error } = await supabase
+    await requireApiUser(request, RECEIPT_MANAGERS);
+    const { data, error } = await getSupabaseAdmin()
       .from("receipts")
-      .select("*")
+      .select(`id, receipt_number, amount, notes, items_summary, issued_date, order_id, customer_name, payment_method,
+        orders (payment_method_id, users!fk_orders_customer (fname, lname))`)
       .order("issued_date", { ascending: false });
 
     if (error) throw error;
     return NextResponse.json(data || []);
   } catch (err) {
+    if (err?.name === "ApiAuthError") return apiAuthErrorResponse(err);
     console.error("GET /api/receipts error:", err);
     return NextResponse.json({ error: err.message }, { status: 500 });
   }
@@ -18,9 +24,10 @@ export async function GET() {
 
 export async function POST(request) {
   try {
+    const authUser = await requireApiUser(request, RECEIPT_MANAGERS);
     const body = await request.json();
     
-    const { order_id, receipt_number, amount, payment_method, customer_name, items_summary, notes, issued_by } = body;
+    const { order_id, receipt_number, amount, payment_method, customer_name, items_summary, notes } = body;
 
     if (!receipt_number || !amount) {
       return NextResponse.json({ error: "receipt_number and amount are required" }, { status: 400 });
@@ -39,14 +46,7 @@ export async function POST(request) {
       return NextResponse.json({ error: "Invalid amount" }, { status: 400 });
     }
 
-    // Clean issued_by - avoid UUID syntax error
-    let cleanIssuedBy = null;
-    if (issued_by && issued_by !== "") {
-      const parsed = parseInt(issued_by);
-      if (!isNaN(parsed)) cleanIssuedBy = parsed;
-    }
-
-    const { data, error } = await supabase
+    const { data, error } = await getSupabaseAdmin()
       .from("receipts")
       .insert([{
         order_id: cleanOrderId,
@@ -56,7 +56,7 @@ export async function POST(request) {
         customer_name: customer_name || null,
         items_summary: items_summary || null,
         notes: notes || null,
-        issued_by_id: cleanIssuedBy
+        issued_by_id: authUser.userId
       }])
       .select();
 
@@ -67,6 +67,7 @@ export async function POST(request) {
     
     return NextResponse.json(data?.[0] || {}, { status: 201 });
   } catch (err) {
+    if (err?.name === "ApiAuthError") return apiAuthErrorResponse(err);
     console.error("POST /api/receipts catch error:", err);
     return NextResponse.json({ error: err.message }, { status: 500 });
   }

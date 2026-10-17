@@ -7,6 +7,7 @@ import Navbar from "@/components/navbar";
 import Footer from "@/components/footer";
 import CartSidebar from "@/components/cart-sidebar";
 import { supabase } from "@/lib/supabase";
+import { authHeaders } from "@/lib/clientAuth";
 import "../globals.css";
 
 function SignInContent() {
@@ -150,9 +151,8 @@ function SignInContent() {
       if (pendingRes) {
         try {
           const resData = JSON.parse(pendingRes);
-          const profileRes = await supabase.from('users').select('address, contact_number').eq('user_id', data.user?.id).single();
-          const address = data.user?.address || profileRes.data?.address;
-          const contact = data.user?.contact_number || profileRes.data?.contact_number;
+          const address = data.user?.address;
+          const contact = data.user?.contact_number;
           
           if (address && address.trim() !== '' && contact && contact.trim() !== '') {
              const reservationPayload = {
@@ -164,7 +164,7 @@ function SignInContent() {
              
              const resReq = await fetch("/api/reservations", {
                method: "POST",
-               headers: { "Content-Type": "application/json" },
+               headers: authHeaders({ "Content-Type": "application/json" }),
                body: JSON.stringify(reservationPayload)
              });
              
@@ -409,7 +409,7 @@ function SignInContent() {
 
                   <div className="auth-footer">
                     <p>
-                      Don't have an account?{" "}
+                       Don&apos;t have an account?{" "}
                       <Link href="/signup" className="toggle-link">Register</Link>
                     </p>
                   </div>
@@ -673,7 +673,7 @@ function SignInContent() {
               We Need More Info!
             </h3>
             <p style={{ color: '#4B5563', lineHeight: '1.5', margin: '0 0 1.5rem', fontSize: '0.95rem' }}>
-              Please fill up your complete contact information and address before we can process your reservation. We'll direct you to the Settings page now.
+               Please fill up your complete contact information and address before we can process your reservation. We&apos;ll direct you to the Settings page now.
             </p>
             <button
               onClick={() => {

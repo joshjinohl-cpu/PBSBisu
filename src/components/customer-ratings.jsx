@@ -56,7 +56,7 @@ export default function CustomerRatings() {
                   />
                 ))}
               </div>
-              <p className="cr-comment">"{rating.comment || "Great service!"}"</p>
+               <p className="cr-comment">&quot;{rating.comment || "Great service!"}&quot;</p>
               <div className="cr-author">
                 - {rating.users ? `${rating.users.fname} ${rating.users.lname}` : "Anonymous"}
               </div>

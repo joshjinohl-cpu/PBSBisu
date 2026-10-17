@@ -547,7 +547,7 @@ export default function Customers() {
             <span className="delete-icon">🗑️</span>
             <h3 className="modal-title">Delete Customer</h3>
             <p className="modal-subtitle">
-              You're about to permanently remove{" "}
+               You&apos;re about to permanently remove{" "}
               <strong>{deleteCustomer?.fullname}</strong>. This cannot be undone.
             </p>
             <div className="modal-actions">

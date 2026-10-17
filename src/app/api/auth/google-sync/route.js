@@ -1,8 +1,10 @@
-import { supabase } from "@/lib/supabase";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import jwt from "jsonwebtoken";
+import { getJwtSecret } from "@/lib/jwtSecret";
 
 export async function POST(req) {
   try {
+    const supabase = getSupabaseAdmin();
     const authHeader = req.headers.get("Authorization");
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return Response.json({ message: "Missing or invalid authorization token" }, { status: 401 });
@@ -29,7 +31,7 @@ export async function POST(req) {
     let { data: existingUser, error: findError } = await supabase
       .from("users")
       .select(`
-        user_id, email, fname, mname, lname, ext, 
+        user_id, email, fname, mname, lname, ext, address, contact_number,
         user_role_id,
         user_roles!inner(role_name)
       `)
@@ -101,7 +103,7 @@ export async function POST(req) {
         role: roleName, 
         userRoleId: finalUser.user_role_id 
       },
-      process.env.JWT_SECRET || 'your-fallback-secret',
+      getJwtSecret(),
       { expiresIn: "7d" }
     );
 
@@ -114,6 +116,8 @@ export async function POST(req) {
           id: finalUser.user_id, 
           email: finalUser.email,
           fullname: [finalUser.fname, finalUser.mname, finalUser.lname, finalUser.ext].filter(Boolean).join(" "),
+          address: finalUser.address || null,
+          contact_number: finalUser.contact_number || null,
           role: roleName,
           user_role_id: finalUser.user_role_id,
         },

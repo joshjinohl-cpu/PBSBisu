@@ -731,7 +731,7 @@ export default function CheckoutPage() {
 
         {/* ── 6. Terms ──────────────────────────────────────────────── */}
         <div className="ck-terms">
-          By placing an order, you agree to PBS BISU's <strong>Terms of Service</strong> and
+           By placing an order, you agree to PBS BISU&apos;s <strong>Terms of Service</strong> and
           acknowledge that you have read the <strong>Privacy Policy</strong>.
         </div>
 

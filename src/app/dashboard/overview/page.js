@@ -3,7 +3,7 @@
 
 "use client";
 
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import '../dashboard.styles.css';
@@ -36,37 +36,7 @@ function Overview() {
 
   const audioRef = useRef(null);
 
-  useEffect(() => {
-    audioRef.current = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
-
-    const channel = supabase
-      .channel('realtime-orders')
-      .on('postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'orders' },
-        (payload) => handleNewOrder(payload.new)
-      )
-      .subscribe();
-
-    return () => {
-      if (channel) {
-        supabase.removeChannel(channel);
-      }
-    };
-  }, []);
-
-  // Re-fetch when filters change
-  useEffect(() => {
-    fetchDashboardData();
-  }, [filterYear, filterMonth]);
-
-  const handleNewOrder = (order) => {
-    audioRef.current?.play().catch(err => console.log("Audio blocked:", err));
-    setNewOrderAlert(`New Order Received! ID: #ORD-${order.order_id} — ₱${Number(order.total_amount).toLocaleString()}`);
-    fetchDashboardData();
-    setTimeout(() => setNewOrderAlert(null), 6000);
-  };
-
-  async function fetchDashboardData() {
+  const fetchDashboardData = useCallback(async () => {
     try {
       // ── Build date range based on filters ─────────────────────────────
       let dateFrom, dateTo;
@@ -153,7 +123,37 @@ function Overview() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [filterYear, filterMonth, currentYear]);
+
+  const handleNewOrder = useCallback((order) => {
+    audioRef.current?.play().catch(err => console.log("Audio blocked:", err));
+    setNewOrderAlert(`New Order Received! ID: #ORD-${order.order_id} — ₱${Number(order.total_amount).toLocaleString()}`);
+    fetchDashboardData();
+    setTimeout(() => setNewOrderAlert(null), 6000);
+  }, [fetchDashboardData]);
+
+  useEffect(() => {
+    audioRef.current = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
+
+    const channel = supabase
+      .channel('realtime-orders')
+      .on('postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'orders' },
+        (payload) => handleNewOrder(payload.new)
+      )
+      .subscribe();
+
+    return () => {
+      if (channel) {
+        supabase.removeChannel(channel);
+      }
+    };
+  }, [handleNewOrder]);
+
+  // Re-fetch when filters change
+  useEffect(() => {
+    fetchDashboardData();
+  }, [fetchDashboardData]);
 
   // ── Helpers ──────────────────────────────────────────────────────────────
   const salesMax = Math.max(...salesChart.map(d => d.value), 1);

@@ -1,9 +1,12 @@
-import { supabase } from "@/lib/supabase";
 import { NextResponse } from "next/server";
+import { apiAuthErrorResponse, requireApiUser } from "@/lib/apiAuth";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
 // PATCH — update an existing announcement
 export async function PATCH(request, { params }) {
   try {
+    await requireApiUser(request, ["admin", "staff"]);
+    const supabase = getSupabaseAdmin();
     const { id } = await params;
     const body = await request.json();
 
@@ -31,6 +34,7 @@ export async function PATCH(request, { params }) {
 
     return NextResponse.json(data);
   } catch (err) {
+    if (err?.name === "ApiAuthError") return apiAuthErrorResponse(err);
     return NextResponse.json(
       { error: err.message },
       { status: 500 }
@@ -41,6 +45,8 @@ export async function PATCH(request, { params }) {
 // DELETE — soft delete moves to archive, hard delete removes permanently
 export async function DELETE(request, { params }) {
   try {
+    await requireApiUser(request, ["admin", "staff"]);
+    const supabase = getSupabaseAdmin();
     const { id } = await params;
     const { searchParams } = new URL(request.url);
     const permanent = searchParams.get("permanent") === "true";
@@ -72,6 +78,7 @@ export async function DELETE(request, { params }) {
       hardDelete: permanent 
     });
   } catch (err) {
+    if (err?.name === "ApiAuthError") return apiAuthErrorResponse(err);
     return NextResponse.json(
       { error: err.message },
       { status: 500 }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useCallback, useState, useEffect } from 'react'
 import Link from 'next/link';
 import { X, Code } from "lucide-react";
 import '../app/globals.css';
@@ -16,16 +16,16 @@ function Footer({ variant = 'default' }) {
     { id: 5, img: "abcdef.jfif", role: "Team Member", name: "Member 5" }
   ];
 
-  const nextSlide = () => {
+  const nextSlide = useCallback(() => {
     setCurrentSlide((prev) => (prev + 1) % developers.length);
-  };
+  }, [developers.length]);
 
   useEffect(() => {
     if (isModalOpen) {
       const timer = setInterval(nextSlide, 5000);
       return () => clearInterval(timer);
     }
-  }, [isModalOpen]);
+  }, [isModalOpen, nextSlide]);
 
   const isDashboard = variant === 'dashboard';
 

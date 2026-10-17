@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabase";
+import { authHeaders } from "@/lib/clientAuth";
 import { Search, Plus, Minus, Send, X, Info, Clock, ShoppingCart, Calendar, Trash2 } from "lucide-react";
 import "@/app/catalog/catalog.styles.css";
 import { useRouter } from "next/navigation";
@@ -258,7 +259,6 @@ export default function CatalogView() {
     e.preventDefault();
     const userStr = localStorage.getItem("user");
     if (!userStr) return;
-    const user = JSON.parse(userStr);
     setSubmitting(true);
 
     // Build notes from uniform fields or free text
@@ -269,14 +269,15 @@ export default function CatalogView() {
     }
 
     try {
-      const { error } = await supabase.from("service_inquiries").insert([{
-        user_id: user.user_id || user.id,
-        service_id: selectedService.id,
-        notes: notes,
-        status_type_id: 1
-      }]);
-
-      if (error) throw error;
+      const response = await fetch("/api/service-inquiries", {
+        method: "POST",
+        headers: authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ service_id: selectedService.id, notes }),
+      });
+      if (!response.ok) {
+        const result = await response.json();
+        throw new Error(result.error || result.message || "Failed to send inquiry.");
+      }
 
       alert("Inquiry sent successfully! Admin will contact you soon.");
       setIsInquiryOpen(false);
@@ -306,7 +307,7 @@ export default function CatalogView() {
     try {
       const res = await fetch("/api/reservations", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
           user_id: user.user_id || user.id,
           product_id: fishRequestProduct.product_id,
@@ -781,7 +782,7 @@ export default function CatalogView() {
               </div>
               
               <p className="inquiry-modal-desc">
-                There is currently no harvest scheduled. The admin will schedule your request and notify you when it's ready.
+                 There is currently no harvest scheduled. The admin will schedule your request and notify you when it&apos;s ready.
               </p>
               
               <div className="inquiry-qty-wrapper">

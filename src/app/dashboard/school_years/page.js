@@ -124,7 +124,7 @@ export default function SchoolYearsPage() {
             ) : schoolYears.length === 0 ? (
               <tr><td colSpan="6" className="sy-empty">
                 <GraduationCap size={40} style={{ opacity: 0.3, marginBottom: 8 }} />
-                <p>No school years yet. Click "Add School Year" to create one.</p>
+                 <p>No school years yet. Click &quot;Add School Year&quot; to create one.</p>
               </td></tr>
             ) : schoolYears.map(sy => (
               <tr key={sy.school_year_id}>

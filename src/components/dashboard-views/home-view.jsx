@@ -10,16 +10,20 @@ export default function HomeView() {
   const [isAdminOrStaff, setIsAdminOrStaff] = useState(false);
 
   useEffect(() => {
-    const userStr = localStorage.getItem("user");
-    if (userStr) {
-      try {
-        const user = JSON.parse(userStr);
-        const role = user.role?.toLowerCase();
-        if (role === "admin" || role === "staff") {
-          setIsAdminOrStaff(true);
+    const frame = window.requestAnimationFrame(() => {
+      const userStr = localStorage.getItem("user");
+      if (userStr) {
+        try {
+          const user = JSON.parse(userStr);
+          const role = user.role?.toLowerCase();
+          setIsAdminOrStaff(role === "admin" || role === "staff");
+        } catch (e) {
+          // Keep the customer view when stored user data is invalid.
         }
-      } catch (e) {}
-    }
+      }
+    });
+
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
   return (
@@ -93,7 +97,7 @@ export default function HomeView() {
               </div>
               <h3 className="feature-card-title" style={{ fontSize: '1.25rem' }}>Inventory Accuracy</h3>
               <p className="feature-card-desc" style={{ fontSize: '0.95rem' }}>
-                See what's in stock instantly. No more guessing games.
+                 See what&apos;s in stock instantly. No more guessing games.
               </p>
             </div>
           </div>

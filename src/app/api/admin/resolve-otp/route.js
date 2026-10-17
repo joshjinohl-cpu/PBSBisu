@@ -1,9 +1,12 @@
-import { supabase } from "@/lib/supabase";
 import { hash } from "bcryptjs";
 import nodemailer from "nodemailer";
+import { apiAuthErrorResponse, requireApiUser } from "@/lib/apiAuth";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
 export async function POST(req) {
   try {
+    await requireApiUser(req, ["admin"]);
+    const supabase = getSupabaseAdmin();
     const { requestId, email, newPassword } = await req.json();
 
     if (!requestId || !email || !newPassword) {
@@ -80,6 +83,7 @@ export async function POST(req) {
     return Response.json({ message: "Password updated and email sent successfully!" }, { status: 200 });
 
   } catch (error) {
+    if (error?.name === "ApiAuthError") return apiAuthErrorResponse(error);
     console.error("Resolve OTP Error:", error);
     return Response.json({ message: "Internal server error" }, { status: 500 });
   }

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { authHeaders } from "@/lib/clientAuth";
 import {
   Store, Lock, Bell, Shield,
   Save, Eye, EyeOff, CheckCircle, AlertCircle,
@@ -135,41 +136,42 @@ export default function SystemSettings() {
   }, []);
 
   useEffect(() => {
-    if (currentUser) loadProfile();
-  }, [currentUser]);
-
-  async function loadProfile() {
     if (!currentUser) return;
-    const userId = currentUser.user_id || currentUser.id;
-    if (!userId) return;
-    setProfileLoading(true);
-    try {
-      const { data, error } = await supabase
-        .from("users")
-        .select(`
+
+    async function loadProfile() {
+      const userId = currentUser.user_id || currentUser.id;
+      if (!userId) return;
+      setProfileLoading(true);
+      try {
+        const { data, error } = await supabase
+          .from("users")
+          .select(`
           contact_number, address,
           student_profiles(student_id_number, course_id),
           faculty_profiles(employee_id, departments(department_name))
         `)
-        .eq("user_id", userId)
-        .single();
-      if (!error && data) {
-        // Handle Supabase returning either an object or an array for 1:1 foreign keys
-        const sp = Array.isArray(data.student_profiles) ? data.student_profiles[0] : data.student_profiles;
-        const fp = Array.isArray(data.faculty_profiles) ? data.faculty_profiles[0] : data.faculty_profiles;
-        
-        setProfile({
-          contact_number: data.contact_number || "",
-          address: data.address || "",
-          student_id_number: sp?.student_id_number || "",
-          course_id: sp?.course_id || "",
-          department: fp?.departments?.department_name || "",
-          employee_id: fp?.employee_id || "",
-        });
-      }
-    } catch {}
-    setProfileLoading(false);
-  }
+          .eq("user_id", userId)
+          .single();
+        if (!error && data) {
+          // Handle Supabase returning either an object or an array for 1:1 foreign keys
+          const sp = Array.isArray(data.student_profiles) ? data.student_profiles[0] : data.student_profiles;
+          const fp = Array.isArray(data.faculty_profiles) ? data.faculty_profiles[0] : data.faculty_profiles;
+
+          setProfile({
+            contact_number: data.contact_number || "",
+            address: data.address || "",
+            student_id_number: sp?.student_id_number || "",
+            course_id: sp?.course_id || "",
+            department: fp?.departments?.department_name || "",
+            employee_id: fp?.employee_id || "",
+          });
+        }
+      } catch {}
+      setProfileLoading(false);
+    }
+
+    loadProfile();
+  }, [currentUser]);
 
   async function saveProfile() {
     const userId = currentUser?.user_id || currentUser?.id;
@@ -248,7 +250,7 @@ export default function SystemSettings() {
           
           const resReq = await fetch("/api/reservations", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: authHeaders({ "Content-Type": "application/json" }),
             body: JSON.stringify(reservationPayload)
           });
           
@@ -289,6 +291,11 @@ export default function SystemSettings() {
   const [appearance, setAppearance] = useState({
     theme: "light", accent_color: "#2563eb", compact_mode: false,
   });
+  const appearanceRef = useRef(appearance);
+
+  useEffect(() => {
+    appearanceRef.current = appearance;
+  }, [appearance]);
 
   const [delivery, setDelivery] = useState({
     fee: 50,
@@ -296,26 +303,28 @@ export default function SystemSettings() {
     enabled: false
   });
 
-  useEffect(() => { loadSettings(); }, []);
-  useEffect(() => { applyAppearance(appearance); }, [appearance]);
-
-  async function loadSettings() {
-    try {
-      const { data, error } = await supabase
-        .from("settings").select("*").eq("id", 1).single();
-      if (error || !data) return;
-      if (data.store_info)    setStore(prev => ({ ...prev, ...data.store_info }));
-      if (data.notifications) setNotifs(prev => ({ ...prev, ...data.notifications }));
-      if (data.delivery)      setDelivery(prev => ({ ...prev, ...data.delivery }));
-      if (data.appearance) {
-        const loaded = { ...appearance, ...data.appearance };
-        setAppearance(loaded);
-        applyAppearance(loaded);
+  useEffect(() => {
+    async function loadSettings() {
+      try {
+        const { data, error } = await supabase
+          .from("settings").select("*").eq("id", 1).single();
+        if (error || !data) return;
+        if (data.store_info)    setStore(prev => ({ ...prev, ...data.store_info }));
+        if (data.notifications) setNotifs(prev => ({ ...prev, ...data.notifications }));
+        if (data.delivery)      setDelivery(prev => ({ ...prev, ...data.delivery }));
+        if (data.appearance) {
+          const loaded = { ...appearanceRef.current, ...data.appearance };
+          setAppearance(loaded);
+          applyAppearance(loaded);
+        }
+      } catch (err) {
+        console.warn("Settings load error:", err.message);
       }
-    } catch (err) {
-      console.warn("Settings load error:", err.message);
     }
-  }
+
+    loadSettings();
+  }, []);
+  useEffect(() => { applyAppearance(appearance); }, [appearance]);
 
   async function saveSettings(section, payload) {
     setSaving(true);

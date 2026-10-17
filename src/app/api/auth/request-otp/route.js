@@ -1,7 +1,8 @@
-import { supabase } from "@/lib/supabase";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
 export async function POST(req) {
   try {
+    const supabase = getSupabaseAdmin();
     const { email } = await req.json();
 
     // Verify if user exists

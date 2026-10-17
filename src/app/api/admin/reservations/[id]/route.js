@@ -6,6 +6,9 @@ import { NextResponse } from "next/server";
 const REV_STATUS_MAP = {
   "pending": 1, "rejected": 3, "approved": 6, "claimed": 14
 };
+const STATUS_LABEL_MAP = {
+  1: "pending", 3: "rejected", 6: "approved", 14: "claimed"
+};
 const REV_PAY_MAP = {
   "Pending": 1, "Paid": 15
 };
@@ -86,8 +89,11 @@ export async function DELETE(request, { params }) {
 
     if (fetchErr || !reservation) throw new Error("Reservation not found.");
 
+    // The database stores reservation status as status_type_id, not status text.
+    const reservationStatus = STATUS_LABEL_MAP[reservation.status_type_id] || "pending";
+
     // 2. Restore stock if it was not claimed/cancelled
-    if (reservation.status === "pending" || reservation.status === "approved") {
+    if (reservationStatus === "pending" || reservationStatus === "approved") {
       const { data: productData } = await supabase
         .from("products")
         .select("stock_quantity")

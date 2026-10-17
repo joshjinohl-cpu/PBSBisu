@@ -19,26 +19,30 @@ export const uploadToCloudinary = async (file) => {
   formData.append("file", file);
   formData.append("upload_preset", uploadPreset);
 
-  try {
-    const response = await fetch(
-      `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
-      {
-        method: "POST",
-        body: formData,
-      }
-    );
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(
-        `Cloudinary upload failed: ${errorData.error?.message || response.statusText
-        }`
-      );
+  const response = await fetch(
+    `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
+    {
+      method: "POST",
+      body: formData,
     }
+  );
 
-    const data = await response.json();
-    return data.secure_url; // Ang URL na ito ang itatago sa Database
-  } catch (error) {
-    throw error;
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error("Cloudinary returned an unreadable response.");
   }
+
+  if (!response.ok) {
+    throw new Error(
+      `Cloudinary upload failed: ${data.error?.message || response.statusText}`
+    );
+  }
+
+  if (!data.secure_url) {
+    throw new Error("Cloudinary upload response did not include an image URL.");
+  }
+
+  return data.secure_url;
 };

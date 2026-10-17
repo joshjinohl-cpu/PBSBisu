@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Star, X, Send, Sparkles } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import "./rating-popup.styles.css";
@@ -19,12 +19,7 @@ export default function RatingPopup({ userId }) {
   const [submitted, setSubmitted] = useState(false);
   const [dismissed, setDismissed] = useState(false);
 
-  useEffect(() => {
-    if (!userId) return;
-    checkUnratedItems();
-  }, [userId]);
-
-  const checkUnratedItems = async () => {
+  const checkUnratedItems = useCallback(async () => {
     try {
       // 1. Fetch all ratings by this user to know what's already rated
       const { data: existingRatings } = await supabase
@@ -40,7 +35,7 @@ export default function RatingPopup({ userId }) {
       // 2. Fetch paid orders (status_type_id 14 or 15 = paid/delivered)
       const { data: paidOrders } = await supabase
         .from("orders")
-        .select("order_id, order_name, total_amount, order_date")
+        .select("order_id, total_amount, order_date")
         .eq("user_id", userId)
         .in("status_type_id", [14, 15])
         .order("order_date", { ascending: false })
@@ -52,7 +47,7 @@ export default function RatingPopup({ userId }) {
             items.push({
               type: "order",
               id: o.order_id,
-              name: o.order_name || "Your Order",
+              name: "Your Order",
               amount: o.total_amount,
               date: o.order_date,
             });
@@ -60,37 +55,12 @@ export default function RatingPopup({ userId }) {
         }
       }
 
-      // 3. Fetch claimed reservations
-      const { data: claimedRes } = await supabase
-        .from("reservations")
-        .select("reservation_id, products(product_name), quantity, pickup_date")
-        .eq("user_id", userId)
-        .eq("status", "claimed")
-        .order("pickup_date", { ascending: false })
-        .limit(10);
-
-      if (claimedRes) {
-        for (const r of claimedRes) {
-          // Use reservation_id as a pseudo service_inquiry_id or order_id
-          // We'll store it via order_id field for simplicity
-          if (!ratedOrderIds.has(r.reservation_id)) {
-            items.push({
-              type: "reservation",
-              id: r.reservation_id,
-              name: r.products?.product_name || "Your Reservation",
-              amount: null,
-              date: r.pickup_date,
-            });
-          }
-        }
-      }
-
-      // 4. Fetch completed service inquiries
+      // 3. Fetch completed service inquiries. Status is normalized in status_types.
       const { data: completedInquiries } = await supabase
         .from("service_inquiries")
         .select("id, auxiliary_services(name), created_at")
         .eq("user_id", userId)
-        .eq("status", "accepted")
+        .eq("status_type_id", 6)
         .order("created_at", { ascending: false })
         .limit(10);
 
@@ -118,7 +88,12 @@ export default function RatingPopup({ userId }) {
     } catch (err) {
       console.error("Error checking unrated items:", err);
     }
-  };
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId) return;
+    checkUnratedItems();
+  }, [userId, checkUnratedItems]);
 
   const currentItem = pendingItems[currentIndex];
 

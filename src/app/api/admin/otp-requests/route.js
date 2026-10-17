@@ -1,7 +1,10 @@
-import { supabase } from "@/lib/supabase";
+import { apiAuthErrorResponse, requireApiUser } from "@/lib/apiAuth";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
 export async function GET(req) {
   try {
+    await requireApiUser(req, ["admin"]);
+    const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
       .from("users")
       .select("user_id, email, otp_request_status, otp_requested_at")
@@ -22,6 +25,7 @@ export async function GET(req) {
 
     return Response.json(mappedData, { status: 200 });
   } catch (error) {
+    if (error?.name === "ApiAuthError") return apiAuthErrorResponse(error);
     return Response.json({ message: "Internal server error" }, { status: 500 });
   }
 }

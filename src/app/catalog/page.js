@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
+import { authHeaders } from "@/lib/clientAuth";
 import { useRouter } from "next/navigation";
 import { Search, Plus, Minus, Send, X, Info, Clock, ShoppingCart, Calendar, Trash2 } from "lucide-react";
 import "./catalog.styles.css";
@@ -68,34 +69,33 @@ export default function Catalog() {
       // Fire-and-forget: auto-sync stock for announcements whose harvest date has arrived
       fetch("/api/announcements/check-harvest").catch(() => {});
 
-      const [prodRes, servRes, annRes] = await Promise.all([
-        supabase.from("products").select("*, product_category(category_name)").eq("is_deleted", false).eq("is_active", 1),
-        supabase.from("auxiliary_services").select("*").eq("is_deleted", false),
-        supabase
-          .from("announcements")
-          .select("*")
-          .eq("is_deleted", false)
-          .not("product_id", "is", null)
-      ]);
+      try {
+        const responses = await Promise.all([
+          fetch("/api/products"),
+          fetch("/api/auxiliary-services"),
+          fetch("/api/announcements"),
+        ]);
+        const [productsData, servicesData, announcementsData] = await Promise.all(
+          responses.map((response) => response.ok ? response.json() : [])
+        );
 
-      if (!prodRes.error) {
         // Map product_category join to a flat `category` field for convenience
-        const mapped = (prodRes.data || []).map(p => {
+        const mapped = (productsData || []).map(p => {
           let cat = p.product_category?.category_name || "Uncategorized";
           if (cat === "Fresh Fish") cat = "Fish Product";
           return { ...p, category: cat };
         });
         setProducts(mapped);
-      }
-      if (!servRes.error) {
         const CAT_MAP = { 1: "School Supplies", 2: "Binding", 3: "Others", 4: "Printing" };
-        const mappedServices = (servRes.data || []).map(s => ({
+        const mappedServices = (servicesData || []).map(s => ({
           ...s,
           category: CAT_MAP[s.service_category_id] || "Others"
         }));
         setServices(mappedServices);
+        setAnnouncements((announcementsData || []).filter(item => item.product_id));
+      } catch (error) {
+        console.error("Catalog data load error:", error);
       }
-      if (!annRes.error) setAnnouncements(annRes.data || []);
       setLoading(false);
     }
     fetchData();
@@ -158,7 +158,6 @@ export default function Catalog() {
       return;
     }
 
-    const user = JSON.parse(userStr);
     setSubmitting(true);
 
     // Build notes from uniform fields or free text
@@ -169,17 +168,15 @@ export default function Catalog() {
     }
 
     try {
-      const { data, error } = await supabase
-        .from("service_inquiries")
-        .insert([{
-          user_id: user.user_id || user.id,
-          service_id: selectedService.id,
-          notes: notes,
-          status: "pending"
-        }])
-        .select();
-
-      if (error) throw error;
+      const response = await fetch("/api/service-inquiries", {
+        method: "POST",
+        headers: authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ service_id: selectedService.id, notes }),
+      });
+      if (!response.ok) {
+        const result = await response.json();
+        throw new Error(result.error || result.message || "Failed to send inquiry.");
+      }
 
       alert("Inquiry sent successfully! Admin will contact you soon.");
       setIsInquiryOpen(false);
@@ -209,7 +206,7 @@ export default function Catalog() {
     try {
       const res = await fetch("/api/reservations", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
           user_id: user.user_id || user.id,
           product_id: fishRequestProduct.product_id,
@@ -892,7 +889,7 @@ export default function Catalog() {
               </div>
               
               <p className="inquiry-modal-desc">
-                There is currently no harvest scheduled. The admin will schedule your request and notify you when it's ready.
+                 There is currently no harvest scheduled. The admin will schedule your request and notify you when it&apos;s ready.
               </p>
               
               <div className="inquiry-qty-wrapper">

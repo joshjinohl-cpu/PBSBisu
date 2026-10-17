@@ -1,12 +1,14 @@
-import { supabase } from "@/lib/supabase";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
+import { apiAuthErrorResponse, requireApiUser } from "@/lib/apiAuth";
 import { NextResponse } from "next/server";
 
 export async function POST(request) {
   try {
+    await requireApiUser(request, ["admin", "staff"]);
     const body = await request.json();
 
     // Insert new announcement without estimated_stock (stock is managed by products table)
-    const { data, error } = await supabase
+    const { data, error } = await getSupabaseAdmin()
       .from("announcements")
       .insert([{
         title: body.title || null,
@@ -31,6 +33,7 @@ export async function POST(request) {
 
     return NextResponse.json(data, { status: 201 });
   } catch (err) {
+    if (err?.name === "ApiAuthError") return apiAuthErrorResponse(err);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
@@ -38,7 +41,7 @@ export async function POST(request) {
 export async function GET() {
   try {
     // Fetch only active announcements ordered by newest first
-    const { data, error } = await supabase
+    const { data, error } = await getSupabaseAdmin()
       .from("announcements")
       .select("*")
       .eq("is_deleted", false)

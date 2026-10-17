@@ -1,9 +1,11 @@
 import jwt from 'jsonwebtoken';
 import nodemailer from 'nodemailer';
-import { supabase } from '@/lib/supabase';
+import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+import { getJwtSecret } from '@/lib/jwtSecret';
 
 export async function POST(req) {
   try {
+    const supabase = getSupabaseAdmin();
     const { email } = await req.json();
 
     if (!email) {
@@ -35,7 +37,7 @@ export async function POST(req) {
         code: verificationCode,
         purpose: 'email_verification'
       },
-      process.env.JWT_SECRET || 'your-secret-key',
+      getJwtSecret(),
       { expiresIn: '15m' }
     );
 

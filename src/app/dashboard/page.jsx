@@ -92,6 +92,7 @@ function DashboardContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [userData, setUserData] = useState(null);
+  const [sessionReady, setSessionReady] = useState(false);
   const [activeTab, setActiveTab] = useState("Home");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -142,30 +143,31 @@ function DashboardContent() {
     const token = localStorage.getItem("token");
     const storedUser = localStorage.getItem("user");
 
-    if (!token) {
-      router.push("/signin");
+    if (!token || !storedUser) {
+      router.replace("/signin");
       return;
     }
 
-    if (storedUser) {
-      try {
-        const user = JSON.parse(storedUser);
-        setUserData(user);
-
-        // Initial tab setting if none provided in URL
-        if (!searchParams.get("tab") && !activeTab) {
-          setActiveTab("Home");
-        }
-
-        // Fetch pending customer count badge for admin and staff
-        if (user.role === "admin" || user.role === "staff") {
-          fetchNewCustomerCount();
-          fetchPendingCounts();
-        }
+    try {
+      const user = JSON.parse(storedUser);
+      if (!user || typeof user !== "object" || !user.role) {
+        throw new Error("Saved session is incomplete.");
       }
-      catch (e) {
-        setUserData({ name: "Admin" });
+
+      setUserData(user);
+      setSessionReady(true);
+
+      // Fetch pending customer count badge for admin and staff
+      if (user.role === "admin" || user.role === "staff") {
+        fetchNewCustomerCount();
+        fetchPendingCounts();
       }
+    } catch {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      localStorage.removeItem("userRole");
+      localStorage.removeItem("user_id");
+      router.replace("/signin");
     }
   }, [router]);
 
@@ -230,7 +232,7 @@ function DashboardContent() {
       const { data: inqData, count: inqCount } = await supabase
         .from('service_inquiries')
         .select('created_at', { count: 'exact' })
-        .eq('status', 'pending')
+        .eq('status_type_id', 1)
         .order('created_at', { ascending: false })
         .limit(1);
       if (inqCount != null) {
@@ -354,6 +356,15 @@ function DashboardContent() {
       default: return <Overview />;
     }
   };
+
+  if (!sessionReady) {
+    return (
+      <div className="dashboard-session-loading" role="status" aria-live="polite">
+        <span className="dashboard-session-spinner" aria-hidden="true" />
+        <span>Loading...</span>
+      </div>
+    );
+  }
 
   return (
     <div className={`db-layout ${sidebarCollapsed ? "db-collapsed" : ""}`}>

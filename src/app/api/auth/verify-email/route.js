@@ -1,8 +1,10 @@
 import jwt from 'jsonwebtoken';
-import { supabase } from '@/lib/supabase';
+import { getSupabaseAdmin } from '@/lib/supabaseAdmin';
+import { getJwtSecret } from '@/lib/jwtSecret';
 
 export async function POST(req) {
   try {
+    const supabase = getSupabaseAdmin();
     const { verificationToken, code } = await req.json();
 
     if (!verificationToken || !code) {
@@ -10,9 +12,10 @@ export async function POST(req) {
     }
 
     // 1. Decode the verification token
+    const jwtSecret = getJwtSecret();
     let decoded;
     try {
-      decoded = jwt.verify(verificationToken, process.env.JWT_SECRET || 'your-secret-key');
+      decoded = jwt.verify(verificationToken, jwtSecret);
     } catch (err) {
       if (err.name === 'TokenExpiredError') {
         return Response.json({ message: 'Verification code has expired. Please request a new one.' }, { status: 400 });

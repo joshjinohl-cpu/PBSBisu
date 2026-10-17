@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Search, RefreshCcw, Eye } from "lucide-react";
+import { authHeaders } from "@/lib/clientAuth";
 import "./otp_requests.styles.css";
 
 export default function OtpRequestsPage() {
@@ -16,7 +17,7 @@ export default function OtpRequestsPage() {
   const fetchRequests = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/otp-requests");
+      const res = await fetch("/api/admin/otp-requests", { headers: authHeaders() });
       if (res.ok) {
         const data = await res.json();
         setRequests(data);
@@ -54,7 +55,7 @@ export default function OtpRequestsPage() {
     try {
       const res = await fetch("/api/admin/resolve-otp", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
           requestId: selectedRequest.id,
           email: selectedRequest.email,
