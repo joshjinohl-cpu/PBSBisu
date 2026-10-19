@@ -1,8 +1,11 @@
-import { supabase } from "@/lib/supabase";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
+import { requireApiUser } from "@/lib/apiAuth";
 import { NextResponse } from "next/server";
 
-export async function GET() {
+export async function GET(request) {
   try {
+    await requireApiUser(request, ["admin", "staff"]);
+    const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
       .from("cutoffs")
       .select("*, school_years(year_label)")
@@ -11,12 +14,14 @@ export async function GET() {
     if (error) throw error;
     return NextResponse.json(data || []);
   } catch (err) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return NextResponse.json({ error: err.message }, { status: err.status || 500 });
   }
 }
 
 export async function POST(request) {
   try {
+    await requireApiUser(request, ["admin", "staff"]);
+    const supabase = getSupabaseAdmin();
     const body = await request.json();
     const { cutoff_name, start_date, end_date, school_year_id, notes, cutoff_time } = body;
 
@@ -41,6 +46,6 @@ export async function POST(request) {
     if (error) throw error;
     return NextResponse.json(data, { status: 201 });
   } catch (err) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return NextResponse.json({ error: err.message }, { status: err.status || 500 });
   }
 }

@@ -1,4 +1,5 @@
 "use client";
+import { appFetch } from "@/lib/clientAuth";
 // Forced rebuild to resolve ChunkLoadError
 
 import { useEffect, useState } from "react";
@@ -29,7 +30,7 @@ export default function CutoffsPage() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/cutoffs");
+      const res = await appFetch("/api/cutoffs");
       const json = await res.json();
       if (res.ok) setData(json);
     } catch (e) {}
@@ -38,7 +39,7 @@ export default function CutoffsPage() {
 
   const fetchSchoolYears = async () => {
     try {
-      const res = await fetch("/api/school-years");
+      const res = await appFetch("/api/school-years");
       const json = await res.json();
       if (res.ok) setSchoolYears(json);
     } catch (e) {}
@@ -50,7 +51,7 @@ export default function CutoffsPage() {
     try {
       const url = editing ? `/api/cutoffs/${editing.id}` : "/api/cutoffs";
       const method = editing ? "PATCH" : "POST";
-      const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
+      const res = await appFetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
       if (!res.ok) throw new Error("Failed to save");
       showToast(editing ? "Cutoff updated!" : "Cutoff created!");
       setModalOpen(false);
@@ -81,7 +82,7 @@ export default function CutoffsPage() {
   const handleDelete = async (id) => {
     if (!window.confirm("Delete this cutoff period?")) return;
     try {
-      const res = await fetch(`/api/cutoffs/${id}`, { method: "DELETE" });
+      const res = await appFetch(`/api/cutoffs/${id}`, { method: "DELETE" });
       if (res.ok) { showToast("Cutoff deleted!"); fetchData(); }
     } catch (e) {}
   };
@@ -89,7 +90,7 @@ export default function CutoffsPage() {
   const handleClose = async (item) => {
     if (!window.confirm(`Close "${item.cutoff_name}"? This marks the period as finalized.`)) return;
     try {
-      const res = await fetch(`/api/cutoffs/${item.id}`, {
+      const res = await appFetch(`/api/cutoffs/${item.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: "closed" })
@@ -111,7 +112,7 @@ export default function CutoffsPage() {
   return (
     <div className="co-container">
       {toast && (
-        <div style={{ position: "fixed", top: 20, right: 20, zIndex: 10000, background: toast.type === "success" ? "#ecfdf5" : "#fef2f2", color: toast.type === "success" ? "#059669" : "#dc2626", padding: "12px 20px", borderRadius: 12, fontWeight: 700, fontSize: "0.85rem", display: "flex", alignItems: "center", gap: 8, boxShadow: "0 4px 12px rgba(0,0,0,0.1)" }}>
+        <div style={{ position: "fixed", top: 20, right: 20, zIndex: 10000, background: toast.type === "success" ? "var(--color-success-surface)" : "var(--color-danger-surface)", color: toast.type === "success" ? "var(--color-success)" : "var(--color-danger)", padding: "12px 20px", borderRadius: 12, fontWeight: 700, fontSize: "0.85rem", display: "flex", alignItems: "center", gap: 8, boxShadow: "0 4px 12px rgba(0,0,0,0.1)" }}>
           {toast.type === "success" ? <CheckCircle size={14} /> : <AlertCircle size={14} />}
           {toast.msg}
         </div>
@@ -129,19 +130,19 @@ export default function CutoffsPage() {
 
       <div className="co-summary-row">
         <div className="co-summary-card">
-          <span className="co-summary-val" style={{ color: "#10b981" }}>{openCount}</span>
+          <span className="co-summary-val" style={{ color: "var(--color-success)" }}>{openCount}</span>
           <span className="co-summary-label"><CalendarRange size={13} /> Open Periods</span>
         </div>
         <div className="co-summary-card">
-          <span className="co-summary-val" style={{ color: "#ef4444" }}>{closedCount}</span>
+          <span className="co-summary-val" style={{ color: "var(--color-danger)" }}>{closedCount}</span>
           <span className="co-summary-label"><Lock size={13} /> Closed Periods</span>
         </div>
         <div className="co-summary-card">
-          <span className="co-summary-val" style={{ color: "#6366f1" }}>₱{totalSales.toLocaleString()}</span>
+          <span className="co-summary-val" style={{ color: "var(--color-purple)" }}>₱{totalSales.toLocaleString()}</span>
           <span className="co-summary-label"><TrendingUp size={13} /> Total Sales (All Cutoffs)</span>
         </div>
         <div className="co-summary-card">
-          <span className="co-summary-val" style={{ color: "#3b82f6" }}>{data.length}</span>
+          <span className="co-summary-val" style={{ color: "var(--color-info)" }}>{data.length}</span>
           <span className="co-summary-label"><Hash size={13} /> Total Cutoffs</span>
         </div>
       </div>
@@ -176,14 +177,14 @@ export default function CutoffsPage() {
             {loading ? (
               <tr><td colSpan="7" style={{ textAlign: "center", padding: "40px" }}>Loading...</td></tr>
             ) : filtered.length === 0 ? (
-              <tr><td colSpan="7" style={{ textAlign: "center", padding: "40px", color: "#94a3b8" }}>No cutoff periods found.</td></tr>
+              <tr><td colSpan="7" style={{ textAlign: "center", padding: "40px", color: "var(--color-text-muted)" }}>No cutoff periods found.</td></tr>
             ) : filtered.map(item => (
               <tr key={item.id}>
                 <td style={{ fontWeight: 700 }}>{item.cutoff_name}</td>
                 <td>{new Date(item.start_date).toLocaleDateString()} — {new Date(item.end_date).toLocaleDateString()}</td>
-                <td style={{ fontWeight: 700, color: "#6366f1" }}>{item.cutoff_time ? item.cutoff_time.slice(0,5) : "—"}</td>
+                <td style={{ fontWeight: 700, color: "var(--color-purple)" }}>{item.cutoff_time ? item.cutoff_time.slice(0,5) : "—"}</td>
                 <td>{item.school_years?.year_label || "—"}</td>
-                <td style={{ fontWeight: 800, color: "#059669" }}>₱{Number(item.total_sales || 0).toLocaleString()}</td>
+                <td style={{ fontWeight: 800, color: "var(--color-success)" }}>₱{Number(item.total_sales || 0).toLocaleString()}</td>
                 <td>{item.total_orders || 0}</td>
                 <td><span className={`co-badge ${item.status}`}>{item.status}</span></td>
                 <td>
@@ -203,7 +204,7 @@ export default function CutoffsPage() {
         <div className="co-modal-overlay" onClick={e => e.target === e.currentTarget && setModalOpen(false)}>
           <div className="co-modal">
             <h3 style={{ fontWeight: 800, marginBottom: 4 }}>{editing ? "Edit Cutoff Period" : "New Cutoff Period"}</h3>
-            <p style={{ fontSize: "0.82rem", color: "#64748b", marginBottom: 16 }}>Define a sales cutoff period for accounting</p>
+            <p style={{ fontSize: "0.82rem", color: "var(--color-text-muted)", marginBottom: 16 }}>Define a sales cutoff period for accounting</p>
             <form onSubmit={handleSubmit} className="co-form-grid">
               <div className="co-field full">
                 <label>Cutoff Name *</label>

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { 
   Search, Loader2, Package, CheckCircle2, X, 
   ClipboardList, ShoppingBag, ChevronRight, 
@@ -28,6 +29,7 @@ const STATUS_STEPS = [
 ];
 
 export default function TrackOrderPage() {
+  const router = useRouter();
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [orderIdInput, setOrderIdInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -62,7 +64,7 @@ export default function TrackOrderPage() {
     if (savedCart) {
       try { setCart(JSON.parse(savedCart)); } catch {}
     }
-  }, []);
+  }, [router]);
 
   async function fetchMyOrders(userId) {
     setLoading(true);
@@ -204,21 +206,21 @@ export default function TrackOrderPage() {
           <section className="to-hero" style={{ textAlign: 'left', padding: '120px 24px 60px' }}>
             <div className="to-hero-content" style={{ maxWidth: '800px', margin: '0 auto' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '15px', marginBottom: '30px' }}>
-                <div style={{ background: '#eff6ff', color: '#2563eb', padding: '12px', borderRadius: '14px' }}>
+                <div style={{ background: "var(--color-info-surface)", color: "var(--color-info)", padding: '12px', borderRadius: '14px' }}>
                   <ShoppingBag size={28} />
                 </div>
                 <div>
-                  <h1 style={{ fontSize: '32px', fontWeight: '900', color: '#0f172a', margin: 0 }}>My Orders</h1>
-                  <p style={{ color: '#64748b', fontSize: '15px' }}>History of all your purchases.</p>
+                  <h1 style={{ fontSize: '32px', fontWeight: '900', color: "var(--color-text)", margin: 0 }}>My Orders</h1>
+                  <p style={{ color: "var(--color-text-muted)", fontSize: '15px' }}>History of all your purchases.</p>
                 </div>
               </div>
 
               {loading ? (
                 <div style={{ textAlign: 'center', padding: '40px' }}><Loader2 className="to-spin" size={32} color="#2563eb" /></div>
               ) : myOrders.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '60px', background: '#fff', borderRadius: '20px', border: '1px solid #e2e8f0' }}>
+                <div style={{ textAlign: 'center', padding: '60px', background: "var(--color-surface)", borderRadius: '20px', border: "1px solid var(--color-border)" }}>
                   <Package size={48} color="#cbd5e1" style={{ margin: '0 auto 15px' }} />
-                   <p style={{ color: '#94a3b8' }}>You haven&apos;t placed any orders yet.</p>
+                   <p style={{ color: "var(--color-text-muted)" }}>You haven&apos;t placed any orders yet.</p>
                 </div>
               ) : (
                 <div className="to-my-orders-list">

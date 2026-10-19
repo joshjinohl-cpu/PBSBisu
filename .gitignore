@@ -39,3 +39,18 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Local theme verification artifacts
+/tmp/theme-browser-profile/
+/tmp/theme-browser*-results.json
+/tmp/theme-chrome.log
+/tmp/theme-*.png
+
+# Local system verification artifacts
+/tmp/system-smoke-profile/
+/tmp/system-smoke-results.json
+/tmp/system-smoke-*-results.json
+
+# Private database backups contain customer data and password hashes.
+/.private-backups/
+/tmp/access-map.txt

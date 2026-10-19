@@ -32,7 +32,7 @@ function Footer({ variant = 'default' }) {
   return (
     <>
     {/* Footer */}
-    <footer className={`footer ${isDashboard ? 'footer-dashboard' : ''}`} style={isDashboard ? { background: '#f8fafc', padding: '20px 0', borderTop: '1px solid #e2e8f0' } : {}}>
+    <footer className={`footer ${isDashboard ? 'footer-dashboard' : ''}`} style={isDashboard ? { background: "var(--color-surface-muted)", padding: '20px 0', borderTop: "1px solid var(--color-border)" } : {}}>
         <div className="footer-container" style={isDashboard ? { display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '20px' } : {}}>
           {!isDashboard ? (
             <>
@@ -48,8 +48,7 @@ function Footer({ variant = 'default' }) {
                 <ul className="footer-links">
                   <li><Link href="/catalog">Catalog</Link></li>
                   <li><Link href="/track-order">Track Order</Link></li>
-                  <li><Link href="/about">About Us</Link></li>
-                  <li><Link href="/contact">Contact</Link></li>
+                  <li><a href="mailto:pbs@bisu.edu.ph">Contact</a></li>
                 </ul>
               </div>
 
@@ -79,7 +78,7 @@ function Footer({ variant = 'default' }) {
             </>
           ) : (
             <>
-              <div className="footer-dashboard-info" style={{ color: '#64748b', fontSize: '0.9rem' }}>
+              <div className="footer-dashboard-info" style={{ color: "var(--color-text-muted)", fontSize: '0.9rem' }}>
                 <p>© 2026 BISU Candijay Campus. All rights reserved.</p>
               </div>
               <div className="footer-dashboard-actions">
@@ -87,9 +86,9 @@ function Footer({ variant = 'default' }) {
                   className="show-team-btn" 
                   onClick={() => setIsModalOpen(true)}
                   style={{ 
-                    background: '#ffffff', 
-                    color: '#3b82f6', 
-                    border: '1px solid #e2e8f0',
+                    background: "var(--color-surface)",
+                    color: "var(--color-info)",
+                    border: "1px solid var(--color-border)",
                     padding: '8px 16px',
                     borderRadius: '8px',
                     display: 'flex',

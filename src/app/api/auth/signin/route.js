@@ -84,10 +84,10 @@ export async function POST(req) {
       }, { status: 403 });
     }
 
-    // 4. Check admin approval status (exempt admin & staff)
+    // 4. Check approval state and reject inactive non-admin accounts
     const roleName = user.user_roles?.role_name?.toLowerCase() || "customer";
-    if (roleName !== "admin" && roleName !== "staff") {
-      if (user.status === "pending") {
+    if (roleName !== "admin") {
+      if (roleName !== "staff" && user.status === "pending") {
         return Response.json({
           message: "Your account is currently pending administrator approval. You will receive an email once your account is approved.",
           status: "pending"

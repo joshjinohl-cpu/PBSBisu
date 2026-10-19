@@ -1,74 +1,27 @@
-import { supabase } from "@/lib/supabase";
+import { requireApiUser } from "@/lib/apiAuth";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
+import { schoolYearChanges, lifecycleErrorStatus } from "@/lib/lifecycleValidation.mjs";
 import { NextResponse } from "next/server";
-
-// PATCH: Update a school year
-export async function PATCH(request, { params }) {
+async function mutate(request, params, deleting) {
   try {
+    await requireApiUser(request, ["admin", "staff"]);
     const { id } = await params;
-    const body = await request.json();
-
-    // If marking as active, deactivate all others first
-    if (body.is_active) {
-      await supabase.from("school_years").update({ is_active: 0 }).neq("school_year_id", parseInt(id));
+    const parsedId = Number(id);
+    if (!Number.isSafeInteger(parsedId) || parsedId <= 0 || parsedId > 2147483647) {
+      return NextResponse.json({ error: "Invalid school year ID." }, { status: 400 });
     }
-
-    const updatePayload = {};
-    if (body.year_label !== undefined) updatePayload.year_label = body.year_label;
-    if (body.start_date !== undefined) updatePayload.start_date = body.start_date || null;
-    if (body.end_date !== undefined) updatePayload.end_date = body.end_date || null;
-    if (body.is_active !== undefined) updatePayload.is_active = body.is_active ? 1 : 0;
-
-    const { data, error } = await supabase
-      .from("school_years")
-      .update(updatePayload)
-      .eq("school_year_id", parseInt(id))
-      .select()
-      .single();
-
+    let changes;
+    if (!deleting) {
+      try { changes = schoolYearChanges(await request.json()); }
+      catch (error) { return NextResponse.json({ error: error.message }, { status: 400 }); }
+    }
+    const { data, error } = await getSupabaseAdmin().rpc(deleting ? "delete_school_year" : "save_school_year",
+      deleting ? { p_id: parsedId } : { p_id: parsedId, p_changes: changes });
     if (error) throw error;
-    return NextResponse.json(data);
-  } catch (err) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return NextResponse.json(deleting ? { success: true } : Array.isArray(data) ? data[0] : data);
+  } catch (error) {
+    return NextResponse.json({ error: error.message }, { status: lifecycleErrorStatus(error) });
   }
 }
-
-// DELETE: Remove a school year
-export async function DELETE(request, { params }) {
-  try {
-    const { id } = await params;
-    const parsedId = parseInt(id);
-
-    // 1. Programmatically dissociate credits by setting school_year_id to null
-    await supabase
-      .from("credits")
-      .update({ school_year_id: null })
-      .eq("school_year_id", parsedId);
-
-    // 2. Programmatically dissociate cutoffs by setting school_year_id to null
-    await supabase
-      .from("cutoffs")
-      .update({ school_year_id: null })
-      .eq("school_year_id", parsedId);
-
-    // 3. Programmatically delete fishpond_income record references (since it is a deprecated table/module)
-    try {
-      await supabase
-        .from("fishpond_income")
-        .delete()
-        .eq("school_year_id", parsedId);
-    } catch (e) {
-      console.warn("Failed to delete from fishpond_income, table might be already dropped:", e.message);
-    }
-
-    // 4. Finally, remove the school year itself
-    const { error } = await supabase
-      .from("school_years")
-      .delete()
-      .eq("school_year_id", parsedId);
-
-    if (error) throw error;
-    return NextResponse.json({ success: true });
-  } catch (err) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
-  }
-}
+export async function PATCH(request, { params }) { return mutate(request, params, false); }
+export async function DELETE(request, { params }) { return mutate(request, params, true); }

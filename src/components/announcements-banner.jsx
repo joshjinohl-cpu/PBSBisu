@@ -1,4 +1,5 @@
 "use client";
+import { appFetch } from "@/lib/clientAuth";
 
 import React, { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
@@ -10,6 +11,7 @@ import {
 import "./announcements.styles.css";
 import { useModal } from "@/context/ModalContext";
 import { ANNOUNCEMENT_TYPE_CONFIG } from "@/lib/announcementTypeConfig";
+import { notifyProductStockUpdated } from "@/lib/productStockEvents";
 
 export default function AnnouncementsBanner() {
   const { showModal } = useModal();
@@ -31,7 +33,7 @@ export default function AnnouncementsBanner() {
   const fetchAnnouncements = async () => {
     try {
       // Trigger auto-archive before fetching to remove old/out-of-stock announcements
-      await fetch("/api/announcements/auto-archive");
+      if (['admin','staff'].includes(JSON.parse(localStorage.getItem('user') || '{}').role)) await appFetch("/api/announcements/auto-archive");
 
       // Fetch active announcements with their linked product stock details
       const { data, error } = await supabase
@@ -51,7 +53,7 @@ export default function AnnouncementsBanner() {
 
       if (error) throw error;
 
-      // Announcements now display the real-time stock_quantity from the linked product
+      // Announcements display current inventory only when fish availability is published.
       setAnnouncements(data || []);
     } catch (err) {
       console.error("Failed to fetch announcements:", err.message);
@@ -98,7 +100,7 @@ export default function AnnouncementsBanner() {
 
     try {
       // Send reservation request to API using product_id only (no announcement_id)
-      const res = await fetch("/api/reservations", {
+      const res = await appFetch("/api/reservations", {
         method: "POST",
         headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
@@ -124,6 +126,7 @@ export default function AnnouncementsBanner() {
       setQty(1);
 
       // Refresh announcements to update stock counts
+      notifyProductStockUpdated(selectedAnn.product_id);
       fetchAnnouncements();
     } catch (err) {
       showModal({
@@ -161,7 +164,6 @@ export default function AnnouncementsBanner() {
           {visible.map((item) => {
             const config = ANNOUNCEMENT_TYPE_CONFIG[item.announcement_type] || ANNOUNCEMENT_TYPE_CONFIG.general;
             const IconComp = config.icon;
-
             // Calculate stock values from product (not from announcement)
             const remainingStock = item.products?.stock_quantity || 0;
             const percentReserved = 0; // Not used

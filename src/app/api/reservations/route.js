@@ -14,62 +14,51 @@ export async function POST(req) {
       return NextResponse.json({ error: "No product linked to this announcement. Cannot reserve." }, { status: 400 });
     }
     const normalizedQuantity = Number(quantity);
-    if (!Number.isInteger(normalizedQuantity) || normalizedQuantity < 1) {
+    if (!Number.isSafeInteger(normalizedQuantity) || normalizedQuantity < 1 || normalizedQuantity > 2147483647) {
       return NextResponse.json({ error: "Quantity must be a positive whole number." }, { status: 400 });
     }
 
-    // 1. Check product if exists and has enough stock
-    const { data: product, error: productError } = await supabase
-      .from("products")
-      .select("product_id, product_name, stock_quantity, is_active, is_deleted")
-      .eq("product_id", product_id)
-      .single();
-
-    if (productError || !product) {
-      return NextResponse.json({ error: "Product not found." }, { status: 404 });
+    const normalizedProductId = Number(product_id);
+    if (!Number.isSafeInteger(normalizedProductId) || normalizedProductId < 1 || normalizedProductId > 2147483647) {
+      return NextResponse.json({ error: "Invalid product ID." }, { status: 400 });
+    }
+    if (pickup_date && !Number.isFinite(Date.parse(pickup_date))) {
+      return NextResponse.json({ error: "Invalid pickup date." }, { status: 400 });
     }
 
-    if (!product.is_active || product.is_deleted) {
-      return NextResponse.json({ error: "Product is not available for reservation." }, { status: 400 });
+    // PostgreSQL locks the product and commits all three writes together.
+    const { data: createdReservation, error: resError } = await supabase.rpc("create_product_reservation", {
+      p_user_id: authUser.userId,
+      p_product_id: normalizedProductId,
+      p_quantity: normalizedQuantity,
+      p_pickup_date: pickup_date || null,
+    });
+    if (resError) {
+      if (resError.code === "22023") {
+        return NextResponse.json({ error: resError.message }, { status: 409 });
+      }
+      throw resError;
     }
+    const reservation = Array.isArray(createdReservation) ? createdReservation[0] : createdReservation;
 
-    // 2. I-save ang reservation
-    const { data: reservation, error: resError } = await supabase
-      .from("reservations")
-      .insert([{
-        user_id: authUser.userId,
-        product_id,
-        quantity: normalizedQuantity,
-        pickup_date,
-        status_type_id: 1
-      }])
-      .select()
-      .single();
-
-    if (resError) throw resError;
-
-    // 3. Decrement stock in products table immediately
-    const newStock = Math.max(0, (product.stock_quantity || 0) - normalizedQuantity);
-    await supabase
-      .from("products")
-      .update({ stock_quantity: newStock })
-      .eq("product_id", product_id);
-
-    // 4. Log in inventory_log
-    await supabase
-      .from("inventory_log")
-      .insert([{
-        product_id: product_id,
-        quantity_change: -normalizedQuantity,
-        action: `Reservation Placed (Res ID: ${reservation.reservation_id})`,
-      }]);
-
-    // 5. Mag-insert ng notification para kay Admin
-    await supabase.from("notifications").insert([{
-      title: "New Reservation!",
-      message: `New reservation for ${product.product_name} on ${new Date(pickup_date).toLocaleDateString()}`,
-      user_id: 1 // Palitan ng actual Admin ID
-    }]);
+    // Notifications are best effort; a notification failure must not invite a retry
+    // of a reservation that has already committed. Resolve actual admin IDs.
+    try {
+      const { data: admins, error: adminError } = await supabase.from("users")
+        .select("user_id, user_roles!inner(role_name)")
+        .eq("user_roles.role_name", "admin").is("deleted_at", null);
+      if (adminError) throw adminError;
+      if (admins?.length) {
+        const { error: notificationError } = await supabase.from("notifications").insert(admins.map(admin => ({
+          title: "New Reservation!",
+          message: `New reservation ${reservation.reservation_id}; quantity: ${normalizedQuantity}.`,
+          user_id: admin.user_id,
+        })));
+        if (notificationError) throw notificationError;
+      }
+    } catch (notificationError) {
+      console.error("Reservation notification failed:", notificationError.message);
+    }
 
     return NextResponse.json({ success: true, data: reservation }, { status: 201 });
 

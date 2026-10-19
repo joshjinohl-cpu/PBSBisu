@@ -1,5 +1,7 @@
 "use client";
+import { appFetch } from "@/lib/clientAuth";
 
+import { authHeaders } from "@/lib/clientAuth";
 import React, { useCallback, useEffect, useState } from "react";
 import { Star, X, Send, Sparkles } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -114,9 +116,9 @@ export default function RatingPopup({ userId }) {
         payload.order_id = currentItem.id;
       }
 
-      const res = await fetch("/api/ratings", {
+      const res = await appFetch("/api/ratings", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify(payload),
       });
 

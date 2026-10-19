@@ -1,4 +1,5 @@
 "use client";
+import { appFetch } from "@/lib/clientAuth";
 
 import React, { useState, useEffect } from "react";
 import { Search, RefreshCcw, Eye } from "lucide-react";
@@ -17,7 +18,7 @@ export default function OtpRequestsPage() {
   const fetchRequests = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/otp-requests", { headers: authHeaders() });
+      const res = await appFetch("/api/admin/otp-requests", { headers: authHeaders() });
       if (res.ok) {
         const data = await res.json();
         setRequests(data);
@@ -53,12 +54,11 @@ export default function OtpRequestsPage() {
     }
     setResolving(true);
     try {
-      const res = await fetch("/api/admin/resolve-otp", {
+      const res = await appFetch("/api/admin/resolve-otp", {
         method: "POST",
         headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
           requestId: selectedRequest.id,
-          email: selectedRequest.email,
           newPassword: newPassword,
         }),
       });
@@ -87,10 +87,10 @@ export default function OtpRequestsPage() {
       <div className="otp-header">
         <div>
           <h2 className="otp-title">
-            OTP Requests
+            Password Reset Requests
             <span className="count-pill">{filteredRequests.length}</span>
           </h2>
-          <p className="otp-subtitle">Monitor and manage password recovery OTP requests.</p>
+          <p className="otp-subtitle">Review password reset requests and issue temporary passwords.</p>
         </div>
         <button className="refresh-btn" onClick={fetchRequests} disabled={loading}>
           <RefreshCcw size={16} className={loading ? "spin" : ""} />
@@ -103,7 +103,7 @@ export default function OtpRequestsPage() {
           <Search size={18} />
           <input 
             type="text" 
-            placeholder="Search email address..." 
+            placeholder="Search email address..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="search-input"
@@ -113,8 +113,8 @@ export default function OtpRequestsPage() {
 
       <div className="table-card">
         {loading ? (
-          <div style={{ padding: '3rem', textAlign: 'center', color: '#6B7280' }}>
-            <RefreshCcw size={24} className="spin" style={{ margin: '0 auto 1rem', display: 'block', color: '#4F46E5' }} />
+          <div style={{ padding: '3rem', textAlign: 'center', color: "var(--color-text-muted)" }}>
+            <RefreshCcw size={24} className="spin" style={{ margin: '0 auto 1rem', display: 'block', color: "var(--color-purple)" }} />
             <p>Loading requests...</p>
           </div>
         ) : (
@@ -133,7 +133,7 @@ export default function OtpRequestsPage() {
                   filteredRequests.map(req => (
                     <tr key={req.id}>
                       <td style={{ fontWeight: 500 }}>{req.email}</td>
-                      <td style={{ color: '#6B7280' }}>
+                      <td style={{ color: "var(--color-text-muted)" }}>
                         {new Date(req.requested_at).toLocaleString(undefined, {
                           year: 'numeric', month: 'short', day: 'numeric',
                           hour: '2-digit', minute: '2-digit'
@@ -170,7 +170,7 @@ export default function OtpRequestsPage() {
       {isModalOpen && selectedRequest && (
         <div className="modal-overlay" onClick={() => setIsModalOpen(false)}>
           <div className="modal-box" onClick={e => e.stopPropagation()}>
-            <h3 className="modal-title">OTP Request Details</h3>
+            <h3 className="modal-title">Password Reset Request</h3>
             <p className="modal-subtitle">Review password recovery request information.</p>
             
             <div className="modal-detail-row">
@@ -203,7 +203,7 @@ export default function OtpRequestsPage() {
                   onChange={(e) => setNewPassword(e.target.value)}
                   style={{ 
                     width: '100%', padding: '0.75rem', borderRadius: '0.5rem', 
-                    border: '1px solid #D1D5DB', fontFamily: 'monospace', fontSize: '1.1rem' 
+                    border: "1px solid var(--color-border)", fontFamily: 'monospace', fontSize: '1.1rem'
                   }}
                   placeholder="Type new password here..."
                 />

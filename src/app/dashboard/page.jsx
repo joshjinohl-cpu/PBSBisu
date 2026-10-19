@@ -1,4 +1,5 @@
 "use client";
+import { appFetch } from "@/lib/clientAuth";
 
 import { useEffect, useState, Suspense, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -28,7 +29,7 @@ const SchoolYearsPage = dynamic(() => import("./school_years/page"), { fallback:
 const CutoffsPage = dynamic(() => import("./cutoffs/page"), { fallback: <div>Loading...</div> });
 const ReceiptsPage = dynamic(() => import("./receipts/page"), { fallback: <div>Loading...</div> });
 const CreditsPage = dynamic(() => import("./credits/page"), { fallback: <div>Loading...</div> });
-const OtpRequestsPage = dynamic(() => import("./otp_requests/page"), { fallback: <div>Loading OTP Requests...</div> });
+const OtpRequestsPage = dynamic(() => import("./otp_requests/page"), { fallback: <div>Loading Password Reset Requests...</div> });
 const RatingsPage = dynamic(() => import("./ratings/page"), { fallback: <div>Loading Ratings...</div> });
 const RatingPopup = dynamic(() => import("@/components/rating-popup"), { ssr: false });
 
@@ -54,7 +55,7 @@ const ADMIN_NAV_ITEMS = [
   { key: "Reservations", label: "Reservations", icon: CalendarCheck },
   { key: "Customers", label: "Customers", icon: Users },
   { key: "Staff", label: "Staff", icon: UserCog },
-  { key: "OtpRequests", label: "OTP Requests", icon: Key },
+  { key: "OtpRequests", label: "Password Resets", icon: Key },
   { key: "Reports", label: "Reports", icon: BarChart3 },
   { key: "SchoolYears", label: "School Years", icon: GraduationCap },
   { key: "Cutoffs", label: "Closed Order Periods", icon: Scissors },
@@ -160,7 +161,7 @@ function DashboardContent() {
       // Fetch pending customer count badge for admin and staff
       if (user.role === "admin" || user.role === "staff") {
         fetchNewCustomerCount();
-        fetchPendingCounts();
+        fetchPendingCounts(user.role);
       }
     } catch {
       localStorage.removeItem("token");
@@ -191,19 +192,20 @@ function DashboardContent() {
   };
 
   // Fetch pending counts for Sidebar badges (OTP, Orders, Reservations)
-  const fetchPendingCounts = async () => {
+  const fetchPendingCounts = async (role) => {
     try {
       const { supabase } = await import("@/lib/supabase");
 
-      const { data: otpData, count: otpCount } = await supabase
-        .from('users')
-        .select('otp_requested_at', { count: 'exact' })
-        .eq('otp_request_status', 'Pending')
-        .order('otp_requested_at', { ascending: false })
-        .limit(1);
-      if (otpCount != null) {
-        const latestTime = otpData?.length > 0 ? new Date(otpData[0].otp_requested_at).getTime() : 0;
-        setPendingOtpCount({ count: otpCount, latestTime });
+      if (role === "admin") {
+        const response = await appFetch("/api/admin/otp-requests");
+        if (response.ok) {
+          const otpData = await response.json();
+          const pendingRequests = otpData.filter((request) => request.status === "Pending");
+          const latestTime = pendingRequests.length
+            ? Math.max(...pendingRequests.map((request) => new Date(request.requested_at).getTime()))
+            : 0;
+          setPendingOtpCount({ count: pendingRequests.length, latestTime });
+        }
       }
 
       const { data: ordData, count: ordersCount } = await supabase
@@ -249,7 +251,7 @@ function DashboardContent() {
   useEffect(() => {
     const fetchAnnouncements = async () => {
       try {
-        const res = await fetch("/api/announcements");
+        const res = await appFetch("/api/announcements");
         if (res.ok) {
           const data = await res.json();
           const lastSeen = localStorage.getItem("lastSeenAnnouncement") || 0;

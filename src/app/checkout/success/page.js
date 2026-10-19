@@ -41,10 +41,10 @@ export default function SuccessPage() {
           Thank you for your order. We&apos;re now preparing your items.
         </p>
         
-        <div style={{ backgroundColor: "#eff6ff", color: "#1e3a8a", padding: "14px 16px", borderRadius: "8px", fontSize: "0.85rem", marginTop: "18px", display: "flex", gap: "10px", textAlign: "left", alignItems: "flex-start" }}>
+        <div style={{ backgroundColor: "var(--color-info-surface)", color: "var(--color-info)", padding: "14px 16px", borderRadius: "8px", fontSize: "0.85rem", marginTop: "18px", display: "flex", gap: "10px", textAlign: "left", alignItems: "flex-start" }}>
           <span style={{ fontSize: "1.2rem" }}>ℹ️</span>
           <span style={{ lineHeight: "1.4" }}>
-            <strong>Important Note:</strong> We have sent a confirmation to your email. If you do not receive it (or if you used an unregistered email), you can still monitor your order status anytime on the <strong>Track Order</strong> page.
+            <strong>Important Note:</strong> You can monitor your order and payment status anytime on the <strong>Track Order</strong> page.
           </span>
         </div>
 
@@ -74,7 +74,7 @@ export default function SuccessPage() {
               ))}
             </div>
             <div className="suc-total-row">
-              <span>Total Paid</span>
+              <span>Items Total</span>
               <span className="suc-total-amount">₱{total.toLocaleString()}</span>
             </div>
           </div>

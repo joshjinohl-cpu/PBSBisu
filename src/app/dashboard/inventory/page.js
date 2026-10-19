@@ -1,4 +1,5 @@
 "use client";
+import { appFetch } from "@/lib/clientAuth";
 import { useCallback, useEffect, useState, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import {
@@ -51,6 +52,9 @@ export default function Inventory() {
   const [editImagePreview, setEditImagePreview] = useState(null);
   const [isEditDragging, setIsEditDragging] = useState(false);
   const editFileInputRef = useRef(null);
+  const [stockProduct, setStockProduct] = useState(null);
+  const [stockQuantity, setStockQuantity] = useState("");
+  const [adjustingStock, setAdjustingStock] = useState(false);
 
   const [toast, setToast] = useState(null);
   const [categories, setCategories] = useState([]);
@@ -136,6 +140,35 @@ export default function Inventory() {
     }
     setLoading(false);
   }, [showToast]);
+
+  const handleAddStock = async (e) => {
+    e.preventDefault();
+    const quantity = Number(stockQuantity);
+    if (!stockProduct || !Number.isSafeInteger(quantity) || quantity <= 0) {
+      showToast("Enter a positive whole-number quantity.");
+      return;
+    }
+
+    setAdjustingStock(true);
+    try {
+      const response = await appFetch("/api/products/stock", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ product_id: stockProduct.product_id, quantity }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Unable to add stock.");
+
+      showToast(`Added ${result.added_quantity} ${stockProduct.unit || "units"}. New stock: ${result.current_stock}.`, "success");
+      setStockProduct(null);
+      setStockQuantity("");
+      await fetchProducts();
+    } catch (error) {
+      showToast(error.message || "Unable to add stock.");
+    } finally {
+      setAdjustingStock(false);
+    }
+  };
 
   // Fetch historical prices from last year's orders
   async function fetchLastYearPrices() {
@@ -318,7 +351,7 @@ export default function Inventory() {
       const { error } = await supabase.from("announcements").insert([{
         product_id: item.product_id,
         title: `${item.product_name} - Expiration Promo!`,
-        content: msg,
+        message: msg,
         target_audience: "all",
       }]);
       if (error) throw error;
@@ -424,10 +457,10 @@ export default function Inventory() {
       {/* Summary Cards */}
       <div className="inv-summary-cards">
         {[
-          { label: "Total Products", val: totalProducts, color: "#3b82f6" },
-          { label: "In Stock", val: inStockCount, color: "#16a34a" },
-          { label: "Low Stock", val: lowStockCount, color: "#f59e0b" },
-          { label: "Out of Stock", val: outOfStockCount, color: "#ef4444" },
+          { label: "Total Products", val: totalProducts, color: "var(--color-info)" },
+          { label: "In Stock", val: inStockCount, color: "var(--color-success)" },
+          { label: "Low Stock", val: lowStockCount, color: "var(--color-warning)" },
+          { label: "Out of Stock", val: outOfStockCount, color: "var(--color-danger)" },
         ].map((card, i) => (
           <div key={i} className="inv-summary-card">
             <span className="inv-summary-val" style={{ color: card.color }}>{card.val}</span>
@@ -477,18 +510,18 @@ export default function Inventory() {
               </button>
             ))}
           </div>
-          <div style={{ width: '1px', height: '24px', background: '#cbd5e1' }} />
+          <div style={{ width: '1px', height: '24px', background: "var(--color-surface-muted)" }} />
           <div className="inv-filter-pills" style={{ margin: 0 }}>
             <button className={`inv-filter-pill ${categoryFilter === "all" ? "inv-pill-active" : ""}`} onClick={() => setCategoryFilter("all")}>All Categories</button>
             <button className={`inv-filter-pill ${categoryFilter === "fish" ? "inv-pill-active" : ""}`} onClick={() => setCategoryFilter("fish")}>Fish Product</button>
             <button className={`inv-filter-pill ${categoryFilter === "auxiliary" ? "inv-pill-active" : ""}`} onClick={() => setCategoryFilter("auxiliary")}>Auxiliary Services</button>
           </div>
-          <div style={{ width: '1px', height: '24px', background: '#cbd5e1' }} />
+          <div style={{ width: '1px', height: '24px', background: "var(--color-surface-muted)" }} />
           <div className="inv-filter-pills" style={{ margin: 0 }}>
             <button
               className={`inv-filter-pill ${showPriceCompare ? "inv-pill-active" : ""}`}
               onClick={() => setShowPriceCompare(!showPriceCompare)}
-              style={showPriceCompare ? { background: '#fef3c7', color: '#92400e', borderColor: '#fcd34d', display: 'flex', alignItems: 'center', gap: '6px' } : { display: 'flex', alignItems: 'center', gap: '6px' }}
+              style={showPriceCompare ? { background: "var(--color-warning-surface)", color: "var(--color-warning)", borderColor: '#fcd34d', display: 'flex', alignItems: 'center', gap: '6px' } : { display: 'flex', alignItems: 'center', gap: '6px' }}
             >
               <TrendingUp size={16} /> Price Changes
             </button>
@@ -609,11 +642,11 @@ export default function Inventory() {
                       {showPriceCompare && (
                         <td data-label="Last Year">
                           {lastYearPrices[item.product_id] ? (
-                            <span style={{ color: '#64748b', fontSize: '13px' }}>
+                            <span style={{ color: "var(--color-text-muted)", fontSize: '13px' }}>
                               ₱{parseFloat(lastYearPrices[item.product_id]).toFixed(2)}
                             </span>
                           ) : (
-                            <span style={{ color: '#94a3b8', fontSize: '12px' }}>No data</span>
+                            <span style={{ color: "var(--color-text-muted)", fontSize: '12px' }}>No data</span>
                           )}
                         </td>
                       )}
@@ -621,12 +654,12 @@ export default function Inventory() {
                         <td data-label="Change">
                           {(() => {
                             const lastPrice = lastYearPrices[item.product_id];
-                            if (!lastPrice) return <span style={{ color: '#94a3b8', fontSize: '12px' }}>—</span>;
+                            if (!lastPrice) return <span style={{ color: "var(--color-text-muted)", fontSize: '12px' }}>—</span>;
                             const diff = parseFloat(item.price) - lastPrice;
                             const pct = ((diff / lastPrice) * 100).toFixed(1);
-                            if (diff > 0) return <span style={{ color: '#16a34a', fontWeight: 700, fontSize: '13px' }}>↑ +₱{diff.toFixed(2)} ({pct}%)</span>;
-                            if (diff < 0) return <span style={{ color: '#ef4444', fontWeight: 700, fontSize: '13px' }}>↓ ₱{diff.toFixed(2)} ({pct}%)</span>;
-                            return <span style={{ color: '#64748b', fontSize: '13px' }}>No change</span>;
+                            if (diff > 0) return <span style={{ color: "var(--color-success)", fontWeight: 700, fontSize: '13px' }}>↑ +₱{diff.toFixed(2)} ({pct}%)</span>;
+                            if (diff < 0) return <span style={{ color: "var(--color-danger)", fontWeight: 700, fontSize: '13px' }}>↓ ₱{diff.toFixed(2)} ({pct}%)</span>;
+                            return <span style={{ color: "var(--color-text-muted)", fontSize: '13px' }}>No change</span>;
                           })()}
                         </td>
                       )}
@@ -640,13 +673,24 @@ export default function Inventory() {
                         {item.net_profit > 0 ? '+' : ''}₱{item.net_profit.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                       </td>
                       <td data-label="Action" className="action-cell">
+                        <button
+                          className="edit-icon-btn"
+                          title="Add stock"
+                          aria-label={`Add stock to ${item.product_name}`}
+                          onClick={() => {
+                            setStockProduct(item);
+                            setStockQuantity("");
+                          }}
+                        >
+                          <Package size={17} />
+                        </button>
                         {item.expiration_date && (() => {
                           const daysLeft = Math.round((new Date(item.expiration_date).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / (1000 * 60 * 60 * 24));
                           return (daysLeft <= 7 && daysLeft >= 0);
                         })() && (
                             <button
                               className="edit-icon-btn"
-                              style={{ color: '#f59e0b', background: '#fffbeb', borderColor: '#fef3c7', padding: '6px 8px' }}
+                              style={{ color: "var(--color-warning)", background: "var(--color-warning-surface)", borderColor: '#fef3c7', padding: '6px 8px' }}
                               title="Promote Item"
                               onClick={() => handlePromoteExpiring(item)}
                             >
@@ -680,6 +724,50 @@ export default function Inventory() {
           </table>
         </div>
       </div>
+
+      {stockProduct && (
+        <div className="modal-overlay" onClick={() => !adjustingStock && setStockProduct(null)}>
+          <form className="modal-content" onSubmit={handleAddStock} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <div className="modal-title-group">
+                <Package size={18} className="modal-title-icon" />
+                <div>
+                  <h3>Add Stock</h3>
+                  <p className="modal-subtitle">{stockProduct.product_name}</p>
+                </div>
+              </div>
+              <button type="button" className="modal-close-btn" onClick={() => setStockProduct(null)} disabled={adjustingStock} aria-label="Close">
+                <X size={16} />
+              </button>
+            </div>
+            <div className="modal-body" style={{ padding: "20px 24px", display: "flex", flexDirection: "column", gap: "16px" }}>
+              <div className="modal-note">
+                <span className="modal-note-text">Current stock: <strong>{stockProduct.stock_quantity} {stockProduct.unit || "units"}</strong></span>
+              </div>
+              <div className="form-group">
+                <label htmlFor="inventory-add-stock">Quantity to add</label>
+                <input
+                  id="inventory-add-stock"
+                  type="number"
+                  min="1"
+                  step="1"
+                  required
+                  autoFocus
+                  value={stockQuantity}
+                  onChange={(e) => setStockQuantity(e.target.value)}
+                  disabled={adjustingStock}
+                />
+              </div>
+              <div className="modal-footer">
+                <button type="button" className="btn-cancel" onClick={() => setStockProduct(null)} disabled={adjustingStock}>Cancel</button>
+                <button type="submit" className="btn-save update-btn" disabled={adjustingStock || !stockQuantity}>
+                  <Plus size={16} /> {adjustingStock ? "Adding..." : "Add Stock"}
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* ── ADD MODAL ── */}
       {isModalOpen && (

@@ -1,4 +1,5 @@
 "use client";
+import { appFetch } from "@/lib/clientAuth";
 
 import { useEffect, useState, useRef } from "react";
 import { authHeaders } from "@/lib/clientAuth";
@@ -42,7 +43,7 @@ export default function ReceiptsPage() {
 
   const fetchAutocompleteData = async () => {
     try {
-      const response = await fetch("/api/admin/receipts/options", {
+      const response = await appFetch("/api/admin/receipts/options", {
         headers: authHeaders(),
       });
       if (!response.ok) throw new Error("Failed to load receipt options");
@@ -97,7 +98,7 @@ export default function ReceiptsPage() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const response = await fetch("/api/receipts", { headers: authHeaders() });
+      const response = await appFetch("/api/receipts", { headers: authHeaders() });
       if (!response.ok) throw new Error("Failed to load receipts");
       const data = await response.json();
 
@@ -138,12 +139,9 @@ export default function ReceiptsPage() {
       const url = editing ? `/api/receipts/${editing.id}` : "/api/receipts";
       const method = editing ? "PATCH" : "POST";
       
-      const payload = {
-        ...form,
-        issued_by: localStorage.getItem("user_id")
-      };
+      const payload = { ...form };
 
-      const res = await fetch(url, { 
+      const res = await appFetch(url, {
         method, 
         headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify(payload) 
@@ -191,7 +189,7 @@ export default function ReceiptsPage() {
   const handleDelete = async (id) => {
     if (!window.confirm("Delete this receipt?")) return;
     try {
-      const res = await fetch(`/api/receipts/${id}`, { method: "DELETE", headers: authHeaders() });
+      const res = await appFetch(`/api/receipts/${id}`, { method: "DELETE", headers: authHeaders() });
       if (res.ok) { showToast("Receipt deleted!"); fetchData(); }
     } catch (e) {}
   };
@@ -633,7 +631,7 @@ export default function ReceiptsPage() {
   return (
     <div className="rc-container">
       {toast && (
-        <div style={{ position: "fixed", top: 20, right: 20, zIndex: 10000, background: toast.type === "success" ? "#ecfdf5" : "#fef2f2", color: toast.type === "success" ? "#059669" : "#dc2626", padding: "12px 20px", borderRadius: 12, fontWeight: 700, fontSize: "0.85rem", display: "flex", alignItems: "center", gap: 8, boxShadow: "0 4px 12px rgba(0,0,0,0.1)" }}>
+        <div style={{ position: "fixed", top: 20, right: 20, zIndex: 10000, background: toast.type === "success" ? "var(--color-success-surface)" : "var(--color-danger-surface)", color: toast.type === "success" ? "var(--color-success)" : "var(--color-danger)", padding: "12px 20px", borderRadius: 12, fontWeight: 700, fontSize: "0.85rem", display: "flex", alignItems: "center", gap: 8, boxShadow: "0 4px 12px rgba(0,0,0,0.1)" }}>
           {toast.type === "success" ? <CheckCircle size={14} /> : <AlertCircle size={14} />}
           {toast.msg}
         </div>
@@ -655,7 +653,7 @@ export default function ReceiptsPage() {
           onClick={() => setFilterPM("all")}
           style={{ cursor: 'pointer', transition: 'transform 0.2s' }}
         >
-          <span className="rc-summary-val" style={{ color: "#10b981" }}>₱{totalAmount.toLocaleString()}</span>
+          <span className="rc-summary-val" style={{ color: "var(--color-success)" }}>₱{totalAmount.toLocaleString()}</span>
           <span className="rc-summary-label"><TrendingUp size={13} /> Total Receipted</span>
         </div>
         <div 
@@ -663,7 +661,7 @@ export default function ReceiptsPage() {
           onClick={() => setFilterPM("all")}
           style={{ cursor: 'pointer', transition: 'transform 0.2s' }}
         >
-          <span className="rc-summary-val" style={{ color: "#6366f1" }}>{data.length}</span>
+          <span className="rc-summary-val" style={{ color: "var(--color-purple)" }}>{data.length}</span>
           <span className="rc-summary-label"><Hash size={13} /> Total Receipts</span>
         </div>
         <div 
@@ -671,7 +669,7 @@ export default function ReceiptsPage() {
           onClick={() => setFilterPM("GCash")}
           style={{ cursor: 'pointer', transition: 'transform 0.2s' }}
         >
-          <span className="rc-summary-val" style={{ color: "#f59e0b" }}>{data.filter(d => (d.payment_method||"").toLowerCase() === "gcash").length}</span>
+          <span className="rc-summary-val" style={{ color: "var(--color-warning)" }}>{data.filter(d => (d.payment_method||"").toLowerCase() === "gcash").length}</span>
           <span className="rc-summary-label"><Receipt size={13} /> GCash Payments</span>
         </div>
       </div>
@@ -703,7 +701,7 @@ export default function ReceiptsPage() {
             {loading ? (
               <tr><td colSpan="7" style={{ textAlign: "center", padding: "40px" }}>Loading...</td></tr>
             ) : filtered.length === 0 ? (
-              <tr><td colSpan="7" style={{ textAlign: "center", padding: "40px", color: "#94a3b8" }}>No receipts found.</td></tr>
+              <tr><td colSpan="7" style={{ textAlign: "center", padding: "40px", color: "var(--color-text-muted)" }}>No receipts found.</td></tr>
             ) : filtered.map(item => (
               <tr 
                 key={item.id} 
@@ -713,13 +711,13 @@ export default function ReceiptsPage() {
                 title="Click anywhere to view receipt"
               >
                 <td>
-                  <span className="rc-receipt-num" style={{ color: "#3b82f6", fontWeight: "600" }}>
+                  <span className="rc-receipt-num" style={{ color: "var(--color-info)", fontWeight: "600" }}>
                     {item.receipt_number}
                   </span>
                 </td>
                 <td style={{ fontWeight: 600 }}>{item.customer_name || "—"}</td>
                 <td>{item.order_id ? `#${item.order_id}` : "—"}</td>
-                <td style={{ fontWeight: 800, color: "#059669" }}>₱{Number(item.amount).toLocaleString()}</td>
+                <td style={{ fontWeight: 800, color: "var(--color-success)" }}>₱{Number(item.amount).toLocaleString()}</td>
                 <td><span className={`rc-pay-badge ${payBadgeClass(item.payment_method)}`}>{item.payment_method || "—"}</span></td>
                 <td>{new Date(item.issued_date).toLocaleDateString()}</td>
                 <td onClick={(e) => e.stopPropagation()}>
@@ -739,7 +737,7 @@ export default function ReceiptsPage() {
         <div className="rc-modal-overlay" onClick={e => e.target === e.currentTarget && setModalOpen(false)}>
           <div className="rc-modal">
             <h3 style={{ fontWeight: 800, marginBottom: 4 }}>{editing ? "Edit Receipt" : "Issue New Receipt"}</h3>
-            <p style={{ fontSize: "0.82rem", color: "#64748b", marginBottom: 16 }}>Record a payment receipt for an order</p>
+            <p style={{ fontSize: "0.82rem", color: "var(--color-text-muted)", marginBottom: 16 }}>Record a payment receipt for an order</p>
             <form onSubmit={handleSubmit} className="rc-form-grid">
               <div className="rc-field">
                 <label>OR No. (Official Receipt) *</label>
@@ -854,48 +852,48 @@ export default function ReceiptsPage() {
       {viewing && (
         <div className="rc-modal-overlay" onClick={e => e.target === e.currentTarget && setViewing(null)}>
           <div className="rc-modal" style={{ maxWidth: '500px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e2e8f0', paddingBottom: '12px', marginBottom: '20px' }}>
-              <h3 style={{ fontWeight: 800, margin: 0, color: '#1e293b' }}>Receipt Details</h3>
-              <button onClick={() => setViewing(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: "1px solid var(--color-border)", paddingBottom: '12px', marginBottom: '20px' }}>
+              <h3 style={{ fontWeight: 800, margin: 0, color: "var(--color-text)" }}>Receipt Details</h3>
+              <button onClick={() => setViewing(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: "var(--color-text-muted)" }}>
                 <X size={20} />
               </button>
             </div>
             
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px', background: '#f8fafc', borderRadius: '8px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px', background: "var(--color-surface-muted)", borderRadius: '8px' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  <span style={{ fontSize: '0.75rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '1px' }}>OR Number</span>
-                  <span style={{ fontWeight: 700, color: '#0f172a' }}>{viewing.receipt_number}</span>
+                  <span style={{ fontSize: '0.75rem', color: "var(--color-text-muted)", textTransform: 'uppercase', letterSpacing: '1px' }}>OR Number</span>
+                  <span style={{ fontWeight: 700, color: "var(--color-text)" }}>{viewing.receipt_number}</span>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', textAlign: 'right' }}>
-                  <span style={{ fontSize: '0.75rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '1px' }}>Amount</span>
-                  <span style={{ fontWeight: 800, color: '#059669', fontSize: '1.1rem' }}>₱{Number(viewing.amount).toLocaleString()}</span>
+                  <span style={{ fontSize: '0.75rem', color: "var(--color-text-muted)", textTransform: 'uppercase', letterSpacing: '1px' }}>Amount</span>
+                  <span style={{ fontWeight: 800, color: "var(--color-success)", fontSize: '1.1rem' }}>₱{Number(viewing.amount).toLocaleString()}</span>
                 </div>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Customer</span>
-                  <span style={{ fontWeight: 600, color: '#334155' }}>{viewing.customer_name || '—'}</span>
+                  <span style={{ fontSize: '0.75rem', color: "var(--color-text-muted)" }}>Customer</span>
+                  <span style={{ fontWeight: 600, color: "var(--color-text)" }}>{viewing.customer_name || '—'}</span>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Order ID</span>
-                  <span style={{ fontWeight: 600, color: '#334155' }}>{viewing.order_id ? `#${viewing.order_id}` : 'N/A'}</span>
+                  <span style={{ fontSize: '0.75rem', color: "var(--color-text-muted)" }}>Order ID</span>
+                  <span style={{ fontWeight: 600, color: "var(--color-text)" }}>{viewing.order_id ? `#${viewing.order_id}` : 'N/A'}</span>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Payment Method</span>
-                  <span style={{ fontWeight: 600, color: '#334155' }}>{viewing.payment_method || '—'}</span>
+                  <span style={{ fontSize: '0.75rem', color: "var(--color-text-muted)" }}>Payment Method</span>
+                  <span style={{ fontWeight: 600, color: "var(--color-text)" }}>{viewing.payment_method || '—'}</span>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Issued Date</span>
-                  <span style={{ fontWeight: 600, color: '#334155' }}>{new Date(viewing.issued_date).toLocaleDateString()} {new Date(viewing.issued_date).toLocaleTimeString()}</span>
+                  <span style={{ fontSize: '0.75rem', color: "var(--color-text-muted)" }}>Issued Date</span>
+                  <span style={{ fontWeight: 600, color: "var(--color-text)" }}>{new Date(viewing.issued_date).toLocaleDateString()} {new Date(viewing.issued_date).toLocaleTimeString()}</span>
                 </div>
               </div>
 
               {viewing.items_summary && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '8px', paddingTop: '16px', borderTop: '1px solid #e2e8f0' }}>
-                  <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: '600' }}>Items Summary</span>
-                  <div style={{ fontSize: '0.85rem', color: '#334155', lineHeight: '1.6', background: '#f1f5f9', padding: '12px', borderRadius: '6px', whiteSpace: 'pre-wrap' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '8px', paddingTop: '16px', borderTop: "1px solid var(--color-border)" }}>
+                  <span style={{ fontSize: '0.75rem', color: "var(--color-text-muted)", fontWeight: '600' }}>Items Summary</span>
+                  <div style={{ fontSize: '0.85rem', color: "var(--color-text)", lineHeight: '1.6', background: "var(--color-surface-muted)", padding: '12px', borderRadius: '6px', whiteSpace: 'pre-wrap' }}>
                     {viewing.items_summary}
                   </div>
                 </div>
@@ -903,18 +901,18 @@ export default function ReceiptsPage() {
 
               {viewing.notes && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '8px' }}>
-                  <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: '600' }}>Notes</span>
-                  <div style={{ fontSize: '0.85rem', color: '#475569', fontStyle: 'italic' }}>
+                  <span style={{ fontSize: '0.75rem', color: "var(--color-text-muted)", fontWeight: '600' }}>Notes</span>
+                  <div style={{ fontSize: '0.85rem', color: "var(--color-text-muted)", fontStyle: 'italic' }}>
                     {viewing.notes}
                   </div>
                 </div>
               )}
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '24px', paddingTop: '16px', borderTop: '1px solid #e2e8f0' }}>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '24px', paddingTop: '16px', borderTop: "1px solid var(--color-border)" }}>
               <button 
                 onClick={() => setViewing(null)} 
-                style={{ padding: '8px 16px', borderRadius: '6px', border: '1px solid #cbd5e1', background: 'white', color: '#475569', fontWeight: '600', cursor: 'pointer' }}
+                style={{ padding: '8px 16px', borderRadius: '6px', border: "1px solid var(--color-border)", background: "var(--color-surface)", color: "var(--color-text-muted)", fontWeight: '600', cursor: 'pointer' }}
               >
                 Close
               </button>

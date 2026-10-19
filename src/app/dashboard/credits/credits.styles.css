@@ -15,12 +15,12 @@
 .cr-header h2 {
   font-size: 1.4rem;
   font-weight: 800;
-  color: #1e293b;
+  color: var(--color-text);
 }
 
 .cr-header p {
   font-size: 0.85rem;
-  color: #64748b;
+  color: var(--color-text-muted);
   margin-top: 2px;
 }
 
@@ -36,7 +36,7 @@
   min-width: 160px;
   padding: 20px;
   border-radius: 14px;
-  background: #fff;
+  background: var(--color-surface);
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
 }
 
@@ -48,7 +48,7 @@
 
 .cr-summary-label {
   font-size: 0.78rem;
-  color: #64748b;
+  color: var(--color-text-muted);
   margin-top: 4px;
   display: flex;
   align-items: center;
@@ -67,9 +67,9 @@
 .cr-search {
   padding: 8px 14px;
   border-radius: 8px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-border);
   font-size: 0.85rem;
-  background: #fff;
+  background: var(--color-surface);
 }
 
 .cr-search {
@@ -91,7 +91,7 @@
 }
 
 .cr-table-card {
-  background: #fff;
+  background: var(--color-surface);
   border-radius: 14px;
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
   overflow-x: auto;
@@ -106,18 +106,18 @@
   padding: 14px 16px;
   text-align: left;
   font-size: 0.72rem;
-  color: #64748b;
+  color: var(--color-text-muted);
   font-weight: 700;
   text-transform: uppercase;
-  background: #f8fafc;
+  background: var(--color-surface-muted);
   white-space: nowrap;
 }
 
 .cr-table td {
   padding: 14px 16px;
   font-size: 0.88rem;
-  color: #334155;
-  border-top: 1px solid #f1f5f9;
+  color: var(--color-text);
+  border-top: 1px solid var(--color-border);
   white-space: nowrap;
 }
 
@@ -130,18 +130,18 @@
 }
 
 .cr-badge.paid {
-  background: #ecfdf5;
-  color: #059669;
+  background: var(--color-success-surface);
+  color: var(--color-success);
 }
 
 .cr-badge.unpaid {
-  background: #fef2f2;
-  color: #dc2626;
+  background: var(--color-danger-surface);
+  color: var(--color-danger);
 }
 
 .cr-badge.partial {
-  background: #fffbeb;
-  color: #d97706;
+  background: var(--color-warning-surface);
+  color: var(--color-warning);
 }
 
 .cr-actions {
@@ -153,8 +153,8 @@
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  border: 1px solid #e2e8f0;
-  background: #fff;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -163,19 +163,19 @@
 }
 
 .cr-actions button:hover {
-  background: #f1f5f9;
+  background: var(--color-surface-muted);
 }
 
 .cr-actions button.pay:hover {
   border-color: #bbf7d0;
-  color: #16a34a;
-  background: #f0fdf4;
+  color: var(--color-success);
+  background: var(--color-success-surface);
 }
 
 .cr-actions button.delete:hover {
   border-color: #fecaca;
-  color: #ef4444;
-  background: #fef2f2;
+  color: var(--color-danger);
+  background: var(--color-danger-surface);
 }
 
 /* Modal */
@@ -191,7 +191,7 @@
 }
 
 .cr-modal {
-  background: #fff;
+  background: var(--color-surface);
   border-radius: 16px;
   width: 90%;
   max-width: 560px;
@@ -221,7 +221,7 @@
 .cr-field label {
   font-size: 0.8rem;
   font-weight: 700;
-  color: #475569;
+  color: var(--color-text-muted);
 }
 
 .cr-field input,
@@ -229,7 +229,7 @@
 .cr-field textarea {
   padding: 10px 14px;
   border-radius: 10px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--color-border);
   font-size: 0.9rem;
 }
 
@@ -253,8 +253,8 @@
 .cr-btn-cancel {
   padding: 10px 20px;
   border-radius: 10px;
-  border: 1px solid #e2e8f0;
-  background: #fff;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
   cursor: pointer;
 }
 
@@ -270,7 +270,7 @@
 
 /* Pay Modal */
 .cr-pay-info {
-  background: #f8fafc;
+  background: var(--color-surface-muted);
   border-radius: 12px;
   padding: 16px;
   margin: 16px 0;

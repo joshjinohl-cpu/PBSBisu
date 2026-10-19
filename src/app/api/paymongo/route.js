@@ -1,3 +1,5 @@
+import { requireApiUser } from "@/lib/apiAuth";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { NextResponse } from "next/server";
 export const dynamic = 'force-dynamic';
 
@@ -6,8 +8,16 @@ const PAYMONGO_SECRET_KEY = process.env.PAYMONGO_SECRET_KEY || "sk_test_REPLACE_
 // POST /api/paymongo — Create a GCash checkout session via PayMongo
 export async function POST(req) {
   try {
+    const user = await requireApiUser(req);
     const body = await req.json();
-    const { amount, description, order_id, success_url, failed_url } = body;
+    const { order_id } = body;
+    if (!Number.isSafeInteger(order_id) || order_id < 1) return NextResponse.json({error:'Invalid order.'},{status:400});
+    const {data:order,error:orderError}=await getSupabaseAdmin().from('orders').select('order_id,total_amount,payment_method_id,payment_status_type_id').eq('order_id',order_id).eq('user_id',user.userId).eq('is_deleted',false).maybeSingle();
+    if(orderError) throw orderError;
+    if(!order || order.payment_method_id!==3 || order.payment_status_type_id===15) return NextResponse.json({error:'Order is not eligible for payment.'},{status:403});
+    const amount=Number(order.total_amount);
+    const description='PBS Order '+order.order_id;
+    const success_url=undefined,failed_url=undefined;
 
     const numAmount = parseFloat(amount || 0);
     const amountInCentavos = Math.round(numAmount * 100);
@@ -77,6 +87,6 @@ export async function POST(req) {
     });
   } catch (err) {
     console.error("PayMongo API Error:", err);
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return NextResponse.json({ error: err.message }, { status: err.status || 500 });
   }
 }

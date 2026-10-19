@@ -1,8 +1,10 @@
 "use client";
+import { appFetch } from "@/lib/clientAuth";
 
 import React, { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { authHeaders } from "@/lib/clientAuth";
+import { subscribeToProductStockUpdates } from "@/lib/productStockEvents";
 import { useRouter } from "next/navigation";
 import { Search, Plus, Minus, Send, X, Info, Clock, ShoppingCart, Calendar, Trash2 } from "lucide-react";
 import "./catalog.styles.css";
@@ -66,14 +68,20 @@ export default function Catalog() {
     async function fetchData() {
       setLoading(true);
 
-      // Fire-and-forget: auto-sync stock for announcements whose harvest date has arrived
-      fetch("/api/announcements/check-harvest").catch(() => {});
+      // Only managers may initialize stock when a published harvest starts.
+      let userRole = (localStorage.getItem("userRole") || "").toLowerCase();
+      if (!userRole) {
+        try { userRole = (JSON.parse(localStorage.getItem("user") || "{}").role || "").toLowerCase(); } catch {}
+      }
+      if (["admin", "staff"].includes(userRole)) {
+        appFetch("/api/announcements/check-harvest").catch(() => {});
+      }
 
       try {
         const responses = await Promise.all([
-          fetch("/api/products"),
-          fetch("/api/auxiliary-services"),
-          fetch("/api/announcements"),
+          appFetch("/api/products"),
+          appFetch("/api/auxiliary-services"),
+          appFetch("/api/announcements"),
         ]);
         const [productsData, servicesData, announcementsData] = await Promise.all(
           responses.map((response) => response.ok ? response.json() : [])
@@ -101,20 +109,14 @@ export default function Catalog() {
     fetchData();
   }, []);
 
+  useEffect(() => subscribeToProductStockUpdates(setProducts), []);
+
   // Sync cart to localStorage so checkout page can read it
   useEffect(() => {
     if (cart.length > 0) {
       localStorage.setItem("pendingOrder", JSON.stringify(cart));
     }
   }, [cart]);
-
-  // Load saved cart on mount
-  useEffect(() => {
-    const savedCart = localStorage.getItem("pendingOrder");
-    if (savedCart) {
-      try { setCart(JSON.parse(savedCart)); } catch (e) {}
-    }
-  }, []);
 
   // --- Get announcement for a fish product ---
   const getAnnouncementForProduct = (productId) => {
@@ -168,7 +170,7 @@ export default function Catalog() {
     }
 
     try {
-      const response = await fetch("/api/service-inquiries", {
+      const response = await appFetch("/api/service-inquiries", {
         method: "POST",
         headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ service_id: selectedService.id, notes }),
@@ -204,7 +206,7 @@ export default function Catalog() {
     const user = JSON.parse(userStr);
     setSubmitting(true);
     try {
-      const res = await fetch("/api/reservations", {
+      const res = await appFetch("/api/reservations", {
         method: "POST",
         headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
@@ -391,6 +393,7 @@ export default function Catalog() {
           {ann.is_reservation_enabled && (
             <button
               className="fish-preorder-btn"
+              disabled={stock <= 0}
               onClick={() => {
                 const userStr = localStorage.getItem("user");
                 if (!userStr) {
@@ -747,9 +750,9 @@ export default function Catalog() {
                           onClick={() => setUniformType(t)}
                           style={{
                             flex: 1, padding: '10px', borderRadius: '8px', border: '1px solid',
-                            borderColor: uniformType === t ? '#7c3aed' : '#cbd5e1',
-                            background: uniformType === t ? '#f5f3ff' : 'white',
-                            color: uniformType === t ? '#6d28d9' : '#475569',
+                            borderColor: uniformType === t ? '#7c3aed' : "var(--color-border)",
+                            background: uniformType === t ? "var(--color-purple-surface)" : "var(--color-surface)",
+                            color: uniformType === t ? "var(--color-purple)" : "var(--color-text-muted)",
                             fontWeight: '600', cursor: 'pointer', transition: 'all 0.2s'
                           }}
                         >
@@ -784,9 +787,9 @@ export default function Catalog() {
                                 padding: '10px 14px',
                                 borderRadius: '10px',
                                 border: '1.5px solid',
-                                borderColor: isOutOfStock ? '#e2e8f0' : isSelected ? '#7c3aed' : '#cbd5e1',
-                                background: isOutOfStock ? '#f1f5f9' : isSelected ? '#f5f3ff' : 'white',
-                                color: isOutOfStock ? '#94a3b8' : isSelected ? '#6d28d9' : '#334155',
+                                borderColor: isOutOfStock ? "var(--color-border)" : isSelected ? '#7c3aed' : "var(--color-border)",
+                                background: isOutOfStock ? "var(--color-surface-muted)" : isSelected ? "var(--color-purple-surface)" : "var(--color-surface)",
+                                color: isOutOfStock ? "var(--color-text-muted)" : isSelected ? "var(--color-purple)" : "var(--color-text)",
                                 fontWeight: '600',
                                 cursor: isOutOfStock ? 'not-allowed' : 'pointer',
                                 transition: 'all 0.2s',
@@ -799,10 +802,10 @@ export default function Catalog() {
                               }}
                             >
                               <span style={{ fontSize: '14px' }}>{v.name}</span>
-                              <span style={{ fontSize: '12px', color: isSelected ? '#7c3aed' : '#3b82f6', fontWeight: '700' }}>
+                              <span style={{ fontSize: '12px', color: isSelected ? "var(--color-purple)" : "var(--color-info)", fontWeight: '700' }}>
                                 ₱{displayPrice.toFixed(0)}
                               </span>
-                              <span style={{ fontSize: '10px', color: isOutOfStock ? '#ef4444' : '#16a34a', fontWeight: '600' }}>
+                              <span style={{ fontSize: '10px', color: isOutOfStock ? "var(--color-danger)" : "var(--color-success)", fontWeight: '600' }}>
                                 {isOutOfStock ? 'Out of Stock' : `${stock} available`}
                               </span>
                             </button>
@@ -815,7 +818,7 @@ export default function Catalog() {
                         placeholder="Ex: Small, Medium, Large..."
                         value={uniformSize}
                         onChange={(e) => setUniformSize(e.target.value)}
-                        style={{ padding: '12px', borderRadius: '10px', border: '1px solid #cbd5e1', outline: 'none' }}
+                        style={{ padding: '12px', borderRadius: '10px', border: "1px solid var(--color-border)", outline: 'none' }}
                       />
                     )}
                   </div>
@@ -826,7 +829,7 @@ export default function Catalog() {
                       placeholder="Any specific requests or measurements..."
                       value={uniformNotes}
                       onChange={(e) => setUniformNotes(e.target.value)}
-                      style={{ padding: '12px', borderRadius: '10px', border: '1px solid #cbd5e1', minHeight: '80px', outline: 'none', resize: 'vertical' }}
+                      style={{ padding: '12px', borderRadius: '10px', border: "1px solid var(--color-border)", minHeight: '80px', outline: 'none', resize: 'vertical' }}
                     />
                   </div>
                 </div>
@@ -838,11 +841,11 @@ export default function Catalog() {
                       width: '100%',
                       padding: '14px',
                       borderRadius: '12px',
-                      border: '1px solid #cbd5e1',
-                      background: '#f8fafc',
+                      border: "1px solid var(--color-border)",
+                      background: "var(--color-surface-muted)",
                       fontFamily: 'inherit',
                       fontSize: '0.95rem',
-                      color: '#0f172a',
+                      color: "var(--color-text)",
                       minHeight: '120px',
                       resize: 'vertical',
                       outline: 'none',

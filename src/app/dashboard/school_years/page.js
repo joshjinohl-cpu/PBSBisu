@@ -1,5 +1,7 @@
 "use client";
+import { appFetch } from "@/lib/clientAuth";
 
+import { authHeaders } from "@/lib/clientAuth";
 import { useEffect, useState } from "react";
 import { Plus, Edit, Trash2, X, Save, CheckCircle, AlertCircle, GraduationCap } from "lucide-react";
 import "./school_years.styles.css";
@@ -23,7 +25,7 @@ export default function SchoolYearsPage() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/school-years");
+      const res = await appFetch("/api/school-years");
       const data = await res.json();
       if (res.ok) setSchoolYears(data);
     } catch (e) { console.error(e); }
@@ -53,9 +55,9 @@ export default function SchoolYearsPage() {
     try {
       const url = editing ? `/api/school-years/${editing.school_year_id}` : "/api/school-years";
       const method = editing ? "PATCH" : "POST";
-      const res = await fetch(url, {
+      const res = await appFetch(url, {
         method,
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify(form)
       });
       if (!res.ok) {
@@ -74,7 +76,7 @@ export default function SchoolYearsPage() {
   const handleDelete = async (id) => {
     if (!window.confirm("Delete this school year?")) return;
     try {
-      const res = await fetch(`/api/school-years/${id}`, { method: "DELETE" });
+      const res = await appFetch(`/api/school-years/${id}`, { method: "DELETE", headers: authHeaders() });
       if (res.ok) {
         showToast("School year deleted!");
         fetchData();
@@ -159,7 +161,7 @@ export default function SchoolYearsPage() {
             <form onSubmit={handleSubmit}>
               <div className="sy-modal-body">
                 <div className="sy-field">
-                  <label>School Year Label <span style={{color:"#ef4444"}}>*</span></label>
+                  <label>School Year Label <span style={{color:"var(--color-danger)"}}>*</span></label>
                   <input
                     type="text" required placeholder="e.g., 2025-2026"
                     value={form.year_label}

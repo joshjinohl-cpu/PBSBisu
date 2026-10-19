@@ -1,9 +1,9 @@
 "use client";
+import { appFetch } from "@/lib/clientAuth";
 import { useState, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
 import {
   Megaphone, Send, Clock, Type,
-  Calendar, Package, Tag, Trash2,
+  Calendar, Tag, Trash2,
   Edit3, CheckCircle, AlertCircle,
   Globe, GraduationCap, Briefcase, ChevronDown,
   CheckCircle2
@@ -24,7 +24,6 @@ export default function PostAnnouncement() {
   const [isReservationEnabled, setIsReservationEnabled] = useState(false);
   const [maxReservationLimit, setMaxReservationLimit] = useState("");
   const [preorderDeadline, setPreorderDeadline] = useState("");
-  const [addStock, setAddStock] = useState("");
   const [targetAudience, setTargetAudience] = useState("all");
   const [isAudienceOpen, setIsAudienceOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -82,13 +81,14 @@ export default function PostAnnouncement() {
   const fetchProducts = async () => {
     try {
       const [prodRes, servRes] = await Promise.all([
-        fetch("/api/products"),
-        fetch("/api/auxiliary-services")
+        appFetch("/api/products"),
+        appFetch("/api/auxiliary-services")
       ]);
+      if (!prodRes.ok || !servRes.ok) throw new Error("Could not load products or services.");
       const prods = await prodRes.json();
       const servs = await servRes.json();
-      setProducts(prods);
-      setServices(servs);
+      setProducts(Array.isArray(prods) ? prods : []);
+      setServices(Array.isArray(servs) ? servs : []);
     } catch (e) {
       console.error("Failed to fetch products or services", e);
     }
@@ -97,7 +97,7 @@ export default function PostAnnouncement() {
   // Fetch only active announcements to display in the table
   const fetchAnnouncements = async () => {
     try {
-      const res = await fetch("/api/announcements");
+      const res = await appFetch("/api/announcements");
       if (res.ok) {
         const data = await res.json();
         const activeOnly = (Array.isArray(data) ? data : []).filter(
@@ -138,45 +138,13 @@ export default function PostAnnouncement() {
     };
 
     try {
-      // If addStock > 0, update product stock first
-      if (selectedProduct && addStock && parseInt(addStock) > 0) {
-        const product = products.find(p => p.product_id === selectedProduct || String(p.product_id) === String(selectedProduct));
-        if (product) {
-          const oldStock = product.stock_quantity || 0;
-          const newStock = parseInt(addStock);
-          const delta = newStock - oldStock;
-
-          // Update products table - SET instead of ADD
-          const { error: prodErr } = await supabase
-            .from("products")
-            .update({ stock_quantity: newStock })
-            .eq("product_id", selectedProduct);
-
-          if (prodErr) throw prodErr;
-
-          // Log in inventory_log with calculated delta
-          if (delta !== 0) {
-            await supabase
-              .from("inventory_log")
-              .insert([{
-                product_id: selectedProduct,
-                quantity_change: delta,
-                action: `Stock updated via Announcement (Set to ${newStock})`,
-              }]);
-          }
-
-          // Refresh products
-          fetchProducts();
-        }
-      }
-
       const id = currentEditingId;
       const method = isEditing && id ? "PATCH" : "POST";
       const url = isEditing && id
         ? `/api/announcements/${id}`
         : "/api/announcements";
 
-      const res = await fetch(url, {
+      const res = await appFetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
@@ -253,7 +221,7 @@ export default function PostAnnouncement() {
       async () => {
         setRemoving(id);
         try {
-          const res = await fetch(`/api/announcements/${id}`, { method: "DELETE" });
+          const res = await appFetch(`/api/announcements/${id}`, { method: "DELETE" });
           if (res.ok) {
             showToast("success", "Announcement moved to archive.");
             fetchAnnouncements();
@@ -277,7 +245,7 @@ export default function PostAnnouncement() {
       async () => {
         setMarking(id);
         try {
-          const res = await fetch(`/api/announcements/${id}`, { method: "DELETE" });
+          const res = await appFetch(`/api/announcements/${id}`, { method: "DELETE" });
           if (res.ok) {
             showToast("success", "Announcement marked as done!");
             fetchAnnouncements();
@@ -303,7 +271,6 @@ export default function PostAnnouncement() {
     setMaxReservationLimit("");
     setPreorderDeadline("");
     setIsReservationEnabled(false);
-    setAddStock("");
     setTargetAudience("all");
     setCurrentEditingId(null);
     setIsEditing(false);
@@ -390,7 +357,7 @@ export default function PostAnnouncement() {
                   <optgroup label="Products">
                     {products.map(p => (
                       <option key={`p-${p.product_id}`} value={`prod-${p.product_id}`}>
-                        {p.product_name} (Stock: {p.stock_quantity})
+                        {p.product_name}
                       </option>
                     ))}
                   </optgroup>
@@ -402,21 +369,8 @@ export default function PostAnnouncement() {
                     ))}
                   </optgroup>
                 </select>
+                <small className="ann-field-hint">Manage product quantities in Inventory; this page is for the harvest announcement.</small>
               </div>
-              {selectedProduct && (
-                <div className="ann-field" style={{ maxWidth: '140px' }}>
-                  <label className="ann-label">
-                    <Package size={13} /> Stock Quantity
-                  </label>
-                  <input
-                    type="number"
-                    className="ann-input"
-                    placeholder="e.g. 100"
-                    value={addStock}
-                    onChange={(e) => setAddStock(e.target.value)}
-                  />
-                </div>
-              )}
             </div>
 
             {/* Row 2: Harvest Date and Reservation Toggle */}
@@ -485,17 +439,17 @@ export default function PostAnnouncement() {
                   style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', userSelect: 'none' }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    {targetAudience === 'all' && <><Globe size={15} style={{color: '#2563eb'}}/> All Users</>}
-                    {targetAudience === 'student' && <><GraduationCap size={15} style={{color: '#3f3f46'}}/> Students Only</>}
-                    {targetAudience === 'external' && <><Briefcase size={15} style={{color: '#8b5cf6'}}/> Faculty & External Only</>}
+                    {targetAudience === 'all' && <><Globe size={15} style={{color: "var(--color-info)"}}/> All Users</>}
+                    {targetAudience === 'student' && <><GraduationCap size={15} style={{color: "var(--color-text)"}}/> Students Only</>}
+                    {targetAudience === 'external' && <><Briefcase size={15} style={{color: "var(--color-purple)"}}/> Faculty & External Only</>}
                   </div>
-                  <ChevronDown size={14} style={{ color: '#999' }} />
+                  <ChevronDown size={14} style={{ color: "var(--color-text-muted)" }} />
                 </div>
                 
                 {isAudienceOpen && (
                   <div className="ann-custom-select-menu" style={{
                     position: 'absolute', top: '100%', left: 0, right: 0, 
-                    background: 'white', border: '1px solid #e2e8f0', 
+                    background: "var(--color-surface)", border: "1px solid var(--color-border)",
                     borderRadius: '8px', marginTop: '4px', zIndex: 50,
                     boxShadow: '0 4px 12px rgba(0,0,0,0.1)', overflow: 'hidden'
                   }}>
@@ -504,21 +458,21 @@ export default function PostAnnouncement() {
                       onClick={() => { setTargetAudience('all'); setIsAudienceOpen(false); }}
                       style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13px' }}
                     >
-                      <Globe size={15} style={{color: '#2563eb'}} /> All Users
+                      <Globe size={15} style={{color: "var(--color-info)"}} /> All Users
                     </div>
                     <div 
                       className="ann-custom-option"
                       onClick={() => { setTargetAudience('student'); setIsAudienceOpen(false); }}
                       style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13px' }}
                     >
-                      <GraduationCap size={15} style={{color: '#3f3f46'}} /> Students Only
+                      <GraduationCap size={15} style={{color: "var(--color-text)"}} /> Students Only
                     </div>
                     <div 
                       className="ann-custom-option"
                       onClick={() => { setTargetAudience('external'); setIsAudienceOpen(false); }}
                       style={{ padding: '10px 14px', display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13px' }}
                     >
-                      <Briefcase size={15} style={{color: '#8b5cf6'}} /> Faculty & External Only
+                      <Briefcase size={15} style={{color: "var(--color-purple)"}} /> Faculty & External Only
                     </div>
                   </div>
                 )}
@@ -594,7 +548,7 @@ export default function PostAnnouncement() {
                       </td>
                       <td className="td-title">
                         {ann.title || (
-                          <span style={{ color: '#c0c7d0', fontStyle: 'italic' }}>
+                          <span style={{ color: "var(--color-text-muted)", fontStyle: 'italic' }}>
                             No title
                           </span>
                         )}

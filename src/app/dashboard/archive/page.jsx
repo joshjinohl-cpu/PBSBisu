@@ -1,6 +1,8 @@
 "use client";
+import { appFetch } from "@/lib/clientAuth";
 
 import { useEffect, useState } from "react";
+import { authHeaders } from "@/lib/clientAuth";
 import { supabase } from "@/lib/supabase";
 import { 
   Trash2, Megaphone, Package, 
@@ -56,7 +58,7 @@ export default function ArchivePage() {
       // Fetch deleted orders (admin deleted)
       const { data: ordData } = await supabase
         .from("orders")
-        .select(`*, users!fk_orders_user(fname, mname, lname, ext)`)
+        .select(`*, users!fk_orders_customer(fname, mname, lname, ext)`)
         .eq("is_deleted", true)
         .order("deleted_at", { ascending: false });
       
@@ -146,13 +148,15 @@ export default function ArchivePage() {
   const restoreReservation = async (id) => {
     setRestoring(id);
     try {
-      await supabase
-        .from("reservations")
-        .update({ is_deleted: false, deleted_at: null })
-        .eq("reservation_id", id);
+      const response = await appFetch(`/api/admin/reservations/${id}`, {
+        method: "PATCH", headers: authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ is_deleted: false })
+      });
+      if (!response.ok) throw new Error((await response.json()).error || "Restore failed");
       fetchAllArchived();
     } catch (err) {
       console.error("Failed to restore reservation:", err.message);
+      window.alert(err.message);
     } finally {
       setRestoring(null);
     }
@@ -167,7 +171,7 @@ export default function ArchivePage() {
   ];
 
   if (loading) return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "60vh", color: "#6b7280" }}>
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "60vh", color: "var(--color-text-muted)" }}>
       Loading archive...
     </div>
   );
@@ -177,7 +181,7 @@ export default function ArchivePage() {
 
       {/* Page Header */}
       <div style={{
-        background: "#fff", borderRadius: "16px", padding: "22px 28px",
+        background: "var(--color-surface)", borderRadius: "16px", padding: "22px 28px",
         marginBottom: "24px", border: "1px solid #e8eaf2",
         boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
         position: "relative", overflow: "hidden"
@@ -188,16 +192,16 @@ export default function ArchivePage() {
         }} />
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
           <div style={{
-            background: "#fef2f2", color: "#ef4444", padding: "10px",
+            background: "var(--color-danger-surface)", color: "var(--color-danger)", padding: "10px",
             borderRadius: "10px", border: "1px solid #fecaca"
           }}>
             <Trash2 size={20} />
           </div>
           <div>
-            <h2 style={{ fontSize: "1.15rem", fontWeight: 800, color: "#111827" }}>
+            <h2 style={{ fontSize: "1.15rem", fontWeight: 800, color: "var(--color-text)" }}>
               Trash & Archive
             </h2>
-            <p style={{ fontSize: "0.85rem", color: "#6b7280", marginTop: "2px" }}>
+            <p style={{ fontSize: "0.85rem", color: "var(--color-text-muted)", marginTop: "2px" }}>
               View and restore deleted announcements, products, services, orders, and reservations
             </p>
           </div>
@@ -215,16 +219,16 @@ export default function ArchivePage() {
               padding: "9px 18px", borderRadius: "999px", border: "1px solid",
               fontWeight: 700, fontSize: "0.82rem", cursor: "pointer",
               transition: "all 0.2s",
-              background: activeTab === tab.key ? "#6366f1" : "#fff",
-              color: activeTab === tab.key ? "#fff" : "#6b7280",
+              background: activeTab === tab.key ? "#6366f1" : "var(--color-surface)",
+              color: activeTab === tab.key ? "#fff" : "var(--color-text-muted)",
               borderColor: activeTab === tab.key ? "#6366f1" : "#e8eaf2",
             }}
           >
             {tab.icon}
             {tab.label}
             <span style={{
-              background: activeTab === tab.key ? "rgba(255,255,255,0.25)" : "#f3f4f6",
-              color: activeTab === tab.key ? "#fff" : "#6b7280",
+              background: activeTab === tab.key ? "rgba(255,255,255,0.25)" : "var(--color-surface-muted)",
+              color: activeTab === tab.key ? "#fff" : "var(--color-text-muted)",
               borderRadius: "999px", padding: "1px 8px", fontSize: "0.72rem", fontWeight: 800
             }}>
               {tab.count}
@@ -372,7 +376,7 @@ function ArchiveCard({
 }) {
   return (
     <div style={{
-      background: "#fff", borderRadius: "16px", padding: "20px",
+      background: "var(--color-surface)", borderRadius: "16px", padding: "20px",
       border: "1px solid #e8eaf2", boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
       display: "flex", flexDirection: "column", gap: "12px"
     }}>
@@ -385,17 +389,17 @@ function ArchiveCard({
           {icon}
         </div>
         <div style={{ flex: 1 }}>
-          <h4 style={{ fontSize: "0.95rem", fontWeight: 800, color: "#111827", marginBottom: "3px" }}>
+          <h4 style={{ fontSize: "0.95rem", fontWeight: 800, color: "var(--color-text)", marginBottom: "3px" }}>
             {title}
           </h4>
-          <p style={{ fontSize: "0.78rem", color: "#6b7280", fontWeight: 500 }}>
+          <p style={{ fontSize: "0.78rem", color: "var(--color-text-muted)", fontWeight: 500 }}>
             {subtitle}
           </p>
         </div>
       </div>
 
       {/* Deleted/Archived Date */}
-      <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "#9ca3af", fontSize: "0.75rem" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "var(--color-text-muted)", fontSize: "0.75rem" }}>
         <Clock size={12} />
         <span>{meta}</span>
       </div>
@@ -408,8 +412,8 @@ function ArchiveCard({
           style={{
             display: "flex", alignItems: "center", justifyContent: "center", gap: "6px",
             padding: "9px", borderRadius: "10px", border: "1px solid #e8eaf2",
-            background: restoring ? "#f3f4f6" : "#fff", 
-            color: restoring ? "#9ca3af" : "#6366f1",
+            background: restoring ? "var(--color-surface-muted)" : "var(--color-surface)",
+            color: restoring ? "var(--color-text-muted)" : "#6366f1",
             fontWeight: 700, fontSize: "0.8rem", 
             cursor: restoring ? "not-allowed" : "pointer",
             transition: "all 0.2s"
@@ -427,11 +431,11 @@ function ArchiveCard({
 function EmptyState({ icon, label }) {
   return (
     <div style={{
-      textAlign: "center", padding: "60px 40px", background: "#fff",
-      borderRadius: "16px", border: "2px dashed #e8eaf2", color: "#9ca3af"
+      textAlign: "center", padding: "60px 40px", background: "var(--color-surface)",
+      borderRadius: "16px", border: "2px dashed #e8eaf2", color: "var(--color-text-muted)"
     }}>
       <div style={{ marginBottom: "12px", opacity: 0.5 }}>{icon}</div>
-      <p style={{ fontSize: "0.9rem", fontWeight: 600, color: "#6b7280" }}>{label}</p>
+      <p style={{ fontSize: "0.9rem", fontWeight: 600, color: "var(--color-text-muted)" }}>{label}</p>
     </div>
   );
 }

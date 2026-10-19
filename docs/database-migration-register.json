@@ -1,0 +1,66 @@
+﻿{
+    "project_ref":  "hoksknomgsoctesbmond",
+    "note":  "Manual CLI application record; not Supabase migration ledger entries. Do not rerun blindly.",
+    "migrations":  [
+                       {
+                           "file":  "src/app/align-db/thesis_integrity_migration.sql",
+                           "sha256":  "db84577456c6d4dc4d7e956f550fdb7d2212be144823a6e6a01dca9133c02dba",
+                           "status":  "applied",
+                           "application_date":  "2026-10-18"
+                       },
+                       {
+                           "file":  "src/app/align-db/atomic_reservation_migration.sql",
+                           "sha256":  "b0bacbb7223b3fbf3feb260f24d035bef15fa589c13fb1718816a90c0ddc8911",
+                           "status":  "applied",
+                           "application_date":  "2026-10-18"
+                       },
+                       {
+                           "file":  "src/app/align-db/safe_lifecycle_migration.sql",
+                           "sha256":  "de51aec417f0bf7cc76b7ecc66a3e92371387317ad5726cab72fc2aee37d29ea",
+                           "status":  "applied",
+                           "application_date":  "2026-10-18"
+                       },
+                       {
+                           "file":  "src/app/align-db/checkout_ratings_migration.sql",
+                           "sha256":  "aef8d45c5281a63a1a97fcbed45fcf3ec80186ff145521a680f38c6a41022d6a",
+                           "status":  "applied",
+                           "application_date":  "2026-10-18"
+                       },
+                       {
+                           "file":  "src/app/align-db/checkout_retention_migration.sql",
+                           "sha256":  "208b669b610b5df05567c6ec6a1122c2b0c85efc440463ef9cb1aa25f303adca",
+                           "status":  "applied",
+                           "application_date":  "2026-10-18"
+                       },
+                       {
+                           "file":  "src/app/align-db/rating_inquiry_compatibility_migration.sql",
+                           "sha256":  "3d579c24497d03e99cef877bef5891777f281727bbcb6f06d653794e08935326",
+                           "status":  "applied",
+                           "application_date":  "2026-10-18"
+                       },
+                       {
+                           "file":  "src/app/align-db/receipt_history_migration.sql",
+                           "sha256":  "72d9b2140da1fbfd4235d87aa1475bfedd2ff4898e61648d1e7efe9efadb5934",
+                           "status":  "applied",
+                           "application_date":  "2026-10-18"
+                       },
+                       {
+                           "file":  "src/app/align-db/server_access_migration.sql",
+                           "sha256":  "78cf1d6e0012a2924ac76d60618729634b058d15dd972c099512294efbf04c4b",
+                           "status":  "applied",
+                           "application_date":  "2026-10-18"
+                       },
+                       {
+                           "file":  "src/app/align-db/harvest_initialization_migration.sql",
+                           "sha256":  "1668ddf6668f7cbfb3570be69301a54acb1de71c1aaf9577957a2e55bab51230",
+                           "status":  "applied",
+                           "application_date":  "2026-10-18"
+                       },
+                       {
+                           "file":  "src/app/align-db/product_stock_adjustment_migration.sql",
+                           "sha256":  "91051aff3b3ab94c4ab1e21a274d4fc5a01514960c8aa61e1f8da215036ed2a7",
+                           "status":  "applied",
+                           "application_date":  "2026-10-18"
+                       }
+                   ]
+}

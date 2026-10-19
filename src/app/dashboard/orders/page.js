@@ -1,4 +1,5 @@
 "use client";
+import { appFetch } from "@/lib/clientAuth";
 
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -356,7 +357,7 @@ export default function OrdersPage() {
       // Dispatch email confirmation if moved to confirmed
       if ((newStatus || "").toLowerCase() === "confirmed") {
         const trackingId = order.is_inquiry ? `INQ-${order.order_id.toString().padStart(4, '0')}` : encodeOrderId(order.order_id);
-        fetch('/api/send-email', {
+        appFetch('/api/send-email', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -523,7 +524,7 @@ export default function OrdersPage() {
         payload.order_id = ratingTarget.order_id;
       }
 
-      const res = await fetch("/api/ratings", {
+      const res = await appFetch("/api/ratings", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -641,14 +642,14 @@ export default function OrdersPage() {
       {isAdmin && (
         <div style={{ display: "flex", gap: 16, marginBottom: 20, flexWrap: "wrap" }}>
           {[
-            { label: "Total Revenue", val: `₱${tabFiltered.reduce((s, o) => s + Number(o.total_amount || 0), 0).toLocaleString()}`, color: "#6366f1" },
-            { label: activeTab === "services" ? "Accepted (Total ₱)" : "Completed (Total ₱)", val: `₱${tabFiltered.filter(o => { const st = (o.status || "").toLowerCase(); return activeTab === "services" ? st === "accepted" : (st === "paid" || st === "completed"); }).reduce((s, o) => s + Number(o.total_amount || 0), 0).toLocaleString(undefined, {minimumFractionDigits: 2})}`, color: "#16a34a" },
-            { label: "Pending (Total ₱)", val: `₱${tabFiltered.filter(o => (o.status || "").toLowerCase() === "pending").reduce((s, o) => s + Number(o.total_amount || 0), 0).toLocaleString(undefined, {minimumFractionDigits: 2})}`, color: "#eab308" },
-            { label: activeTab === "services" ? "Rejected (Total ₱)" : "Canceled (Total ₱)", val: `₱${tabFiltered.filter(o => { const st = (o.status || "").toLowerCase(); return activeTab === "services" ? st === "rejected" : (st === "cancelled" || st === "rejected"); }).reduce((s, o) => s + Number(o.total_amount || 0), 0).toLocaleString(undefined, {minimumFractionDigits: 2})}`, color: "#ef4444" },
+            { label: "Total Revenue", val: `₱${tabFiltered.reduce((s, o) => s + Number(o.total_amount || 0), 0).toLocaleString()}`, color: "var(--color-purple)" },
+            { label: activeTab === "services" ? "Accepted (Total ₱)" : "Completed (Total ₱)", val: `₱${tabFiltered.filter(o => { const st = (o.status || "").toLowerCase(); return activeTab === "services" ? st === "accepted" : (st === "paid" || st === "completed"); }).reduce((s, o) => s + Number(o.total_amount || 0), 0).toLocaleString(undefined, {minimumFractionDigits: 2})}`, color: "var(--color-success)" },
+            { label: "Pending (Total ₱)", val: `₱${tabFiltered.filter(o => (o.status || "").toLowerCase() === "pending").reduce((s, o) => s + Number(o.total_amount || 0), 0).toLocaleString(undefined, {minimumFractionDigits: 2})}`, color: "var(--color-warning)" },
+            { label: activeTab === "services" ? "Rejected (Total ₱)" : "Canceled (Total ₱)", val: `₱${tabFiltered.filter(o => { const st = (o.status || "").toLowerCase(); return activeTab === "services" ? st === "rejected" : (st === "cancelled" || st === "rejected"); }).reduce((s, o) => s + Number(o.total_amount || 0), 0).toLocaleString(undefined, {minimumFractionDigits: 2})}`, color: "var(--color-danger)" },
           ].map((card, i) => (
-            <div key={i} style={{ flex: 1, minWidth: 150, background: "#fff", borderRadius: 14, padding: "18px 20px", boxShadow: "0 1px 6px rgba(0,0,0,0.06)" }}>
+            <div key={i} style={{ flex: 1, minWidth: 150, background: "var(--color-surface)", borderRadius: 14, padding: "18px 20px", boxShadow: "0 1px 6px rgba(0,0,0,0.06)" }}>
               <span style={{ fontSize: "1.5rem", fontWeight: 800, color: card.color, display: "block" }}>{card.val}</span>
-              <span style={{ fontSize: "0.78rem", color: "#64748b", marginTop: 2 }}>{card.label}</span>
+              <span style={{ fontSize: "0.78rem", color: "var(--color-text-muted)", marginTop: 2 }}>{card.label}</span>
             </div>
           ))}
         </div>
@@ -836,7 +837,7 @@ export default function OrdersPage() {
                       <td data-label="Contact / Ref">
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                           {order.contact_number && (
-                            <div style={{ fontSize: '13px', color: '#475569', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                            <div style={{ fontSize: '13px', color: "var(--color-text-muted)", display: 'flex', alignItems: 'center', gap: '4px' }}>
                               <Phone size={12} /> {order.contact_number}
                             </div>
                           )}
@@ -884,7 +885,7 @@ export default function OrdersPage() {
                             <button 
                               className="om-modal-action-btn" 
                               onClick={e => handlePrintIGP(order, e)}
-                              style={{ padding: '6px 12px', background: '#eef2ff', color: '#4338ca', borderRadius: '6px', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px', border: '1px solid #c7d2fe', cursor: 'pointer', fontWeight: 600, marginRight: '4px' }}
+                              style={{ padding: '6px 12px', background: "var(--color-info-surface)", color: "var(--color-purple)", borderRadius: '6px', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px', border: '1px solid #c7d2fe', cursor: 'pointer', fontWeight: 600, marginRight: '4px' }}
                               title="Print IGP"
                             >
                               <Printer size={14} /> Print IGP
@@ -923,7 +924,7 @@ export default function OrdersPage() {
                     <button 
                       className="om-modal-action-btn" 
                       onClick={() => printIGPForm(selectedOrder, orderItems)}
-                      style={{ padding: '6px 12px', background: '#e0e7ff', color: '#4338ca', borderRadius: '6px', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px', border: '1px solid #c7d2fe', cursor: 'pointer', fontWeight: 600 }}
+                      style={{ padding: '6px 12px', background: "var(--color-info-surface)", color: "var(--color-purple)", borderRadius: '6px', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px', border: '1px solid #c7d2fe', cursor: 'pointer', fontWeight: 600 }}
                     >
                       <Printer size={14} /> Print IGP
                     </button>
@@ -1030,14 +1031,14 @@ export default function OrdersPage() {
                   </div>
                   <div className="om-step current" style={{ '--step-accent': '#ef4444' }}>
                     <div className="om-step-left">
-                      <div className="om-step-icon" style={{ background: '#fee2e2', borderColor: '#ef4444', color: '#ef4444' }}>
+                      <div className="om-step-icon" style={{ background: "var(--color-danger-surface)", borderColor: '#ef4444', color: "var(--color-danger)" }}>
                         <span className="om-step-emoji">❌</span>
                       </div>
                     </div>
                     <div className="om-step-content">
-                      <div className="om-step-label" style={{ color: '#ef4444' }}>Rejected</div>
+                      <div className="om-step-label" style={{ color: "var(--color-danger)" }}>Rejected</div>
                       <div className="om-step-desc" style={{ color: '#fca5a5' }}>Inquiry was not approved</div>
-                      <div className="om-step-badge" style={{ background: '#fef2f2', color: '#ef4444', borderColor: '#fecaca' }}>Current Status</div>
+                      <div className="om-step-badge" style={{ background: "var(--color-danger-surface)", color: "var(--color-danger)", borderColor: '#fecaca' }}>Current Status</div>
                     </div>
                   </div>
                 </div>
@@ -1124,7 +1125,7 @@ export default function OrdersPage() {
               {!isAdmin && selectedOrder.status === "paid" && (
                 <div style={{ marginTop: '20px', display: 'flex', justifyContent: 'center' }}>
                   {ratedOrders[selectedOrder.is_inquiry ? `inquiry_${selectedOrder.order_id}` : `order_${selectedOrder.order_id}`] ? (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#10b981', fontWeight: 600, background: '#ecfdf5', padding: '10px 20px', borderRadius: '20px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: "var(--color-success)", fontWeight: 600, background: "var(--color-success-surface)", padding: '10px 20px', borderRadius: '20px' }}>
                       <CheckCircle size={18} /> You have rated this order
                     </div>
                   ) : (
@@ -1311,7 +1312,7 @@ export default function OrdersPage() {
       {isRatingOpen && ratingTarget && (
         <div className="om-overlay" onClick={() => !ratingLoading && setIsRatingOpen(false)}>
           <div className="om-confirm-modal" onClick={e => e.stopPropagation()} style={{ maxWidth: '400px' }}>
-            <div className="om-confirm-icon-wrap" style={{ background: '#fef3c7', color: '#d97706' }}>
+            <div className="om-confirm-icon-wrap" style={{ background: "var(--color-warning-surface)", color: "var(--color-warning)" }}>
               <Star size={26} fill="currentColor" />
             </div>
             <h3 className="om-confirm-title">Rate your Order</h3>
@@ -1346,12 +1347,12 @@ export default function OrdersPage() {
                   </button>
                 ))}
               </div>
-              {ratingStars > 0 && <div style={{ textAlign: 'center', fontSize: '0.9rem', color: '#f59e0b', fontWeight: 'bold', marginTop: '-10px' }}>
+              {ratingStars > 0 && <div style={{ textAlign: 'center', fontSize: '0.9rem', color: "var(--color-warning)", fontWeight: 'bold', marginTop: '-10px' }}>
                 {ratingStars === 1 ? 'Poor' : ratingStars === 2 ? 'Fair' : ratingStars === 3 ? 'Good' : ratingStars === 4 ? 'Very Good' : 'Excellent!'}
               </div>}
               
               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', textAlign: 'left' }}>
-                <label style={{ fontSize: '0.85rem', fontWeight: '700', color: '#475569' }}>Comments (Optional)</label>
+                <label style={{ fontSize: '0.85rem', fontWeight: '700', color: "var(--color-text-muted)" }}>Comments (Optional)</label>
                 <textarea
                   placeholder="Tell us what you think..."
                   value={ratingComment}
@@ -1359,8 +1360,8 @@ export default function OrdersPage() {
                   style={{
                     padding: '12px',
                     borderRadius: '10px',
-                    border: '1px solid #cbd5e1',
-                    background: '#f8fafc',
+                    border: "1px solid var(--color-border)",
+                    background: "var(--color-surface-muted)",
                     minHeight: '80px',
                     fontSize: '0.9rem',
                     fontFamily: 'inherit',

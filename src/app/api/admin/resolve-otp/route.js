@@ -3,88 +3,64 @@ import nodemailer from "nodemailer";
 import { apiAuthErrorResponse, requireApiUser } from "@/lib/apiAuth";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
-export async function POST(req) {
+export async function POST(request) {
   try {
-    await requireApiUser(req, ["admin"]);
+    const actor = await requireApiUser(request, ["admin"]);
+    const { requestId, newPassword } = await request.json();
+    const parsedRequestId = Number(requestId);
+    if (!Number.isSafeInteger(parsedRequestId) || parsedRequestId <= 0 || typeof newPassword !== "string" || newPassword.length < 8) {
+      return Response.json({ message: "A valid request and a password of at least 8 characters are required." }, { status: 400 });
+    }
+
     const supabase = getSupabaseAdmin();
-    const { requestId, email, newPassword } = await req.json();
-
-    if (!requestId || !email || !newPassword) {
-      return Response.json({ message: "Missing required fields" }, { status: 400 });
+    const passwordHash = await hash(newPassword, 10);
+    const { data, error } = await supabase.rpc("resolve_password_reset_request", {
+      p_request_id: parsedRequestId,
+      p_password_hash: passwordHash,
+      p_resolved_by: actor.userId,
+    });
+    if (error) {
+      if (error.code === "P0002") {
+        return Response.json({ message: "Pending request not found or already resolved." }, { status: 404 });
+      }
+      throw error;
     }
 
-    // 1. Hash the new password
-    const hashedPassword = await hash(newPassword, 10);
-
-    // 2. Update the user's password and status in the users table
-    const { error: updateError } = await supabase
-      .from("users")
-      .update({ 
-        password: hashedPassword,
-        otp_request_status: "Resolved"
-      })
-      .eq("email", email);
-
-    if (updateError) {
-      console.error("Update password error:", updateError);
-      return Response.json({ message: "Failed to update password in database" }, { status: 500 });
+    const resolvedUser = Array.isArray(data) ? data[0] : data;
+    if (!resolvedUser?.email) {
+      return Response.json({ message: "Password was reset, but the account email could not be loaded." }, { status: 200 });
     }
 
-    // 4. Send the email using nodemailer
-    // Ensure that EMAIL_USER and EMAIL_PASS are set in .env.local
     if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-      return Response.json({ 
-        message: "Password updated, but email could not be sent (Email credentials missing in .env.local). Please notify the user manually." 
-      }, { status: 200 });
+      return Response.json({
+        message: "Password updated, but email could not be sent. Please notify the user manually.",
+      });
     }
 
     const transporter = nodemailer.createTransport({
       service: "gmail",
-      auth: {
-        user: process.env.EMAIL_USER,
-        pass: process.env.EMAIL_PASS,
-      },
+      auth: { user: process.env.EMAIL_USER, pass: process.env.EMAIL_PASS },
     });
 
-    const mailOptions = {
-      from: `"PBS BISU Support" <${process.env.EMAIL_USER}>`,
-      to: email,
-      subject: "Your New Password for PBS BISU",
-      text: `Hello,\n\nYour password has been successfully reset by the admin.\n\nYour new password is: ${newPassword}\n\nPlease log in and change your password as soon as possible.\n\nThank you,\nPBS BISU Team`,
-      html: `
-        <div style="font-family: Arial, sans-serif; line-height: 1.6; max-width: 600px; margin: 0 auto; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;">
-          <div style="background-color: #4F46E5; color: white; padding: 20px; text-align: center;">
-            <h2 style="margin: 0;">Password Reset Successful</h2>
-          </div>
-          <div style="padding: 20px;">
-            <p>Hello,</p>
-            <p>Your password for your PBS BISU account has been successfully reset by the admin.</p>
-            <div style="background-color: #F3F4F6; padding: 15px; border-radius: 5px; margin: 20px 0; text-align: center;">
-              <p style="margin: 0; color: #6B7280; font-size: 0.9em;">Your new temporary password is:</p>
-              <strong style="font-family: monospace; font-size: 1.5em; color: #111827; letter-spacing: 2px;">${newPassword}</strong>
-            </div>
-            <p>Please log in using this password and <strong>change your password</strong> immediately in your account settings for security purposes.</p>
-            <br>
-            <p style="margin-bottom: 0;">Thank you,<br><strong>PBS BISU Admin Team</strong></p>
-          </div>
-        </div>
-      `
-    };
-
     try {
-      await transporter.sendMail(mailOptions);
+      await transporter.sendMail({
+        from: `"PBS BISU Support" <${process.env.EMAIL_USER}>`,
+        to: resolvedUser.email,
+        subject: "Your New Password for PBS BISU",
+        text: `Hello${resolvedUser.fname ? ` ${resolvedUser.fname}` : ""},\n\nYour password has been reset by the administrator. Your temporary password is: ${newPassword}\n\nPlease log in and change it as soon as possible.\n\nPBS BISU Team`,
+        html: `<p>Hello${resolvedUser.fname ? ` ${resolvedUser.fname}` : ""},</p><p>Your password has been reset by the administrator. Your temporary password is:</p><p><strong>${newPassword}</strong></p><p>Please log in and change it as soon as possible.</p>`,
+      });
     } catch (emailError) {
-      console.error("Error sending email:", emailError);
-      return Response.json({ 
-        message: "Password updated successfully, but failed to send email. Check your Gmail App Password." 
-      }, { status: 200 }); // Status 200 because the core action (reset password) succeeded
+      console.error("Password reset email failed:", emailError);
+      return Response.json({
+        message: "Password updated successfully, but failed to send email. Please notify the user manually.",
+      });
     }
 
-    return Response.json({ message: "Password updated and email sent successfully!" }, { status: 200 });
-
+    return Response.json({ message: "Password updated and email sent successfully!" });
   } catch (error) {
     if (error?.name === "ApiAuthError") return apiAuthErrorResponse(error);
-    console.error("Resolve OTP Error:", error);
-    return Response.json({ message: "Internal server error" }, { status: 500 });
+    console.error("Resolve password reset request error:", error);
+    return Response.json({ message: "Failed to resolve password reset request." }, { status: 500 });
   }
 }

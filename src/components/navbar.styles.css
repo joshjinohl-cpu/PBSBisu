@@ -66,7 +66,7 @@
   text-decoration: none;
   font-size: 14px;
   font-weight: 600;
-  color: #94a3b8;
+  color: var(--color-text-muted);
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   padding: 8px 16px;
   border-radius: 8px;
@@ -110,7 +110,7 @@
   justify-content: center;
   gap: 5px;
   background: none;
-  border: 1.5px solid #e2e8f0;
+  border: 1.5px solid var(--color-border);
   border-radius: 8px;
   cursor: pointer;
   padding: 7px 9px;
@@ -129,8 +129,8 @@
 }
 
 .hamburger:hover {
-  background: #f1f5f9;
-  border-color: #cbd5e1;
+  background: var(--color-surface-muted);
+  border-color: var(--color-border);
 }
 
 .hamburger span {
@@ -161,14 +161,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #64748b;
+  color: var(--color-text-muted);
   cursor: pointer;
   flex-shrink: 0;
   transition: color 0.2s;
 }
 
 .navbar-cart-indicator:hover {
-  color: #2563eb;
+  color: var(--color-info);
 }
 
 .cart-badge {
@@ -199,13 +199,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #64748b;
+  color: var(--color-text-muted);
   cursor: pointer;
   transition: color 0.2s;
 }
 
 .navbar-bell-indicator:hover {
-  color: #2563eb;
+  color: var(--color-info);
 }
 
 
@@ -708,7 +708,7 @@
 }
 
 .navbar-settings-modal {
-  background: white;
+  background: var(--color-surface);
   border-radius: 16px;
   width: 100%;
   max-width: 940px;
@@ -747,8 +747,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 18px 24px;
-  border-bottom: 1px solid #e2e8f0;
-  background: #fafbfc;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-muted);
   flex-shrink: 0;
 }
 
@@ -758,24 +758,24 @@
   gap: 10px;
   font-size: 16px;
   font-weight: 700;
-  color: #1e293b;
+  color: var(--color-text);
 }
 
 .navbar-settings-close {
-  background: #f1f5f9;
+  background: var(--color-surface-muted);
   border: none;
   border-radius: 8px;
   padding: 7px;
   cursor: pointer;
-  color: #64748b;
+  color: var(--color-text-muted);
   display: flex;
   align-items: center;
   transition: background 0.2s, color 0.2s;
 }
 
 .navbar-settings-close:hover {
-  background: #fee2e2;
-  color: #ef4444;
+  background: var(--color-danger-surface);
+  color: var(--color-danger);
 }
 
 .navbar-settings-body {
@@ -969,7 +969,7 @@
   top: calc(100% + 8px);
   right: 0;
   min-width: 180px;
-  background: #ffffff;
+  background: var(--color-surface);
   border-radius: 12px;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(0, 0, 0, 0.05);
   padding: 6px;
@@ -999,47 +999,47 @@
   border-radius: 8px;
   font-size: 13.5px;
   font-weight: 500;
-  color: #334155;
+  color: var(--color-text);
   cursor: pointer;
   font-family: inherit;
   transition: background 0.15s, color 0.15s;
 }
 
 .profile-dropdown-item:hover {
-  background: #f1f5f9;
-  color: #1e293b;
+  background: var(--color-surface-muted);
+  color: var(--color-text);
 }
 
 .profile-dropdown-item svg {
-  color: #64748b;
+  color: var(--color-text-muted);
   flex-shrink: 0;
 }
 
 .profile-dropdown-item:hover svg {
-  color: #334155;
+  color: var(--color-text);
 }
 
 .profile-dropdown-divider {
   height: 1px;
-  background: #f1f5f9;
+  background: var(--color-surface-muted);
   margin: 4px 8px;
 }
 
 .profile-dropdown-logout {
-  color: #ef4444;
+  color: var(--color-danger);
 }
 
 .profile-dropdown-logout:hover {
-  background: #fef2f2;
-  color: #dc2626;
+  background: var(--color-danger-surface);
+  color: var(--color-danger);
 }
 
 .profile-dropdown-logout svg {
-  color: #ef4444;
+  color: var(--color-danger);
 }
 
 .profile-dropdown-logout:hover svg {
-  color: #dc2626;
+  color: var(--color-danger);
 }
 
 @media (max-width: 480px) {

@@ -1,4 +1,5 @@
 "use client";
+import { appFetch } from "@/lib/clientAuth";
 
 import { useEffect, useState } from "react";
 import {
@@ -41,7 +42,7 @@ export default function CreditsPage() {
   const fetchData = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/credits");
+      const res = await appFetch("/api/credits");
       const json = await res.json();
       if (res.ok) setData(json);
     } catch (e) {}
@@ -76,7 +77,7 @@ export default function CreditsPage() {
 
   const fetchSchoolYears = async () => {
     try {
-      const res = await fetch("/api/school-years");
+      const res = await appFetch("/api/school-years");
       const json = await res.json();
       if (res.ok) setSchoolYears(json);
     } catch (e) {}
@@ -144,7 +145,7 @@ export default function CreditsPage() {
     try {
       const url = editing ? `/api/credits/${editing.id}` : "/api/credits";
       const method = editing ? "PATCH" : "POST";
-      const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
+      const res = await appFetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
       if (!res.ok) { const err = await res.json(); throw new Error(err.error || "Failed"); }
       showToast(editing ? "Credit updated!" : "Credit recorded!");
       setModalOpen(false);
@@ -189,7 +190,7 @@ export default function CreditsPage() {
     try {
       const newPaid = Number(payingItem.amount_paid || 0) + Number(payAmount || 0);
       const isPaid = newPaid >= Number(payingItem.total_amount);
-      const res = await fetch(`/api/credits/${payingItem.id}`, {
+      const res = await appFetch(`/api/credits/${payingItem.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -210,7 +211,7 @@ export default function CreditsPage() {
   const handleDelete = async (id) => {
     if (!window.confirm("Delete this credit record?")) return;
     try {
-      const res = await fetch(`/api/credits/${id}`, { method: "DELETE" });
+      const res = await appFetch(`/api/credits/${id}`, { method: "DELETE" });
       if (res.ok) { showToast("Credit deleted!"); fetchData(); }
     } catch (e) {}
   };
@@ -244,7 +245,7 @@ export default function CreditsPage() {
   return (
     <div className="cr-container">
       {toast && (
-        <div style={{ position: "fixed", top: 20, right: 20, zIndex: 10000, background: toast.type === "success" ? "#ecfdf5" : "#fef2f2", color: toast.type === "success" ? "#059669" : "#dc2626", padding: "12px 20px", borderRadius: 12, fontWeight: 700, fontSize: "0.85rem", display: "flex", alignItems: "center", gap: 8, boxShadow: "0 4px 12px rgba(0,0,0,0.1)" }}>
+        <div style={{ position: "fixed", top: 20, right: 20, zIndex: 10000, background: toast.type === "success" ? "var(--color-success-surface)" : "var(--color-danger-surface)", color: toast.type === "success" ? "var(--color-success)" : "var(--color-danger)", padding: "12px 20px", borderRadius: 12, fontWeight: 700, fontSize: "0.85rem", display: "flex", alignItems: "center", gap: 8, boxShadow: "0 4px 12px rgba(0,0,0,0.1)" }}>
           {toast.type === "success" ? <CheckCircle size={14} /> : <AlertCircle size={14} />}
           {toast.msg}
         </div>
@@ -262,27 +263,27 @@ export default function CreditsPage() {
 
       <div className="cr-summary-row">
         <div className="cr-summary-card">
-          <span className="cr-summary-val" style={{ color: "#ef4444" }}>₱{totalOwed.toLocaleString()}</span>
+          <span className="cr-summary-val" style={{ color: "var(--color-danger)" }}>₱{totalOwed.toLocaleString()}</span>
           <span className="cr-summary-label"><TrendingDown size={13} /> Total Owed</span>
         </div>
         <div className="cr-summary-card">
-          <span className="cr-summary-val" style={{ color: "#16a34a" }}>₱{totalPaid.toLocaleString()}</span>
+          <span className="cr-summary-val" style={{ color: "var(--color-success)" }}>₱{totalPaid.toLocaleString()}</span>
           <span className="cr-summary-label"><BadgeCheck size={13} /> Total Paid</span>
         </div>
         <div className="cr-summary-card">
-          <span className="cr-summary-val" style={{ color: "#f59e0b" }}>{unpaidCount}</span>
+          <span className="cr-summary-val" style={{ color: "var(--color-warning)" }}>{unpaidCount}</span>
           <span className="cr-summary-label"><DollarSign size={13} /> Unpaid Credits</span>
         </div>
         <div className="cr-summary-card">
-          <span className="cr-summary-val" style={{ color: "#6366f1" }}>{uniqueDebtors}</span>
+          <span className="cr-summary-val" style={{ color: "var(--color-purple)" }}>{uniqueDebtors}</span>
           <span className="cr-summary-label"><Users size={13} /> People with Credits</span>
         </div>
       </div>
 
       {/* Charts Row */}
       <div style={{ display: "flex", gap: 20, marginBottom: 24, flexWrap: "wrap" }}>
-        <div style={{ flex: 1, minWidth: 260, background: "#fff", borderRadius: 14, padding: 20, boxShadow: "0 1px 6px rgba(0,0,0,0.06)" }}>
-          <h3 style={{ fontSize: "0.9rem", fontWeight: 700, color: "#334155", marginBottom: 12 }}>Payment Status</h3>
+        <div style={{ flex: 1, minWidth: 260, background: "var(--color-surface)", borderRadius: 14, padding: 20, boxShadow: "0 1px 6px rgba(0,0,0,0.06)" }}>
+          <h3 style={{ fontSize: "0.9rem", fontWeight: 700, color: "var(--color-text)", marginBottom: 12 }}>Payment Status</h3>
           <ResponsiveContainer width="100%" height={200}>
             <PieChart>
               <Pie
@@ -294,23 +295,23 @@ export default function CreditsPage() {
                 paddingAngle={4} dataKey="value"
                 label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
               >
-                <Cell fill="#16a34a" />
-                <Cell fill="#ef4444" />
+                <Cell fill="var(--color-success)" />
+                <Cell fill="var(--color-danger)" />
               </Pie>
-              <Tooltip />
+              <Tooltip contentStyle={{ background: 'var(--color-surface-raised)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }} itemStyle={{ color: 'var(--color-text)' }} />
             </PieChart>
           </ResponsiveContainer>
         </div>
-        <div style={{ flex: 1, minWidth: 260, background: "#fff", borderRadius: 14, padding: 20, boxShadow: "0 1px 6px rgba(0,0,0,0.06)" }}>
-          <h3 style={{ fontSize: "0.9rem", fontWeight: 700, color: "#334155", marginBottom: 12 }}>Amounts: Owed vs Paid</h3>
+        <div style={{ flex: 1, minWidth: 260, background: "var(--color-surface)", borderRadius: 14, padding: 20, boxShadow: "0 1px 6px rgba(0,0,0,0.06)" }}>
+          <h3 style={{ fontSize: "0.9rem", fontWeight: 700, color: "var(--color-text)", marginBottom: 12 }}>Amounts: Owed vs Paid</h3>
           <ResponsiveContainer width="100%" height={200}>
             <BarChart data={[{ name: "Credits", Owed: totalOwed, Paid: totalPaid }]}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-              <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-              <YAxis tick={{ fontSize: 11 }} />
-              <Tooltip formatter={(v) => `₱${Number(v).toLocaleString()}`} />
-              <Bar dataKey="Owed" fill="#ef4444" radius={[6,6,0,0]} />
-              <Bar dataKey="Paid" fill="#16a34a" radius={[6,6,0,0]} />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
+              <XAxis dataKey="name" tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }} stroke="var(--color-border)" />
+              <YAxis tick={{ fontSize: 11, fill: 'var(--color-text-muted)' }} stroke="var(--color-border)" />
+              <Tooltip contentStyle={{ background: 'var(--color-surface-raised)', border: '1px solid var(--color-border)', color: 'var(--color-text)' }} labelStyle={{ color: 'var(--color-text)' }} cursor={{ fill: 'var(--color-hover)' }} formatter={(v) => `₱${Number(v).toLocaleString()}`} />
+              <Bar dataKey="Owed" fill="var(--color-danger)" radius={[6,6,0,0]} />
+              <Bar dataKey="Paid" fill="var(--color-success)" radius={[6,6,0,0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -336,11 +337,11 @@ export default function CreditsPage() {
             style={{
               padding: '8px 20px',
               borderRadius: '10px',
-              border: filterStatus === f.value ? 'none' : '1px solid #e2e8f0',
+              border: filterStatus === f.value ? 'none' : "1px solid var(--color-border)",
               background: filterStatus === f.value 
                 ? (f.value === 'paid' ? '#16a34a' : f.value === 'unpaid' ? '#ef4444' : '#1e293b') 
-                : 'white',
-              color: filterStatus === f.value ? 'white' : '#64748b',
+                : "var(--color-surface)",
+              color: filterStatus === f.value ? 'white' : "var(--color-text-muted)",
               fontWeight: 700,
               fontSize: '13px',
               cursor: 'pointer',
@@ -376,7 +377,7 @@ export default function CreditsPage() {
             {loading ? (
               <tr><td colSpan="10" style={{ textAlign: "center", padding: "40px" }}>Loading...</td></tr>
             ) : filtered.length === 0 ? (
-              <tr><td colSpan="10" style={{ textAlign: "center", padding: "40px", color: "#94a3b8" }}>No credit records found.</td></tr>
+              <tr><td colSpan="10" style={{ textAlign: "center", padding: "40px", color: "var(--color-text-muted)" }}>No credit records found.</td></tr>
             ) : filtered.map(item => {
               const balance = Number(item.total_amount || 0) - Number(item.amount_paid || 0);
               const status = getPayStatus(item);
@@ -393,8 +394,8 @@ export default function CreditsPage() {
                   <td>{item.quantity ? `${item.quantity} ${item.unit || "kg"}` : "—"}</td>
                   <td>{item.unit_price ? `₱${Number(item.unit_price).toLocaleString()}` : "—"}</td>
                   <td style={{ fontWeight: 800 }}>₱{Number(item.total_amount).toLocaleString()}</td>
-                  <td style={{ color: "#16a34a", fontWeight: 700 }}>₱{Number(item.amount_paid || 0).toLocaleString()}</td>
-                  <td style={{ color: balance > 0 ? "#ef4444" : "#16a34a", fontWeight: 800 }}>₱{balance.toLocaleString()}</td>
+                  <td style={{ color: "var(--color-success)", fontWeight: 700 }}>₱{Number(item.amount_paid || 0).toLocaleString()}</td>
+                  <td style={{ color: balance > 0 ? "var(--color-danger)" : "var(--color-success)", fontWeight: 800 }}>₱{balance.toLocaleString()}</td>
                   <td><span className={`cr-badge ${status}`}>{status}</span></td>
                   <td onClick={(e) => e.stopPropagation()}>
                     <div className="cr-actions">
@@ -415,7 +416,7 @@ export default function CreditsPage() {
         <div className="cr-modal-overlay" onClick={e => e.target === e.currentTarget && setModalOpen(false)}>
           <div className="cr-modal">
             <h3 style={{ fontWeight: 800, marginBottom: 4 }}>{editing ? "Edit Credit" : "Record New Credit"}</h3>
-             <p style={{ fontSize: "0.82rem", color: "#64748b", marginBottom: 8 }}>Track a customer&apos;s credit purchase</p>
+             <p style={{ fontSize: "0.82rem", color: "var(--color-text-muted)", marginBottom: 8 }}>Track a customer&apos;s credit purchase</p>
             <form onSubmit={handleSubmit} className="cr-form-grid">
               <div className="cr-field full">
                 <label>Customer *</label>
@@ -508,11 +509,11 @@ export default function CreditsPage() {
         <div className="cr-modal-overlay" onClick={e => e.target === e.currentTarget && setPayModalOpen(false)}>
           <div className="cr-modal" style={{ maxWidth: 420 }}>
             <h3 style={{ fontWeight: 800, marginBottom: 4 }}>Record Payment</h3>
-             <p style={{ fontSize: "0.82rem", color: "#64748b" }}>Process payment for {payingItem.customer_name}&apos;s credit</p>
+             <p style={{ fontSize: "0.82rem", color: "var(--color-text-muted)" }}>Process payment for {payingItem.customer_name}&apos;s credit</p>
             <div className="cr-pay-info">
               <div className="cr-pay-row"><span>Total Credit:</span><strong>₱{Number(payingItem.total_amount).toLocaleString()}</strong></div>
-              <div className="cr-pay-row"><span>Already Paid:</span><strong style={{ color: "#16a34a" }}>₱{Number(payingItem.amount_paid || 0).toLocaleString()}</strong></div>
-              <div className="cr-pay-row"><span>Balance:</span><strong style={{ color: "#ef4444" }}>₱{(Number(payingItem.total_amount) - Number(payingItem.amount_paid || 0)).toLocaleString()}</strong></div>
+              <div className="cr-pay-row"><span>Already Paid:</span><strong style={{ color: "var(--color-success)" }}>₱{Number(payingItem.amount_paid || 0).toLocaleString()}</strong></div>
+              <div className="cr-pay-row"><span>Balance:</span><strong style={{ color: "var(--color-danger)" }}>₱{(Number(payingItem.total_amount) - Number(payingItem.amount_paid || 0)).toLocaleString()}</strong></div>
             </div>
             <div className="cr-field" style={{ marginBottom: 8 }}>
               <label>Payment Amount (₱)</label>
@@ -533,92 +534,92 @@ export default function CreditsPage() {
         return (
           <div className="cr-modal-overlay" onClick={e => e.target === e.currentTarget && setViewing(null)}>
             <div className="cr-modal" style={{ maxWidth: '520px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e2e8f0', paddingBottom: '12px', marginBottom: '20px' }}>
-                <h3 style={{ fontWeight: 800, margin: 0, color: '#1e293b' }}>Credit Details</h3>
-                <button onClick={() => setViewing(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: "1px solid var(--color-border)", paddingBottom: '12px', marginBottom: '20px' }}>
+                <h3 style={{ fontWeight: 800, margin: 0, color: "var(--color-text)" }}>Credit Details</h3>
+                <button onClick={() => setViewing(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: "var(--color-text-muted)" }}>
                   <X size={20} />
                 </button>
               </div>
               
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 {/* Status + Amount Header */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px', background: vStatus === 'paid' ? '#f0fdf4' : '#fef2f2', borderRadius: '10px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px', background: vStatus === 'paid' ? "var(--color-success-surface)" : "var(--color-danger-surface)", borderRadius: '10px' }}>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                    <span style={{ fontSize: '0.75rem', color: '#64748b', textTransform: 'uppercase', letterSpacing: '1px' }}>Status</span>
+                    <span style={{ fontSize: '0.75rem', color: "var(--color-text-muted)", textTransform: 'uppercase', letterSpacing: '1px' }}>Status</span>
                     <span className={`cr-badge ${vStatus}`} style={{ fontSize: '0.85rem' }}>{vStatus}</span>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <span style={{ fontSize: '0.75rem', color: '#64748b', display: 'block', textTransform: 'uppercase', letterSpacing: '1px' }}>Total Amount</span>
-                    <span style={{ fontWeight: 800, fontSize: '1.2rem', color: '#0f172a' }}>₱{Number(viewing.total_amount).toLocaleString()}</span>
+                    <span style={{ fontSize: '0.75rem', color: "var(--color-text-muted)", display: 'block', textTransform: 'uppercase', letterSpacing: '1px' }}>Total Amount</span>
+                    <span style={{ fontWeight: 800, fontSize: '1.2rem', color: "var(--color-text)" }}>₱{Number(viewing.total_amount).toLocaleString()}</span>
                   </div>
                 </div>
 
                 {/* Detail Grid */}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Customer</span>
-                    <span style={{ fontWeight: 600, color: '#334155' }}>{viewing.customer_name || '—'}</span>
+                    <span style={{ fontSize: '0.75rem', color: "var(--color-text-muted)" }}>Customer</span>
+                    <span style={{ fontWeight: 600, color: "var(--color-text)" }}>{viewing.customer_name || '—'}</span>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Date of Credit</span>
-                    <span style={{ fontWeight: 600, color: '#334155' }}>{new Date(viewing.credit_date).toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' })}</span>
+                    <span style={{ fontSize: '0.75rem', color: "var(--color-text-muted)" }}>Date of Credit</span>
+                    <span style={{ fontWeight: 600, color: "var(--color-text)" }}>{new Date(viewing.credit_date).toLocaleDateString('en-PH', { month: 'long', day: 'numeric', year: 'numeric' })}</span>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Product</span>
-                    <span style={{ fontWeight: 600, color: '#334155' }}>{viewing.product_name || '—'}</span>
+                    <span style={{ fontSize: '0.75rem', color: "var(--color-text-muted)" }}>Product</span>
+                    <span style={{ fontWeight: 600, color: "var(--color-text)" }}>{viewing.product_name || '—'}</span>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Quantity</span>
-                    <span style={{ fontWeight: 600, color: '#334155' }}>{viewing.quantity ? `${viewing.quantity} ${viewing.unit || 'kg'}` : '—'}</span>
+                    <span style={{ fontSize: '0.75rem', color: "var(--color-text-muted)" }}>Quantity</span>
+                    <span style={{ fontWeight: 600, color: "var(--color-text)" }}>{viewing.quantity ? `${viewing.quantity} ${viewing.unit || 'kg'}` : '—'}</span>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Unit Price</span>
-                    <span style={{ fontWeight: 600, color: '#334155' }}>{viewing.unit_price ? `₱${Number(viewing.unit_price).toLocaleString()}` : '—'}</span>
+                    <span style={{ fontSize: '0.75rem', color: "var(--color-text-muted)" }}>Unit Price</span>
+                    <span style={{ fontWeight: 600, color: "var(--color-text)" }}>{viewing.unit_price ? `₱${Number(viewing.unit_price).toLocaleString()}` : '—'}</span>
                   </div>
                   {viewing.order_id && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                      <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Order ID</span>
-                      <span style={{ fontWeight: 600, color: '#334155' }}>#{viewing.order_id}</span>
+                      <span style={{ fontSize: '0.75rem', color: "var(--color-text-muted)" }}>Order ID</span>
+                      <span style={{ fontWeight: 600, color: "var(--color-text)" }}>#{viewing.order_id}</span>
                     </div>
                   )}
                   {syLabel && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                      <span style={{ fontSize: '0.75rem', color: '#64748b' }}>School Year</span>
-                      <span style={{ fontWeight: 600, color: '#334155' }}>{syLabel}</span>
+                      <span style={{ fontSize: '0.75rem', color: "var(--color-text-muted)" }}>School Year</span>
+                      <span style={{ fontWeight: 600, color: "var(--color-text)" }}>{syLabel}</span>
                     </div>
                   )}
                 </div>
 
                 {/* Payment Summary */}
-                <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <div style={{ borderTop: "1px solid var(--color-border)", paddingTop: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ fontSize: '0.85rem', color: '#64748b' }}>Amount Paid</span>
-                    <span style={{ fontWeight: 700, color: '#16a34a' }}>₱{Number(viewing.amount_paid || 0).toLocaleString()}</span>
+                    <span style={{ fontSize: '0.85rem', color: "var(--color-text-muted)" }}>Amount Paid</span>
+                    <span style={{ fontWeight: 700, color: "var(--color-success)" }}>₱{Number(viewing.amount_paid || 0).toLocaleString()}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span style={{ fontSize: '0.85rem', color: '#64748b' }}>Remaining Balance</span>
-                    <span style={{ fontWeight: 800, color: vBalance > 0 ? '#ef4444' : '#16a34a' }}>₱{vBalance.toLocaleString()}</span>
+                    <span style={{ fontSize: '0.85rem', color: "var(--color-text-muted)" }}>Remaining Balance</span>
+                    <span style={{ fontWeight: 800, color: vBalance > 0 ? "var(--color-danger)" : "var(--color-success)" }}>₱{vBalance.toLocaleString()}</span>
                   </div>
                   {viewing.paid_date && (
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span style={{ fontSize: '0.85rem', color: '#64748b' }}>Paid Date</span>
-                      <span style={{ fontWeight: 600, color: '#334155' }}>{new Date(viewing.paid_date).toLocaleDateString()}</span>
+                      <span style={{ fontSize: '0.85rem', color: "var(--color-text-muted)" }}>Paid Date</span>
+                      <span style={{ fontWeight: 600, color: "var(--color-text)" }}>{new Date(viewing.paid_date).toLocaleDateString()}</span>
                     </div>
                   )}
                 </div>
 
                 {viewing.notes && (
-                  <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '16px' }}>
-                    <span style={{ fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>Notes</span>
-                    <div style={{ fontSize: '0.85rem', color: '#475569', marginTop: '4px', fontStyle: 'italic' }}>{viewing.notes}</div>
+                  <div style={{ borderTop: "1px solid var(--color-border)", paddingTop: '16px' }}>
+                    <span style={{ fontSize: '0.75rem', color: "var(--color-text-muted)", fontWeight: 600 }}>Notes</span>
+                    <div style={{ fontSize: '0.85rem', color: "var(--color-text-muted)", marginTop: '4px', fontStyle: 'italic' }}>{viewing.notes}</div>
                   </div>
                 )}
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '24px', paddingTop: '16px', borderTop: '1px solid #e2e8f0' }}>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '24px', paddingTop: '16px', borderTop: "1px solid var(--color-border)" }}>
                 <button 
                   onClick={() => setViewing(null)} 
-                  style={{ padding: '8px 16px', borderRadius: '6px', border: '1px solid #cbd5e1', background: 'white', color: '#475569', fontWeight: '600', cursor: 'pointer' }}
+                  style={{ padding: '8px 16px', borderRadius: '6px', border: "1px solid var(--color-border)", background: "var(--color-surface)", color: "var(--color-text-muted)", fontWeight: '600', cursor: 'pointer' }}
                 >
                   Close
                 </button>

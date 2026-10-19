@@ -1,9 +1,11 @@
 import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
-import { createClient } from "@supabase/supabase-js";
+import { requireApiUser } from "@/lib/apiAuth";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
 export async function POST(req) {
   try {
+    await requireApiUser(req, ["admin", "staff"]);
     const body = await req.json();
     const { type } = body;
 
@@ -73,7 +75,7 @@ export async function POST(req) {
       // Use directEmail if provided, otherwise look up from DB
       let customerEmail = directEmail;
       if (!customerEmail && userId) {
-        const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
+        const supabase = getSupabaseAdmin();
         const { data: profile } = await supabase.from('users').select('email, fname').eq('user_id', userId).single();
         customerEmail = profile?.email;
       }
@@ -116,7 +118,7 @@ export async function POST(req) {
         return NextResponse.json({ error: "Missing userId" }, { status: 400 });
       }
 
-      const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
+      const supabase = getSupabaseAdmin();
       const { data: profile } = await supabase.from('users').select('email, fname, lname').eq('user_id', userId).single();
       const customerEmail = profile?.email;
 
@@ -153,6 +155,6 @@ export async function POST(req) {
     return NextResponse.json({ success: true, messageId: info.messageId, sentTo: mailOptions.to });
   } catch (error) {
     console.error("[send-email] Error:", error);
-    return NextResponse.json({ error: error.message || "Failed to send email" }, { status: 500 });
+    return NextResponse.json({ error: error.message || "Failed to send email" }, { status: error.status || 500 });
   }
 }

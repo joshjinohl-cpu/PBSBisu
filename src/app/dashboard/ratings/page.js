@@ -1,5 +1,7 @@
 "use client";
+import { appFetch } from "@/lib/clientAuth";
 
+import { authHeaders } from "@/lib/clientAuth";
 import React, { useEffect, useState } from "react";
 import { Star, Search, Filter, RefreshCcw } from "lucide-react";
 import { encodeOrderId } from "@/lib/hashOrderId";
@@ -18,7 +20,7 @@ export default function RatingsPage() {
   const fetchRatings = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/ratings");
+      const res = await appFetch("/api/ratings?admin=true", { headers: authHeaders() });
       if (!res.ok) throw new Error("Failed to fetch ratings");
       const data = await res.json();
       setRatings(data);
@@ -118,10 +120,10 @@ export default function RatingsPage() {
                           ))}
                         </div>
                       </td>
-                      <td className="rating-comment" style={{ color: rating.comment ? '#334155' : '#94a3b8' }}>
+                      <td className="rating-comment" style={{ color: rating.comment ? "var(--color-text)" : "var(--color-text-muted)" }}>
                         {rating.comment || <em>No comment provided</em>}
                       </td>
-                      <td style={{ color: '#64748b' }}>{new Date(rating.created_at).toLocaleDateString()}</td>
+                      <td style={{ color: "var(--color-text-muted)" }}>{new Date(rating.created_at).toLocaleDateString()}</td>
                     </tr>
                   );
                 })}
@@ -130,7 +132,7 @@ export default function RatingsPage() {
           </div>
         ) : (
           <div className="ratings-empty">
-            <Star size={40} style={{ opacity: 0.2, margin: '0 auto 10px', color: '#64748b' }} />
+            <Star size={40} style={{ opacity: 0.2, margin: '0 auto 10px', color: "var(--color-text-muted)" }} />
             <p>No ratings match your filter.</p>
           </div>
         )}

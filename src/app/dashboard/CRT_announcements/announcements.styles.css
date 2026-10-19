@@ -1,26 +1,24 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-
 :root {
-  --ann-bg: #f5f6fa;
-  --ann-surface: #ffffff;
-  --ann-surface-2: #f8f9fc;
-  --ann-surface-3: #eef0f6;
-  --ann-border: #e2e8f0;
-  --ann-border-focus: #6366f1;
-  --ann-accent: #6366f1;
+  --ann-bg: var(--color-page);
+  --ann-surface: var(--color-surface);
+  --ann-surface-2: var(--color-surface-muted);
+  --ann-surface-3: var(--color-surface-muted);
+  --ann-border: var(--color-border);
+  --ann-border-focus: var(--color-primary);
+  --ann-accent: var(--color-primary);
   --ann-accent-dark: #4f46e5;
-  --ann-accent-light: #eef0ff;
+  --ann-accent-light: var(--color-info-surface);
   --ann-accent-2: #8b5cf6;
   --ann-danger: #ef4444;
-  --ann-danger-light: #fef2f2;
+  --ann-danger-light: var(--color-danger-surface);
   --ann-danger-border: #fecaca;
   --ann-success: #22c55e;
-  --ann-success-light: #f0fdf4;
+  --ann-success-light: var(--color-success-surface);
   --ann-success-border: #bbf7d0;
-  --ann-text-1: #0f172a;
-  --ann-text-2: #475569;
-  --ann-text-3: #94a3b8;
-  --ann-font: 'Plus Jakarta Sans', sans-serif;
+  --ann-text-1: var(--color-text);
+  --ann-text-2: var(--color-text-muted);
+  --ann-text-3: var(--color-text-muted);
+  --ann-font: var(--font-ui, sans-serif);
   --ann-radius-sm: 7px;
   --ann-radius-md: 10px;
   --ann-radius-lg: 13px;
@@ -113,7 +111,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 10px 16px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--color-border);
   background: var(--ann-surface-2);
 }
 
@@ -187,6 +185,12 @@
   display: flex;
   flex-direction: column;
   gap: 5px;
+}
+
+.ann-field-hint {
+  color: var(--ann-text-3);
+  font-size: 11px;
+  line-height: 1.4;
 }
 
 .ann-label {
@@ -289,7 +293,7 @@
   height: 20px;
   appearance: none;
   -webkit-appearance: none;
-  background: #cbd5e1;
+  background: var(--color-surface-muted);
   border-radius: 20px;
   cursor: pointer;
   transition: background 0.25s ease;
@@ -386,7 +390,7 @@
 }
 
 .ann-btn-remove {
-  background: white;
+  background: var(--color-surface);
   color: var(--ann-danger);
   border: 1.5px solid var(--ann-danger-border);
 }
@@ -433,7 +437,7 @@
 
 .ann-status-badge.live {
   background: var(--ann-success-light);
-  color: #16a34a;
+  color: var(--color-success);
   border: 1px solid var(--ann-success-border);
 }
 
@@ -446,7 +450,7 @@
 .ann-live-dot {
   width: 6px;
   height: 6px;
-  background: var(--ann-success);
+  background: var(--color-success-solid);
   border-radius: 50%;
   animation: ann-pulse 1.8s ease infinite;
 }
@@ -624,7 +628,7 @@
 }
 
 .ann-tbl-delete-btn:hover {
-  background: var(--ann-danger);
+  background: var(--color-danger-solid);
   color: white;
   border-color: var(--ann-danger);
 }
@@ -646,12 +650,12 @@
   transition: var(--ann-transition);
   border: 1.5px solid var(--ann-success-border);
   background: var(--ann-success-light);
-  color: #16a34a;
+  color: var(--color-success);
   font-family: var(--ann-font);
 }
 
 .ann-tbl-done-btn:hover {
-  background: var(--ann-success);
+  background: var(--color-success-solid);
   color: white;
   border-color: var(--ann-success);
 }
@@ -736,13 +740,13 @@
 
 .ann-toast-success {
   background: var(--ann-success-light);
-  color: #16a34a;
+  color: var(--color-success);
   border: 1.5px solid var(--ann-success-border);
 }
 
 .ann-toast-error {
   background: var(--ann-danger-light);
-  color: #dc2626;
+  color: var(--color-danger);
   border: 1.5px solid var(--ann-danger-border);
 }
 
@@ -804,13 +808,13 @@
 }
 
 .ann-audience-badge.student {
-  background: #eef2ff;
-  color: #4f46e5;
+  background: var(--color-info-surface);
+  color: var(--color-purple);
   border: 1px solid #e0e7ff;
 }
 
 .ann-audience-badge.external {
-  background: #fff7ed;
+  background: var(--color-warning-surface);
   color: #ea580c;
   border: 1px solid #ffedd5;
 }

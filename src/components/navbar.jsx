@@ -1,4 +1,5 @@
 "use client";
+import { appFetch } from "@/lib/clientAuth";
 
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
@@ -83,7 +84,7 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
   useEffect(() => {
     const fetchAnnouncements = async () => {
       try {
-        const res = await fetch("/api/announcements");
+        const res = await appFetch("/api/announcements");
         if (res.ok) {
           const data = await res.json();
           const lastSeen = localStorage.getItem("lastSeenAnnouncement") || 0;

@@ -25,7 +25,7 @@
 }
 
 .nm-content {
-  background: rgba(255, 255, 255, 0.95);
+  background: color-mix(in srgb, var(--color-surface) 95%, transparent);
   width: 90%;
   max-width: 420px;
   border-radius: 24px;
@@ -52,9 +52,9 @@
   position: absolute;
   top: 16px;
   right: 16px;
-  background: #f1f5f9;
+  background: var(--color-surface-muted);
   border: none;
-  color: #64748b;
+  color: var(--color-text-muted);
   width: 32px;
   height: 32px;
   border-radius: 50%;
@@ -66,8 +66,8 @@
 }
 
 .nm-close-btn:hover {
-  background: #e2e8f0;
-  color: #1e293b;
+  background: var(--color-surface-muted);
+  color: var(--color-text);
   transform: rotate(90deg);
 }
 
@@ -80,7 +80,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: white;
+  background: var(--color-surface);
   box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
 }
 
@@ -93,14 +93,14 @@
 .nm-title {
   font-size: 1.5rem;
   font-weight: 800;
-  color: #0f172a;
+  color: var(--color-text);
   margin-bottom: 12px;
   letter-spacing: -0.02em;
 }
 
 .nm-message {
   font-size: 1rem;
-  color: #64748b;
+  color: var(--color-text-muted);
   line-height: 1.6;
   margin-bottom: 24px;
 }
@@ -148,14 +148,14 @@
 }
 
 .nm-btn.cancel {
-  background: #f1f5f9;
-  color: #475569;
-  border: 1px solid #e2e8f0;
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
 }
 
 .nm-btn.cancel:hover {
-  background: #e2e8f0;
-  color: #1e293b;
+  background: var(--color-surface-muted);
+  color: var(--color-text);
 }
 
 .nm-btn:hover {
@@ -164,19 +164,9 @@
 }
 
 /* Colors */
-.nm-text-success { color: #10b981; }
-.nm-text-error { color: #ef4444; }
+.nm-text-success { color: var(--color-success); }
+.nm-text-error { color: var(--color-danger); }
 .nm-text-warning { color: #f59e0b; }
-.nm-text-info { color: #3b82f6; }
+.nm-text-info { color: var(--color-info); }
 
 /* Dark mode support */
-@media (prefers-color-scheme: dark) {
-  .nm-content {
-    background: rgba(30, 41, 59, 0.95);
-    border-color: rgba(51, 65, 85, 0.8);
-  }
-  .nm-title { color: #f8fafc; }
-  .nm-message { color: #94a3b8; }
-  .nm-close-btn { background: #334155; color: #94a3b8; }
-  .nm-icon-container { background: #1e293b; }
-}

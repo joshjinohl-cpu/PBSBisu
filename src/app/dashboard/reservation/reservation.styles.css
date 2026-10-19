@@ -1,32 +1,29 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-
 :root {
-    --bg: #f5f6fa;
-    --surface: #ffffff;
-    --surface-2: #f8f9fc;
-    --surface-3: #eef0f6;
-    --border: #e8eaf2;
-    --accent: #6366f1;
-    --accent-light: #eef0ff;
+    --bg: var(--color-page);
+    --surface: var(--color-surface);
+    --surface-2: var(--color-surface-muted);
+    --surface-3: var(--color-surface-muted);
+    --border: var(--color-border);
+    --accent-light: var(--color-info-surface);
     --accent-2: #8b5cf6;
     --success: #10b981;
-    --success-light: #ecfdf5;
+    --success-light: var(--color-success-surface);
     --success-border: #a7f3d0;
     --warning: #f59e0b;
-    --warning-light: #fffbeb;
+    --warning-light: var(--color-warning-surface);
     --warning-border: #fde68a;
     --danger: #ef4444;
-    --danger-light: #fef2f2;
+    --danger-light: var(--color-danger-surface);
     --danger-border: #fecaca;
     --blue: #3b82f6;
-    --blue-light: #eff6ff;
+    --blue-light: var(--color-info-surface);
     --blue-border: #bfdbfe;
-    --text-1: #111827;
-    --text-2: #6b7280;
-    --text-3: #9ca3af;
-    --font: 'Plus Jakarta Sans', sans-serif;
+    --text-1: var(--color-text);
+    --text-2: var(--color-text-muted);
+    --text-3: var(--color-text-muted);
+    --font: var(--font-ui, sans-serif);
     --radius-sm: 6px;
-    --radius-md: 10px;
+    --radius-md: var(--radius-control);
     --radius-lg: 16px;
     --radius-xl: 22px;
     --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.05), 0 4px 20px rgba(0, 0, 0, 0.05);
@@ -104,7 +101,7 @@
 
 .res-stat-badge {
     background: var(--accent-light);
-    color: var(--accent);
+    color: var(--color-accent-text);
     border: 1px solid rgba(99, 102, 241, 0.2);
     padding: 6px 16px;
     border-radius: 999px;
@@ -177,7 +174,7 @@
 
 .res-icon-bg {
     background: var(--accent-light);
-    color: var(--accent);
+    color: var(--color-accent-text);
     padding: 10px;
     border-radius: var(--radius-md);
     border: 1px solid rgba(99, 102, 241, 0.15);
@@ -218,25 +215,25 @@
 
 .status-pending {
     background: var(--warning-light);
-    color: #92400e;
+    color: var(--color-warning);
     border: 1px solid var(--warning-border);
 }
 
 .status-approved {
     background: var(--success-light);
-    color: #065f46;
+    color: var(--color-success);
     border: 1px solid var(--success-border);
 }
 
 .status-rejected {
     background: var(--danger-light);
-    color: #991b1b;
+    color: var(--color-danger);
     border: 1px solid var(--danger-border);
 }
 
 .status-claimed {
     background: var(--blue-light);
-    color: #1e40af;
+    color: var(--color-info);
     border: 1px solid var(--blue-border);
 }
 
@@ -265,13 +262,13 @@
 
 .res-payment-badge.paid {
     background: var(--success-light);
-    color: #065f46;
+    color: var(--color-success);
     border: 1px solid var(--success-border);
 }
 
 .res-payment-badge.unpaid {
     background: var(--danger-light);
-    color: #991b1b;
+    color: var(--color-danger);
     border: 1px solid var(--danger-border);
 }
 
@@ -313,7 +310,7 @@
 .res-notice {
     margin-top: 16px;
     background: var(--success-light);
-    color: #065f46;
+    color: var(--color-success);
     padding: 12px 14px;
     border-radius: var(--radius-md);
     font-size: 0.8rem;

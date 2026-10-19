@@ -1,31 +1,31 @@
 import { apiAuthErrorResponse, requireApiUser } from "@/lib/apiAuth";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
-export async function GET(req) {
+export async function GET(request) {
   try {
-    await requireApiUser(req, ["admin"]);
+    await requireApiUser(request, ["admin"]);
     const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
-      .from("users")
-      .select("user_id, email, otp_request_status, otp_requested_at")
-      .not("otp_request_status", "is", null)
-      .order("otp_requested_at", { ascending: false });
+      .from("password_reset_requests")
+      .select(`
+        request_id, user_id, status, requested_at, resolved_at,
+        users!password_reset_requests_user_id_fkey(email)
+      `)
+      .order("requested_at", { ascending: false });
 
-    if (error) {
-      console.error("Supabase error fetching OTP requests:", error);
-      return Response.json({ message: "Failed to fetch requests", details: error.message }, { status: 500 });
-    }
+    if (error) throw error;
 
-    const mappedData = data.map(req => ({
-      id: req.user_id,
-      email: req.email,
-      status: req.otp_request_status,
-      requested_at: req.otp_requested_at
-    }));
-
-    return Response.json(mappedData, { status: 200 });
+    return Response.json((data || []).map((item) => ({
+      id: item.request_id,
+      user_id: item.user_id,
+      email: item.users?.email || "Account unavailable",
+      status: item.status,
+      requested_at: item.requested_at,
+      resolved_at: item.resolved_at,
+    })));
   } catch (error) {
     if (error?.name === "ApiAuthError") return apiAuthErrorResponse(error);
-    return Response.json({ message: "Internal server error" }, { status: 500 });
+    console.error("GET /api/admin/otp-requests error:", error);
+    return Response.json({ message: "Failed to fetch password reset requests." }, { status: 500 });
   }
 }

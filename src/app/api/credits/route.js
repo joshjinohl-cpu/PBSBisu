@@ -1,8 +1,11 @@
-import { supabase } from "@/lib/supabase";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
+import { requireApiUser } from "@/lib/apiAuth";
 import { NextResponse } from "next/server";
 
-export async function GET() {
+export async function GET(request) {
   try {
+    await requireApiUser(request, ["admin", "staff"]);
+    const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
       .from("credits")
       .select("*, users(fname, mname, lname, ext), school_years(year_label)")
@@ -34,12 +37,14 @@ export async function GET() {
 
     return NextResponse.json(result);
   } catch (err) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return NextResponse.json({ error: err.message }, { status: err.status || 500 });
   }
 }
 
 export async function POST(request) {
   try {
+    await requireApiUser(request, ["admin", "staff"]);
+    const supabase = getSupabaseAdmin();
     const body = await request.json();
     const { user_id, order_id, credit_date, product_id, product_name, quantity, unit, unit_price, total_amount, notes, school_year_id } = body;
 
@@ -90,6 +95,6 @@ export async function POST(request) {
     };
     return NextResponse.json(mapped, { status: 201 });
   } catch (err) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return NextResponse.json({ error: err.message }, { status: err.status || 500 });
   }
 }

@@ -1,4 +1,5 @@
 "use client";
+import { appFetch } from "@/lib/clientAuth";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { Plus, RefreshCcw, Search } from "lucide-react";
@@ -24,9 +25,8 @@ export default function StaffPage() {
   const [addLoading, setAddLoading] = useState(false);
   const [addForm, setAddForm] = useState({
     fullname: "",
-    email: "",
+    username: "",
     password: "",
-    role: "staff",
     status: "active",
     phone: "",
   });
@@ -47,12 +47,11 @@ export default function StaffPage() {
       const { data, error } = await supabase
         .from("users")
         .select(`
-          user_id, fname, mname, lname, ext, email, status, created_at,
+          user_id, fname, mname, lname, ext, email, username, status, created_at,
           user_roles!inner(user_role_id, role_name)
         `)
         .eq("user_roles.role_name", "staff")
-        .not("fname", "is", null)
-        .not("email", "is", null);
+        .not("fname", "is", null);
       if (error) throw error;
       setStaffList((data || []).map(s => ({...s, fullname: [s.fname, s.mname, s.lname, s.ext].filter(Boolean).join(" ")})));
     } catch (error) {
@@ -122,26 +121,26 @@ export default function StaffPage() {
 
   // Add Staff handler
   function openAddModal() {
-    setAddForm({ fullname: "", email: "", password: "", role: "staff", status: "active", phone: "" });
+    setAddForm({ fullname: "", username: "", password: "", status: "active", phone: "" });
     setAddModal(true);
   }
 
   async function handleAddStaff() {
-    if (!addForm.fullname || !addForm.email || !addForm.password) {
-      alert("Please fill in Full Name, Email, and Password.");
+    if (!addForm.fullname || !addForm.username || !addForm.password) {
+      alert("Please fill in Full Name, Username, and Password.");
       return;
     }
     setAddLoading(true);
     try {
-      const res = await fetch("/api/auth/signup", {
+      const res = await appFetch("/api/admin/staff", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          fname: addForm.fullname.split(' ')[0],
-          lname: addForm.fullname.split(' ').slice(1).join(' ') || 'Staff',
-          email: addForm.email,
+          fullname: addForm.fullname,
+          username: addForm.username,
           password: addForm.password,
-          userType: addForm.role,
+          status: addForm.status,
+          phone: addForm.phone,
         }),
       });
       const result = await res.json();
@@ -149,20 +148,6 @@ export default function StaffPage() {
       if (!res.ok) {
         alert(result.message || "Failed to create staff account.");
         return;
-      }
-
-      // If status needs to be updated (the signup defaults to 'active')
-      // Update phone if provided
-      if (addForm.phone && result.user?.id) {
-        await supabase
-          .from("users")
-          .update({ contact_number: addForm.phone, status: addForm.status })
-          .eq("user_id", result.user.id);
-      } else if (addForm.status !== "active" && result.user?.id) {
-        await supabase
-          .from("users")
-          .update({ status: addForm.status })
-          .eq("user_id", result.user.id);
       }
 
       // Refresh staff list
@@ -178,7 +163,7 @@ export default function StaffPage() {
   const filteredStaff = staffList.filter((staff) => {
     return (
       staff.fullname?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      staff.email?.toLowerCase().includes(searchTerm.toLowerCase())
+      (staff.username || staff.email)?.toLowerCase().includes(searchTerm.toLowerCase())
     );
   });
 
@@ -211,7 +196,7 @@ export default function StaffPage() {
           <Search size={18} />
           <input
             type="text"
-            placeholder="Search by name or email…"
+            placeholder="Search by name or username…"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="search-input"
@@ -229,7 +214,7 @@ export default function StaffPage() {
             <thead>
               <tr>
                 <th>Full Name</th>
-                <th>Email</th>
+                <th>Username</th>
                 <th>Role</th>
                 <th>Status</th>
                 <th>Joined</th>
@@ -249,8 +234,8 @@ export default function StaffPage() {
                     <td data-label="Full Name" className="font-semibold">
                       {staff.fullname}
                     </td>
-                    <td data-label="Email" className="text-secondary">
-                      {staff.email}
+                    <td data-label="Username" className="text-secondary">
+                      {staff.username || staff.email}
                     </td>
                     <td data-label="Role" className="role-cell">
                       <span className={`role-badge role-${staff.user_roles?.role_name?.toLowerCase()}`}>
@@ -311,23 +296,14 @@ export default function StaffPage() {
                 />
               </div>
               <div className="modal-field">
-                <label>Select Role</label>
-                <select
-                  value={addForm.role}
-                  onChange={(e) => setAddForm({ ...addForm, role: e.target.value })}
-                  className="modal-select"
-                >
-                  <option value="staff">Staff</option>
-                </select>
-              </div>
-              <div className="modal-field">
-                <label>Email</label>
+                <label>Username</label>
                 <input
-                  type="email"
-                  placeholder="Enter email address"
-                  value={addForm.email}
-                  onChange={(e) => setAddForm({ ...addForm, email: e.target.value })}
+                  type="text"
+                  placeholder="Enter username"
+                  value={addForm.username}
+                  onChange={(e) => setAddForm({ ...addForm, username: e.target.value })}
                   className="modal-input"
+                  autoComplete="username"
                 />
               </div>
               <div className="modal-field">

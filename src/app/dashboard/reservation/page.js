@@ -66,7 +66,7 @@ export default function ReservationPage() {
       if (error) throw error;
 
       const STATUS_MAP = {
-        1: "pending", 3: "rejected", 6: "approved", 14: "claimed"
+        1: "pending", 4: "pending", 3: "rejected", 6: "approved", 9: "cancelled", 14: "claimed"
       };
 
       // Extract status_type_id into the status property for backwards compatibility with the UI
@@ -195,7 +195,7 @@ export default function ReservationPage() {
                 {res.status?.toLowerCase() === "rejected" && (
                   <div className="res-notice" style={{ 
                     background: "var(--danger-light)", 
-                    color: "#991b1b",
+                    color: "var(--color-danger)",
                     borderColor: "var(--danger)" 
                   }}>
                     ❌ Your reservation was rejected. Please contact us for more information.

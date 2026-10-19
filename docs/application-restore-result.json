@@ -1,0 +1,11 @@
+{
+  "tables": 28,
+  "rows": 439,
+  "views": 8,
+  "foreignKeysValidated": true,
+  "exactDataMatch": true,
+  "sequencesRestored": true,
+  "historicalReceiptsVisible": 7,
+  "target": "fresh in-memory PostgreSQL",
+  "scope": "public application data; excludes managed Auth, Storage files and provider configuration"
+}

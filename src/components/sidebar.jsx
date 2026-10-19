@@ -22,7 +22,7 @@ const ADMIN_NAV_ITEMS = [
   { key: "Reservations", label: "Reservations", icon: CalendarCheck },
   { key: "Customers", label: "Customers", icon: Users },
   { key: "Staff", label: "Staff", icon: UserCog },
-  { key: "OtpRequests", label: "OTP Requests", icon: Key },
+  { key: "OtpRequests", label: "Password Resets", icon: Key },
   { key: "Reports", label: "Reports", icon: BarChart3 },
   { key: "SchoolYears", label: "School Years", icon: GraduationCap },
   { key: "Cutoffs", label: "Closed Order Periods", icon: Scissors },

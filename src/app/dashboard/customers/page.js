@@ -1,7 +1,9 @@
 "use client";
+import { appFetch } from "@/lib/clientAuth";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { RefreshCcw, Search, Filter, CheckCircle, XCircle, Clock, UserCheck, UserX } from "lucide-react";
+import { authHeaders } from "@/lib/clientAuth";
+import { RefreshCcw, Search, Filter, CheckCircle, XCircle, Clock, UserCheck, UserX, Undo2 } from "lucide-react";
 import "./customers.styles.css";
 
 export default function Customers() {
@@ -10,7 +12,7 @@ export default function Customers() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
-  const [statusFilter, setStatusFilter] = useState("all"); // "all" | "active" | "pending" | "rejected"
+  const [statusFilter, setStatusFilter] = useState("active"); // active | pending | rejected | deactivated
   const [notification, setNotification] = useState(null); // { type: "success" | "error", message: "" }
 
   const [editModal, setEditModal] = useState(false);
@@ -51,7 +53,7 @@ export default function Customers() {
       const { data, error } = await supabase
         .from("users")
         .select(`
-          user_id, fname, mname, lname, ext, email, status, created_at,
+          user_id, fname, mname, lname, ext, email, status, deleted_at, created_at,
           user_roles!inner(user_role_id, role_name),
           student_profiles(student_id_number, course_id),
           faculty_profiles(employee_id, department_id)
@@ -156,36 +158,49 @@ export default function Customers() {
   async function handleDelete() {
     setDeleteLoading(true);
     try {
-      const { error } = await supabase
-        .from("users")
-        .delete()
-        .eq("user_id", deleteCustomer.user_id);
-      if (error) throw error;
-      setCustomerList((prev) =>
-        prev.filter((c) => c.user_id !== deleteCustomer.user_id)
-      );
+      if (deleteCustomer.status === "rejected") {
+        const response = await appFetch(`/api/admin/customers/${deleteCustomer.user_id}`, {
+          method: "DELETE",
+          headers: authHeaders(),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Unable to permanently delete customer.");
+        setCustomerList((prev) => prev.filter((c) => c.user_id !== deleteCustomer.user_id));
+        setNotification({ type: "success", message: "Customer and related credit records permanently deleted." });
+      } else {
+        const { error } = await supabase
+          .from("users")
+          .update({ status: "rejected", deleted_at: new Date().toISOString() })
+          .eq("user_id", deleteCustomer.user_id);
+        if (error) throw error;
+        setCustomerList((prev) => prev.map((c) => c.user_id === deleteCustomer.user_id ? { ...c, status: "rejected", deleted_at: new Date().toISOString() } : c));
+        setNotification({ type: "success", message: "Customer moved to Deactivated. Their database record and history have been retained." });
+      }
       setDeleteModal(false);
     } catch (error) {
-      alert("Error deleting customer: " + error.message);
+      alert("Error processing customer: " + error.message);
     } finally {
       setDeleteLoading(false);
     }
   }
 
   const filteredCustomers = customerList.filter((customer) => {
+    const isDeactivated = Boolean(customer.deleted_at);
+    const matchesDeleted = statusFilter === "deactivated" ? isDeactivated : !isDeactivated;
     const matchesSearch =
       customer.fullname?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       customer.email?.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesRole =
       roleFilter === "all" ||
       customer.user_roles?.role_name?.toLowerCase() === roleFilter.toLowerCase();
-    const matchesStatus =
+    const matchesStatus = matchesDeleted && (statusFilter === "deactivated" ||
       statusFilter === "all" ||
-      (customer.status || "active").toLowerCase() === statusFilter.toLowerCase();
+      (customer.status || "active").toLowerCase() === statusFilter.toLowerCase());
     return matchesSearch && matchesRole && matchesStatus;
   });
 
   const pendingCount = customerList.filter(c => c.status === "pending").length;
+  const deactivatedCount = customerList.filter(c => c.deleted_at).length;
 
   const uniqueRoles = roles.map(r => r.role_name).filter(r => r !== 'admin' && r !== 'staff');
 
@@ -214,7 +229,7 @@ export default function Customers() {
 
       // Send approval email
       try {
-        await fetch("/api/send-email", {
+        await appFetch("/api/send-email", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -250,6 +265,23 @@ export default function Customers() {
       setNotification({ type: "success", message: `${customer.fullname}'s account has been rejected.` });
     } catch (error) {
       setNotification({ type: "error", message: "Failed to reject account: " + error.message });
+    }
+  }
+
+  async function handleBackToPending(customer) {
+    try {
+      const { error } = await supabase
+        .from("users")
+        .update({ status: "pending", deleted_at: null })
+        .eq("user_id", customer.user_id);
+      if (error) throw error;
+
+      setCustomerList((prev) => prev.map((c) =>
+        c.user_id === customer.user_id ? { ...c, status: "pending", deleted_at: null } : c
+      ));
+      setNotification({ type: "success", message: `${customer.fullname}'s account was moved back to Pending Approval.` });
+    } catch (error) {
+      setNotification({ type: "error", message: "Failed to move account to pending: " + error.message });
     }
   }
 
@@ -289,10 +321,10 @@ export default function Customers() {
       {/* STATUS FILTER TABS */}
       <div className="cs-status-tabs">
         {[
-          { key: "all", label: "All Accounts", icon: null },
+          { key: "active", label: "Active Accounts", icon: <CheckCircle size={14} /> },
           { key: "pending", label: "Pending Approval", icon: <Clock size={14} />, count: pendingCount },
-          { key: "active", label: "Active", icon: <CheckCircle size={14} /> },
           { key: "rejected", label: "Rejected", icon: <XCircle size={14} /> },
+          { key: "deactivated", label: "Deactivated", icon: <XCircle size={14} />, count: deactivatedCount },
         ].map((tab) => (
           <button
             key={tab.key}
@@ -369,7 +401,7 @@ export default function Customers() {
                       <span className={`role-badge role-${customer.user_roles?.role_name?.toLowerCase()}`}>
                         {customer.user_roles?.role_name}
                       </span>
-                      <div className="profile-id-hint" style={{ fontSize: '0.7em', color: '#666', marginTop: '4px' }}>
+                      <div className="profile-id-hint" style={{ fontSize: '0.7em', color: "var(--color-text-muted)", marginTop: '4px' }}>
                         {(() => {
                           const sp = Array.isArray(customer.student_profiles) ? customer.student_profiles[0] : customer.student_profiles;
                           const fp = Array.isArray(customer.faculty_profiles) ? customer.faculty_profiles[0] : customer.faculty_profiles;
@@ -394,7 +426,9 @@ export default function Customers() {
                     </td>
                     <td data-label="Status">
                       <span className={`badge ${
-                        customer.status === "pending"
+                        customer.deleted_at
+                          ? "badge-inactive"
+                          : customer.status === "pending"
                           ? "badge-pending"
                           : customer.status === "rejected"
                             ? "badge-rejected"
@@ -402,7 +436,7 @@ export default function Customers() {
                               ? "badge-active"
                               : "badge-inactive"
                       }`}>
-                        {customer.status || "active"}
+                        {customer.deleted_at ? "deactivated" : customer.status || "active"}
                       </span>
                     </td>
                     <td data-label="Joined" className="text-secondary">
@@ -427,8 +461,24 @@ export default function Customers() {
                           </>
                         ) : (
                           <>
-                            <button className="btn-edit" onClick={() => openEditModal(customer)}>Edit</button>
-                            <button className="btn-delete" onClick={() => openDeleteModal(customer)}>Delete</button>
+                            {customer.deleted_at || customer.status === "rejected" ? (
+                              <button
+                                className="btn-edit"
+                                onClick={() => handleBackToPending(customer)}
+                                title="Back to Pending Account"
+                                aria-label={`Move ${customer.fullname} back to pending approval`}
+                              >
+                                <Undo2 size={14} />
+                              </button>
+                            ) : (
+                              <button className="btn-edit" onClick={() => openEditModal(customer)}>Edit</button>
+                            )}
+                            {(customer.deleted_at || customer.status === "rejected") && (
+                              <button className="btn-delete" onClick={() => openDeleteModal(customer)}>Permanently Delete</button>
+                            )}
+                            {!customer.deleted_at && customer.status !== "rejected" && (
+                              <button className="btn-delete" onClick={() => openDeleteModal(customer)}>Deactivate</button>
+                            )}
                           </>
                         )}
                       </div>
@@ -545,15 +595,18 @@ export default function Customers() {
         <div className="modal-overlay">
           <div className="modal-box modal-danger">
             <span className="delete-icon">🗑️</span>
-            <h3 className="modal-title">Delete Customer</h3>
+            <h3 className="modal-title">{deleteCustomer?.status === "rejected" ? "Permanently Delete Customer" : "Deactivate Customer"}</h3>
             <p className="modal-subtitle">
-               You&apos;re about to permanently remove{" "}
-              <strong>{deleteCustomer?.fullname}</strong>. This cannot be undone.
+              {deleteCustomer?.status === "rejected" ? (
+                <>Permanently delete <strong>{deleteCustomer?.fullname}</strong>? Their account and credit records will be erased from the database. This cannot be undone.</>
+              ) : (
+                <>Deactivate <strong>{deleteCustomer?.fullname}</strong>? Their account will be marked rejected, and their credit and order history will be retained.</>
+              )}
             </p>
             <div className="modal-actions">
               <button className="btn-cancel" onClick={() => setDeleteModal(false)}>Cancel</button>
               <button className="btn-confirm-delete" onClick={handleDelete} disabled={deleteLoading}>
-                {deleteLoading ? "Deleting…" : "Yes, Delete"}
+                {deleteLoading ? (deleteCustomer?.status === "rejected" ? "Deleting permanently…" : "Deactivating…") : (deleteCustomer?.status === "rejected" ? "Permanently Delete" : "Yes, Deactivate")}
               </button>
             </div>
           </div>

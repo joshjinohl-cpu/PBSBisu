@@ -1,5 +1,7 @@
 "use client";
+import { appFetch } from "@/lib/clientAuth";
 
+import { authHeaders } from "@/lib/clientAuth";
 import { useEffect, useState } from "react";
 import { 
   CheckCircle2, XCircle, Clock, Package, 
@@ -21,7 +23,7 @@ export default function AdminReservations() {
   const fetchReservations = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/admin/reservations");
+      const res = await appFetch("/api/admin/reservations");
       if (res.ok) {
         const data = await res.json();
         setReservations(data || []);
@@ -35,16 +37,18 @@ export default function AdminReservations() {
 
   const updateReservation = async (id, payload) => {
     try {
-      const res = await fetch(`/api/admin/reservations/${id}`, {
+      const res = await appFetch(`/api/admin/reservations/${id}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify(payload)
       });
-      if (res.ok) {
-        fetchReservations();
-      }
+      if (!res.ok) throw new Error((await res.json()).error || "Update failed");
+      fetchReservations();
+      return true;
     } catch (err) {
       console.error("Error updating reservation:", err);
+      window.alert(err.message);
+      return false;
     }
   };
 
@@ -57,14 +61,14 @@ export default function AdminReservations() {
       // Find the reservation to get customer info
       const reservation = reservations.find(r => r.reservation_id === id);
 
-      // Update reservation status (do not try to save admin_note since table does not have it)
-      await updateReservation(id, { status: newStatus });
+      // Notify only after the reservation and schedule were saved successfully.
+      if (!await updateReservation(id, { status: newStatus, admin_schedule: schedule })) return;
 
       // Send email notification to customer
       if (reservation?.users?.email) {
-        fetch("/api/send-email", {
+        appFetch("/api/send-email", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: authHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify({
             type: "fish_request",
             userId: reservation.user_id,
@@ -88,12 +92,12 @@ export default function AdminReservations() {
   const deleteReservation = async (id) => {
     if (!window.confirm("Move this reservation to trash?")) return;
     try {
-      const res = await fetch(`/api/admin/reservations/${id}`, { method: "DELETE" });
-      if (res.ok) {
-        fetchReservations();
-      }
+      const res = await appFetch(`/api/admin/reservations/${id}`, { method: "DELETE", headers: authHeaders() });
+      if (!res.ok) throw new Error((await res.json()).error || "Delete failed");
+      fetchReservations();
     } catch (err) {
       console.error("Error deleting reservation:", err);
+      window.alert(err.message);
     }
   };
 
@@ -133,6 +137,7 @@ export default function AdminReservations() {
           <Search size={18} />
           <input 
             type="text" 
+            aria-label="Search reservations by customer or product"
             placeholder="Search by customer or product..." 
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -140,7 +145,7 @@ export default function AdminReservations() {
         </div>
         <div className="filter-group">
           <Filter size={18} />
-          <select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
+          <select aria-label="Filter reservations by status" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
             <option value="all">All Status</option>
             <option value="pending">Pending</option>
             <option value="approved">Approved</option>
@@ -194,13 +199,15 @@ export default function AdminReservations() {
                     </div>
                   </td>
                    <td data-label="Payment">
-                    <div
+                    <button
+                      type="button"
                       className={`td-payment-toggle ${(res.status?.toLowerCase() === 'claimed' || res.payment_status === 'Paid') ? 'paid' : 'unpaid'}`}
                       onClick={() => togglePayment(res.reservation_id, res.payment_status)}
+                      aria-label={`Update payment status for ${res.users?.fullname || 'customer'}`}
                     >
                       <Banknote size={14} />
                       {res.status?.toLowerCase() === 'claimed' ? 'Paid' : (res.payment_status === 'Paid' ? 'Paid' : 'Unpaid')}
-                    </div>
+                    </button>
                   </td>
                   <td data-label="Status">
                     <span className={`status-pill ${res.status}`}>
@@ -219,7 +226,7 @@ export default function AdminReservations() {
                       {res.status === 'approved' && (
                         <button className="action-btn claim" onClick={() => updateStatus(res.reservation_id, 'claimed')}>Mark Claimed</button>
                       )}
-                      <button className="action-dots" onClick={() => deleteReservation(res.reservation_id)} title="Delete Reservation">
+                      <button className="action-dots" onClick={() => deleteReservation(res.reservation_id)} title="Delete Reservation" aria-label={`Delete reservation for ${res.users?.fullname || 'customer'}`}>
                         <Trash2 size={16} color="#ef4444" />
                       </button>
                     </div>

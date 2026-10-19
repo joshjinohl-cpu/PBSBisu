@@ -8,7 +8,7 @@ export async function GET() {
       description, harvest_date, expiration_date, category_id, is_active, created_at,
       product_category(category_name)`)
     .eq("is_deleted", false)
-    .eq("is_active", 1)
+    .eq("is_active", true)
     .order("product_name");
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });

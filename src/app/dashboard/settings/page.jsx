@@ -1,6 +1,8 @@
 "use client";
+import { appFetch } from "@/lib/clientAuth";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { useAppearance } from "@/context/AppearanceContext";
 import { supabase } from "@/lib/supabase";
 import { authHeaders } from "@/lib/clientAuth";
 import {
@@ -12,6 +14,7 @@ import {
   X, Loader2, ChevronRight, User, Truck
 } from "lucide-react";
 import "./settings.styles.css";
+import { settingsSection, settingsUpdate } from "@/lib/settingsFields.mjs";
 
 function Toast({ toast, onClose }) {
   if (!toast) return null;
@@ -67,21 +70,6 @@ function Toggle({ checked, onChange, label, sublabel }) {
   );
 }
 
-function applyAppearance(app) {
-  const root = document.documentElement;
-  root.style.setProperty("--accent", app.accent_color);
-  root.style.setProperty("--accent-hover", app.accent_color + "cc");
-  if (app.theme === "dark") {
-    root.classList.add("dashboard-dark");
-  } else {
-    root.classList.remove("dashboard-dark");
-  }
-  if (app.compact_mode) {
-    root.classList.add("dashboard-compact");
-  } else {
-    root.classList.remove("dashboard-compact");
-  }
-}
 
 export default function SystemSettings() {
   const { toast, show, hide } = useToast();
@@ -248,7 +236,7 @@ export default function SystemSettings() {
             pickup_date: resData.pickup_date,
           };
           
-          const resReq = await fetch("/api/reservations", {
+          const resReq = await appFetch("/api/reservations", {
             method: "POST",
             headers: authHeaders({ "Content-Type": "application/json" }),
             body: JSON.stringify(reservationPayload)
@@ -288,14 +276,7 @@ export default function SystemSettings() {
     daily_report: true, system_alerts: true, email_notifs: false,
   });
 
-  const [appearance, setAppearance] = useState({
-    theme: "light", accent_color: "#2563eb", compact_mode: false,
-  });
-  const appearanceRef = useRef(appearance);
-
-  useEffect(() => {
-    appearanceRef.current = appearance;
-  }, [appearance]);
+  const { appearance, setAppearance } = useAppearance();
 
   const [delivery, setDelivery] = useState({
     fee: 50,
@@ -309,14 +290,10 @@ export default function SystemSettings() {
         const { data, error } = await supabase
           .from("settings").select("*").eq("id", 1).single();
         if (error || !data) return;
-        if (data.store_info)    setStore(prev => ({ ...prev, ...data.store_info }));
-        if (data.notifications) setNotifs(prev => ({ ...prev, ...data.notifications }));
+        setStore(prev => ({ ...prev, ...settingsSection(data, "store_info") }));
+        setNotifs(prev => ({ ...prev, ...settingsSection(data, "notifications") }));
         if (data.delivery)      setDelivery(prev => ({ ...prev, ...data.delivery }));
-        if (data.appearance) {
-          const loaded = { ...appearanceRef.current, ...data.appearance };
-          setAppearance(loaded);
-          applyAppearance(loaded);
-        }
+
       } catch (err) {
         console.warn("Settings load error:", err.message);
       }
@@ -324,16 +301,16 @@ export default function SystemSettings() {
 
     loadSettings();
   }, []);
-  useEffect(() => { applyAppearance(appearance); }, [appearance]);
+
 
   async function saveSettings(section, payload) {
     setSaving(true);
     try {
       const { error } = await supabase
         .from("settings")
-        .upsert({ id: 1, [section]: payload, updated_at: new Date().toISOString() });
+        .upsert({ id: 1, ...settingsUpdate(section, payload), updated_at: new Date().toISOString() });
       if (error) throw error;
-      if (section === "appearance") applyAppearance(payload);
+
       show(`${sectionLabel(section)} saved!`, "success");
     } catch (err) {
       show("Error saving: " + err.message, "error");
@@ -372,16 +349,12 @@ export default function SystemSettings() {
         const { error } = await supabase.auth.updateUser({ password: passwords.newPass });
         if (error) throw error;
       } else {
-        const storedUser = JSON.parse(localStorage.getItem("user") || "{}");
-        const userEmail = storedUser?.email;
-        if (!userEmail) { show("Could not find user info. Please log in again.", "error"); setSaving(false); return; }
-        const { data: userRow, error: fetchErr } = await supabase
-          .from("users").select("user_id, password").eq("email", userEmail).single();
-        if (fetchErr || !userRow) { show("User not found.", "error"); setSaving(false); return; }
-        if (userRow.password !== passwords.current) { show("Current password is incorrect.", "error"); setSaving(false); return; }
-        const { error: updateErr } = await supabase
-          .from("users").update({ password: passwords.newPass }).eq("user_id", userRow.user_id);
-        if (updateErr) throw updateErr;
+        const response = await appFetch('/api/account/password', {
+          method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ currentPassword: passwords.current, newPassword: passwords.newPass })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Password update failed.');
       }
       setPasswords({ current: "", newPass: "", confirm: "" });
       setPwStrength(0);
@@ -507,7 +480,7 @@ export default function SystemSettings() {
                         <select
                           value={profile.course_id}
                           onChange={e => setProfile({ ...profile, course_id: e.target.value })}
-                          style={{ width: "100%", padding: "8px 10px", border: "1px solid #e2e8f0", borderRadius: "8px", fontSize: "0.9rem", background: "#fff" }}
+                          style={{ width: "100%", padding: "8px 10px", border: "1px solid var(--color-border)", borderRadius: "8px", fontSize: "0.9rem", background: "var(--color-surface)" }}
                         >
                           <option value="">— Select your course —</option>
                           {(() => {
@@ -539,7 +512,7 @@ export default function SystemSettings() {
                         <select
                           value={profile.department}
                           onChange={e => setProfile({ ...profile, department: e.target.value })}
-                          style={{ width: "100%", padding: "8px 10px", border: "1px solid #e2e8f0", borderRadius: "8px", fontSize: "0.9rem", background: "#fff" }}
+                          style={{ width: "100%", padding: "8px 10px", border: "1px solid var(--color-border)", borderRadius: "8px", fontSize: "0.9rem", background: "var(--color-surface)" }}
                         >
                           <option value="">— Select department —</option>
                           {departmentsList.map(d => (
@@ -669,7 +642,7 @@ export default function SystemSettings() {
               <div className="ss-field ss-field-full">
                 <label>Delivery Policy</label>
                 <div className="ss-input-icon ss-input-textarea">
-                  <textarea rows={4} value={delivery.policy} onChange={e => setDelivery({ ...delivery, policy: e.target.value })} style={{width: '100%', padding: '10px 12px', borderRadius: 8, border: '1px solid #e2e8f0'}} />
+                  <textarea rows={4} value={delivery.policy} onChange={e => setDelivery({ ...delivery, policy: e.target.value })} style={{width: '100%', padding: '10px 12px', borderRadius: 8, border: "1px solid var(--color-border)"}} />
                 </div>
               </div>
             </div>
@@ -715,7 +688,7 @@ export default function SystemSettings() {
                   <div className="ss-strength-bars">
                     {[1, 2, 3, 4].map(i => (
                       <div key={i} className="ss-strength-bar"
-                        style={{ background: i <= pwStrength ? strengthColors[pwStrength] : "#e2e8f0" }} />
+                        style={{ background: i <= pwStrength ? strengthColors[pwStrength] : "var(--color-surface-muted)" }} />
                     ))}
                   </div>
                   <span style={{ color: strengthColors[pwStrength], fontSize: 12, fontWeight: 600 }}>
@@ -772,12 +745,13 @@ export default function SystemSettings() {
               <div className="ss-field">
                 <label>Theme</label>
                 <div className="ss-theme-picker">
-                  {["light", "dark"].map(t => (
+                  {["light", "dark", "system"].map(t => (
                     <button key={t} type="button"
                       className={`ss-theme-btn ${appearance.theme === t ? "ss-theme-active" : ""}`}
+                      aria-pressed={appearance.theme === t}
                       onClick={() => setAppearance({ ...appearance, theme: t })}
                     >
-                      {t === "light" ? "☀️ Light" : "🌙 Dark"}
+                      {t === "light" ? "Light" : t === "dark" ? "Dark" : "System"}
                     </button>
                   ))}
                 </div>
@@ -788,6 +762,7 @@ export default function SystemSettings() {
                   {["#2563eb", "#7c3aed", "#059669", "#dc2626", "#d97706", "#0891b2"].map(c => (
                     <button key={c} type="button"
                       className={`ss-color-dot ${appearance.accent_color === c ? "ss-color-active" : ""}`}
+                      aria-label={`Accent ${c}`} aria-pressed={appearance.accent_color === c}
                       style={{ background: c }}
                       onClick={() => setAppearance({ ...appearance, accent_color: c })}
                     />
@@ -855,23 +830,23 @@ export default function SystemSettings() {
           animation: 'fadeIn 0.3s ease-out'
         }}>
           <div style={{
-            backgroundColor: 'white', padding: '2.5rem 2rem', borderRadius: '1rem',
+            backgroundColor: "var(--color-surface)", padding: '2.5rem 2rem', borderRadius: '1rem',
             boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
             maxWidth: '400px', width: '90%', textAlign: 'center',
             transform: 'scale(1)', animation: 'slideUp 0.3s ease-out'
           }}>
             <div style={{
-              width: '64px', height: '64px', borderRadius: '50%', backgroundColor: '#D1FAE5',
+              width: '64px', height: '64px', borderRadius: '50%', backgroundColor: "var(--color-success-surface)",
               display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '0 auto 1.5rem'
             }}>
-              <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="#10B981" strokeWidth="2.5">
+              <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="var(--color-success)" strokeWidth="2.5">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
               </svg>
             </div>
-            <h3 style={{ margin: '0 0 0.5rem', fontSize: '1.25rem', color: '#111827', fontWeight: 'bold' }}>
+            <h3 style={{ margin: '0 0 0.5rem', fontSize: '1.25rem', color: "var(--color-text)", fontWeight: 'bold' }}>
               Reservation Successful!
             </h3>
-            <p style={{ color: '#4B5563', lineHeight: '1.5', margin: '0 0 1.5rem', fontSize: '0.95rem' }}>
+            <p style={{ color: "var(--color-text-muted)", lineHeight: '1.5', margin: '0 0 1.5rem', fontSize: '0.95rem' }}>
               Your profile is complete and your reservation for <strong>{reservationSuccessData?.title || 'the item'}</strong> has been automatically placed! Wait for it to be confirmed by the admin.
             </p>
             <button

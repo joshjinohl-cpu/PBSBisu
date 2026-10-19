@@ -1,6 +1,8 @@
 "use client";
+import { appFetch } from "@/lib/clientAuth";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
+import { authHeaders } from "@/lib/clientAuth";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import {
@@ -80,6 +82,7 @@ function InlineSettingsModal({ onClose }) {
 
 // ── Main Checkout Page ────────────────────────────────────────────────────────
 export default function CheckoutPage() {
+  const checkoutInFlight = useRef(false);
   const [cart, setCart] = useState([]);
   const [loading, setLoading] = useState(false);
   const [userId, setUserId] = useState(null);
@@ -101,7 +104,6 @@ export default function CheckoutPage() {
   const [showSettingsModal, setShowSettingsModal] = useState(false);
 
   const router = useRouter();
-
   const refreshUserInfo = () => {
     try {
       const userString = localStorage.getItem("user");
@@ -282,128 +284,41 @@ export default function CheckoutPage() {
       );
       if (!confirmed) return;
     }
+    if (checkoutInFlight.current) return;
+    checkoutInFlight.current = true;
     setLoading(true);
 
     try {
-      const userString = localStorage.getItem("user");
-      let contactNumber = "";
-
-      if (userString) {
-        try {
-          const u = JSON.parse(userString);
-          contactNumber = u.contact_number || "";
-        } catch (e) {}
+      const payload = {
+        items: cart.map(item => ({ product_id: Number(item.product_id), quantity: Number(item.qty) })),
+        payment_method: paymentMethod,
+        delivery_method: isPickup ? "PICKUP" : "DELIVERY",
+        delivery_address: finalAddress,
+        expected_total: calculateTotal() + (isPickup ? 0 : Number(deliverySettings.fee || 0)),
+      };
+      const signature = `${userId}:${JSON.stringify(payload)}`;
+      let attempt;
+      try { attempt = JSON.parse(localStorage.getItem("checkoutAttempt") || "null"); } catch {}
+      if (!attempt || attempt.signature !== signature) {
+        attempt = { signature, request_id: crypto.randomUUID() };
+        localStorage.setItem("checkoutAttempt", JSON.stringify(attempt));
       }
-
-      const shippingFee = deliveryMethod === "DELIVERY" ? deliverySettings.fee : 0;
-      const finalTotal = calculateTotal() + shippingFee;
-
-      const { data: order, error: orderErr } = await supabase
-        .from("orders")
-        .insert([{
-          total_amount: finalTotal,
-          shipping_fee: shippingFee,
-          payment_method_id: paymentMethod === "GCASH" ? 3 : paymentMethod === "CASH" ? 2 : paymentMethod === "CREDIT" ? 5 : 1,
-          reference_number: paymentMethod === "GCASH" ? referenceNumber : null,
-          user_id: userId ? (typeof userId === 'string' && !isNaN(userId) ? Number(userId) : userId) : null,
-          delivery_address: finalAddress,
-          contact_number: contactNumber,
-          payment_status_type_id: paymentMethod === "GCASH" ? 12 : 1,
-          delivery_status: deliveryMethod === "DELIVERY" ? "pending_delivery" : "pending_pickup",
-          status_type_id: 1
-        }])
-        .select()
-        .single();
-      if (orderErr) throw orderErr;
-
-      const orderItems = cart.map(item => ({
-        order_id: order.order_id,
-        product_id: Number(item.product_id),
-        sub_total: Number(item.price * item.qty),
-        quantity: Number(item.qty),
-        unit_price: Number(item.price)
-      }));
-
-      const { error: detailsErr } = await supabase
-        .from("orders_details").insert(orderItems);
-      if (detailsErr) throw detailsErr;
-
-      for (const item of cart) {
-        const { data: currentProduct } = await supabase
-          .from("products")
-          .select("stock_quantity")
-          .eq("product_id", item.product_id)
-          .single();
-
-        if (currentProduct) {
-          const newStock = Math.max(0, currentProduct.stock_quantity - item.qty);
-
-          await supabase
-            .from("products")
-            .update({ stock_quantity: newStock })
-            .eq("product_id", item.product_id);
-
-          await supabase
-            .from("inventory_log")
-            .insert([{
-              product_id: item.product_id,
-              quantity_change: -item.qty,
-              order_id: order.order_id, // New schema field
-              action: `Order Placement (ID: ${order.order_id})`,
-            }]);
-
-          const { data: activeAnn } = await supabase
-            .from("announcements")
-            .select("announcement_id, max_reservation_limit")
-            .eq("product_id", item.product_id)
-            .eq("is_deleted", false)
-            .not("max_reservation_limit", "is", null)
-            .order("created_at", { ascending: false })
-            .limit(1)
-            .maybeSingle();
-
-          if (activeAnn && activeAnn.max_reservation_limit) {
-            const newMaxLimit = Math.max(0, Number(activeAnn.max_reservation_limit) - item.qty);
-            await supabase
-              .from("announcements")
-              .update({ max_reservation_limit: newMaxLimit })
-              .eq("announcement_id", activeAnn.announcement_id);
-          }
-        }
-      }
-
-      // ── Create credit record if payment method is Credit  ──
-      if (paymentMethod === "CREDIT") {
-        try {
-          const shippingFee = deliveryMethod === "DELIVERY" ? deliverySettings.fee : 0;
-          const finalTotal = calculateTotal() + shippingFee;
-          const creditPayload = {
-            user_id: userId,
-            order_id: order.order_id,
-            total_amount: finalTotal,
-            product_name: cart.map(i => `${i.product_name} x${i.qty}`).join(", "),
-            quantity: cart.reduce((sum, i) => sum + i.qty, 0),
-            unit: "pcs",
-            unit_price: cart.length === 1 ? cart[0].price : null,
-            notes: `Credit order placed via checkout. Delivery: ${deliveryAddress}`,
-          };
-          await fetch("/api/credits", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(creditPayload),
-          });
-        } catch (creditErr) {
-          console.error("Credit record creation failed:", creditErr);
-        }
-      }
-
+      const response = await appFetch("/api/checkout", {
+        method: "POST", headers: authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ ...payload, request_id: attempt.request_id }),
+      });
+      const order = await response.json();
+      if (!response.ok) throw new Error(order.error || "Unable to place order.");
+      localStorage.setItem("lastOrder", JSON.stringify({ order_id: order.order_id, total_amount: order.total_amount, shipping_fee: order.shipping_fee }));
       localStorage.setItem("lastOrderItems", JSON.stringify(cart));
       localStorage.removeItem("pendingOrder");
+      localStorage.removeItem("checkoutAttempt");
 
       router.push("/checkout/success?from=dashboard");
     } catch (err) {
       alert(`Checkout Failed: ${err.message}`);
     } finally {
+      checkoutInFlight.current = false;
       setLoading(false);
     }
   };
@@ -479,8 +394,8 @@ export default function CheckoutPage() {
                 <span style={{
                   fontSize: '11px',
                   fontWeight: 700,
-                  color: '#059669',
-                  background: '#ecfdf5',
+                  color: "var(--color-success)",
+                  background: "var(--color-success-surface)",
                   padding: '3px 8px',
                   borderRadius: '12px',
                   border: '1px solid #a7f3d0'
@@ -492,19 +407,19 @@ export default function CheckoutPage() {
 
             {isAuxiliaryOrder || deliveryMethod === "PICKUP" ? (
               <div style={{
-                background: '#f8fafc',
-                border: '1.5px solid #cbd5e1',
+                background: "var(--color-surface-muted)",
+                border: "1.5px solid var(--color-border)",
                 borderRadius: '10px',
                 padding: '14px 16px',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '6px'
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#1e293b', fontWeight: 700, fontSize: '14px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: "var(--color-text)", fontWeight: 700, fontSize: '14px' }}>
                   <MapPin size={18} color="#7c3aed" style={{ flexShrink: 0 }} />
                   <span>Pickup to IGE / IGP Office (BISU Campus)</span>
                 </div>
-                <p style={{ margin: 0, fontSize: '12px', color: '#64748b', lineHeight: 1.4 }}>
+                <p style={{ margin: 0, fontSize: '12px', color: "var(--color-text-muted)", lineHeight: 1.4 }}>
                   {isAuxiliaryOrder
                     ? "Automatic campus pickup for auxiliary items. No need to input a delivery or pickup address."
                     : "Your order will be prepared for pickup at the IGE / IGP Office on campus."}
@@ -568,18 +483,18 @@ export default function CheckoutPage() {
           ))}
 
           {/* Delivery estimate */}
-          <div className="ck-delivery-estimate" style={{display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 10, padding: 15, background: '#f8fafc', borderRadius: 8}}>
-            <div style={{fontWeight: 600, fontSize: 13, color: '#475569', marginBottom: 5}}><Truck size={15} style={{display: 'inline', marginRight: 5, verticalAlign: 'middle', marginTop: -2}} /> Fulfillment Method</div>
+          <div className="ck-delivery-estimate" style={{display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: 10, padding: 15, background: "var(--color-surface-muted)", borderRadius: 8}}>
+            <div style={{fontWeight: 600, fontSize: 13, color: "var(--color-text-muted)", marginBottom: 5}}><Truck size={15} style={{display: 'inline', marginRight: 5, verticalAlign: 'middle', marginTop: -2}} /> Fulfillment Method</div>
             
             <label style={{display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', padding: '8px 0'}}>
               <input type="radio" name="deliveryMethod" value="PICKUP" checked={deliveryMethod === "PICKUP"} onChange={() => handleDeliveryMethodChange("PICKUP")} />
               <span style={{flex: 1}}>Pickup to IGE / IGP Office (BISU Campus)</span>
-              <span className="ck-delivery-free" style={{fontWeight: 600, color: '#10b981'}}>Free</span>
+              <span className="ck-delivery-free" style={{fontWeight: 600, color: "var(--color-success)"}}>Free</span>
             </label>
 
             {deliverySettings.enabled && (
               <>
-                <label style={{display: 'flex', alignItems: 'center', gap: 8, cursor: hasNonFishItems ? 'not-allowed' : 'pointer', padding: '8px 0', borderTop: '1px solid #e2e8f0', opacity: hasNonFishItems ? 0.6 : 1}}>
+                <label style={{display: 'flex', alignItems: 'center', gap: 8, cursor: hasNonFishItems ? 'not-allowed' : 'pointer', padding: '8px 0', borderTop: "1px solid var(--color-border)", opacity: hasNonFishItems ? 0.6 : 1}}>
                   <input type="radio" name="deliveryMethod" value="DELIVERY" checked={deliveryMethod === "DELIVERY"} onChange={() => {
                     if (!hasNonFishItems) handleDeliveryMethodChange("DELIVERY");
                   }} disabled={hasNonFishItems} />
@@ -587,14 +502,14 @@ export default function CheckoutPage() {
                   <span style={{fontWeight: 600}}>₱{deliverySettings.fee.toLocaleString()}</span>
                 </label>
                 {hasNonFishItems && (
-                   <div style={{fontSize: 12, color: '#eab308', marginTop: 2, marginBottom: 8, fontWeight: 500}}>
+                   <div style={{fontSize: 12, color: "var(--color-warning)", marginTop: 2, marginBottom: 8, fontWeight: 500}}>
                      Delivery is only available for Fish Products. Auxiliary services/items are for campus pickup at IGE / IGP Office.
                    </div>
                 )}
               </>
             )}
             {deliveryMethod === "DELIVERY" && deliverySettings.policy && (
-              <div style={{fontSize: 12, color: '#64748b', marginTop: 5, fontStyle: 'italic', lineHeight: 1.4}}>
+              <div style={{fontSize: 12, color: "var(--color-text-muted)", marginTop: 5, fontStyle: 'italic', lineHeight: 1.4}}>
                 {deliverySettings.policy}
               </div>
             )}
@@ -690,7 +605,7 @@ export default function CheckoutPage() {
                   Total to pay: <strong>₱{(total + (deliveryMethod === "DELIVERY" ? deliverySettings.fee : 0)).toLocaleString()}</strong>
                 </p>
                 <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <label style={{ fontSize: 12, fontWeight: 600, color: '#334155' }}>
+                  <label style={{ fontSize: 12, fontWeight: 600, color: "var(--color-text)" }}>
                     GCash Reference No. (Optional)
                   </label>
                   <input
@@ -701,15 +616,15 @@ export default function CheckoutPage() {
                     style={{
                       padding: '8px 12px',
                       borderRadius: '8px',
-                      border: '1.5px solid #cbd5e1',
+                      border: "1.5px solid var(--color-border)",
                       fontSize: '14px',
                       outline: 'none',
                       width: '100%',
                       boxSizing: 'border-box',
-                      background: 'white'
+                      background: "var(--color-surface)"
                     }}
                   />
-                  <span style={{ fontSize: 11, color: '#64748b' }}>
+                  <span style={{ fontSize: 11, color: "var(--color-text-muted)" }}>
                     You can also present a screenshot of your GCash receipt upon claiming your order.
                   </span>
                 </div>

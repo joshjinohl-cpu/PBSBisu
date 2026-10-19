@@ -135,19 +135,22 @@ function Overview() {
   useEffect(() => {
     audioRef.current = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
 
-    const channel = supabase
-      .channel('realtime-orders')
-      .on('postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'orders' },
-        (payload) => handleNewOrder(payload.new)
-      )
-      .subscribe();
-
-    return () => {
-      if (channel) {
-        supabase.removeChannel(channel);
-      }
+    let stopped = false, latestId = null, running = false;
+    const poll = async () => {
+      if (running) return;
+      running = true;
+      try {
+        const { data, error } = await supabase.from('orders').select('order_id,total_amount,created_at')
+          .order('order_id', { ascending: false }).limit(1);
+        if (!stopped && !error && data?.length) {
+          if (latestId !== null && data[0].order_id > latestId) handleNewOrder(data[0]);
+          latestId = data[0].order_id;
+        }
+      } finally { running = false; }
     };
+    poll();
+    const timer = setInterval(poll, 15000);
+    return () => { stopped = true; clearInterval(timer); };
   }, [handleNewOrder]);
 
   // Re-fetch when filters change
@@ -206,7 +209,7 @@ function Overview() {
 
   if (loading) return (
     <div className="loading-state">
-      <Loader2 className="animate-spin" size={48} style={{ color: '#2563eb' }} />
+      <Loader2 className="animate-spin" size={48} style={{ color: "var(--color-info)" }} />
       <p>CONNECTING TO BISU SERVER...</p>
     </div>
   );
@@ -232,20 +235,20 @@ function Overview() {
       <div style={{
         display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20,
         flexWrap: 'wrap', padding: '12px 18px',
-        background: '#fff', borderRadius: 14,
+        background: "var(--color-surface)", borderRadius: 14,
         boxShadow: '0 1px 6px rgba(0,0,0,0.06)',
-        border: '1px solid #f1f5f9'
+        border: "1px solid var(--color-border)"
       }}>
-        <CalendarDays size={18} style={{ color: '#6366f1' }} />
-        <span style={{ fontWeight: 700, fontSize: '0.85rem', color: '#334155' }}>Filter Period:</span>
+        <CalendarDays size={18} style={{ color: "var(--color-purple)" }} />
+        <span style={{ fontWeight: 700, fontSize: '0.85rem', color: "var(--color-text)" }}>Filter Period:</span>
 
         <select
           value={filterYear}
           onChange={e => setFilterYear(Number(e.target.value))}
           style={{
-            padding: '7px 14px', borderRadius: 10, border: '1.5px solid #e2e8f0',
-            fontWeight: 600, fontSize: '0.82rem', color: '#1e293b',
-            background: '#f8fafc', cursor: 'pointer', outline: 'none'
+            padding: '7px 14px', borderRadius: 10, border: "1.5px solid var(--color-border)",
+            fontWeight: 600, fontSize: '0.82rem', color: "var(--color-text)",
+            background: "var(--color-surface-muted)", cursor: 'pointer', outline: 'none'
           }}
         >
           {yearOptions.map(y => (
@@ -257,9 +260,9 @@ function Overview() {
           value={filterMonth}
           onChange={e => setFilterMonth(e.target.value)}
           style={{
-            padding: '7px 14px', borderRadius: 10, border: '1.5px solid #e2e8f0',
-            fontWeight: 600, fontSize: '0.82rem', color: '#1e293b',
-            background: '#f8fafc', cursor: 'pointer', outline: 'none'
+            padding: '7px 14px', borderRadius: 10, border: "1.5px solid var(--color-border)",
+            fontWeight: 600, fontSize: '0.82rem', color: "var(--color-text)",
+            background: "var(--color-surface-muted)", cursor: 'pointer', outline: 'none'
           }}
         >
           <option value="all">All Months</option>
@@ -269,10 +272,10 @@ function Overview() {
         </select>
 
         <span style={{
-          marginLeft: 'auto', fontSize: '0.78rem', color: '#94a3b8',
+          marginLeft: 'auto', fontSize: '0.78rem', color: "var(--color-text-muted)",
           fontWeight: 500, display: 'flex', alignItems: 'center', gap: 6
         }}>
-          Showing: <strong style={{ color: '#6366f1' }}>{filterLabel}</strong>
+          Showing: <strong style={{ color: "var(--color-purple)" }}>{filterLabel}</strong>
         </span>
       </div>
 
@@ -284,8 +287,8 @@ function Overview() {
           { title: 'Low Stock Items', val: realStats.lowStock, ic: <Package size={22} />, cl: realStats.lowStock > 0 ? 'stat-red-alert' : 'stat-orange', sub: 'Current' },
           { title: 'Active Users', val: realStats.users, ic: <Users size={22} />, cl: 'stat-purple', sub: 'All time' },
         ].map((s, i) => (
-          <div 
-            key={i} 
+          <div
+            key={i}
             className={`stat-card ${s.title === 'Low Stock Items' && realStats.lowStock > 0 ? 'pulse-border' : ''} clickable-card`}
             style={{ cursor: 'pointer', transition: 'transform 0.2s' }}
             onClick={() => {
@@ -298,7 +301,7 @@ function Overview() {
               <div className="stat-info">
                 <p className="stat-title">{s.title}</p>
                 <h3 className="stat-value">{s.val}</h3>
-                <span style={{ fontSize: '0.7rem', color: '#94a3b8', marginTop: 2 }}>{s.sub}</span>
+                <span style={{ fontSize: '0.7rem', color: "var(--color-text-muted)", marginTop: 2 }}>{s.sub}</span>
               </div>
               <div className={`stat-icon ${s.cl}`}>{s.ic}</div>
             </div>
@@ -386,11 +389,11 @@ function Overview() {
                   <g key={t.pct}>
                     <line
                       x1={PAD_L} y1={t.y} x2={LINE_W - PAD_R} y2={t.y}
-                      stroke="#f1f5f9" strokeWidth="1"
+                      stroke="var(--color-border)" strokeWidth="1"
                     />
                     <text
                       x={PAD_L - 6} y={t.y + 4}
-                      textAnchor="end" fontSize="10" fill="#94a3b8"
+                      textAnchor="end" fontSize="10" fill="var(--color-text-muted)"
                     >
                       {t.val}
                     </text>
@@ -407,7 +410,7 @@ function Overview() {
                   <polyline
                     points={linePoints}
                     fill="none"
-                    stroke="#10b981"
+                    stroke="var(--color-success)"
                     strokeWidth="2.5"
                     strokeLinejoin="round"
                     strokeLinecap="round"
@@ -424,12 +427,12 @@ function Overview() {
                       <circle
                         cx={cx} cy={cy} r="5"
                         fill={isDanger ? '#ef4444' : '#10b981'}
-                        stroke="white" strokeWidth="2"
+                        stroke="var(--color-surface)" strokeWidth="2"
                       />
                       {/* X-axis label */}
                       <text
                         x={cx} y={PAD_T + chartH + 16}
-                        textAnchor="middle" fontSize="10" fill="#94a3b8"
+                        textAnchor="middle" fontSize="10" fill="var(--color-text-muted)"
                       >
                         {truncate(d.name, 9)}
                       </text>

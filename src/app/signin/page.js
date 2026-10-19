@@ -1,4 +1,5 @@
 "use client";
+import { appFetch } from "@/lib/clientAuth";
 
 import React, { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -8,6 +9,7 @@ import Footer from "@/components/footer";
 import CartSidebar from "@/components/cart-sidebar";
 import { supabase } from "@/lib/supabase";
 import { authHeaders } from "@/lib/clientAuth";
+import { Eye, EyeOff } from "lucide-react";
 import "../globals.css";
 
 function SignInContent() {
@@ -29,6 +31,7 @@ function SignInContent() {
   const [cart, setCart] = useState([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [view, setView] = useState("signin"); // "signin" | "forgot_password" | "verify_email"
   const [otpEmail, setOtpEmail] = useState("");
   const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -91,7 +94,7 @@ function SignInContent() {
     }
 
     try {
-      const res = await fetch("/api/auth/signin", {
+      const res = await appFetch("/api/auth/signin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -106,7 +109,7 @@ function SignInContent() {
       if (!res.ok) {
         if (data.requiresVerification) {
           // Send verification code first
-          const verifyRes = await fetch("/api/auth/resend-verification", {
+          const verifyRes = await appFetch("/api/auth/resend-verification", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ email: data.email })
@@ -162,7 +165,7 @@ function SignInContent() {
                pickup_date: resData.pickup_date,
              };
              
-             const resReq = await fetch("/api/reservations", {
+             const resReq = await appFetch("/api/reservations", {
                method: "POST",
                headers: authHeaders({ "Content-Type": "application/json" }),
                body: JSON.stringify(reservationPayload)
@@ -206,7 +209,7 @@ function SignInContent() {
     setLoading(true);
 
     try {
-      const res = await fetch("/api/auth/verify-email", {
+      const res = await appFetch("/api/auth/verify-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -240,7 +243,7 @@ function SignInContent() {
     setError("");
     
     try {
-      const res = await fetch("/api/auth/request-otp", {
+      const res = await appFetch("/api/auth/request-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: otpEmail }),
@@ -293,9 +296,9 @@ function SignInContent() {
                         style={{
                           flex: 1,
                           padding: '10px 4px',
-                          border: `2px solid ${activeTab === tab.id || (activeTab === 'student' && tab.id === 'campus') ? '#3b82f6' : '#e2e8f0'}`,
-                          background: activeTab === tab.id || (activeTab === 'student' && tab.id === 'campus') ? '#eff6ff' : 'white',
-                          color: activeTab === tab.id || (activeTab === 'student' && tab.id === 'campus') ? '#1e40af' : '#64748b',
+                          border: `2px solid ${activeTab === tab.id || (activeTab === 'student' && tab.id === 'campus') ? '#3b82f6' : "var(--color-border)"}`,
+                          background: activeTab === tab.id || (activeTab === 'student' && tab.id === 'campus') ? "var(--color-info-surface)" : "var(--color-surface)",
+                          color: activeTab === tab.id || (activeTab === 'student' && tab.id === 'campus') ? "var(--color-info)" : "var(--color-text-muted)",
                           borderRadius: '8px',
                           fontWeight: '600',
                           fontSize: '0.9rem',
@@ -313,7 +316,7 @@ function SignInContent() {
                   {error && (
                     <div className="error-message">
                       <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                        <path d="M10 0C4.48 0 0 4.48 0 10C0 15.52 4.48 20 10 20C15.52 20 20 15.52 20 10C20 4.48 15.52 0 10 0ZM11 15H9V13H11V15ZM11 11H9V5H11V11Z" fill="#EF4444" />
+                        <path d="M10 0C4.48 0 0 4.48 0 10C0 15.52 4.48 20 10 20C15.52 20 20 15.52 20 10C20 4.48 15.52 0 10 0ZM11 15H9V13H11V15ZM11 11H9V5H11V11Z" fill="var(--color-danger)" />
                       </svg>
                       <span>{error}</span>
                     </div>
@@ -321,8 +324,8 @@ function SignInContent() {
 
                   {success && (
                     <div className="success-message" style={{ 
-                      background: pendingParam ? '#fffbeb' : '#d1fae5', 
-                      color: pendingParam ? '#92400e' : '#065f46', 
+                      background: pendingParam ? "var(--color-warning-surface)" : "var(--color-success-surface)",
+                      color: pendingParam ? "var(--color-warning)" : "var(--color-success)",
                       border: pendingParam ? '1px solid #fcd34d' : '1px solid #a7f3d0',
                       padding: '14px', 
                       borderRadius: '8px', 
@@ -339,7 +342,7 @@ function SignInContent() {
                         </svg>
                       ) : (
                         <svg width="20" height="20" viewBox="0 0 20 20" fill="none" style={{ flexShrink: 0, marginTop: '2px' }}>
-                          <path d="M10 0C4.48 0 0 4.48 0 10C0 15.52 4.48 20 10 20C15.52 20 20 15.52 20 10C20 4.48 15.52 0 10 0ZM8 15L3 10L4.41 8.59L8 12.17L15.59 4.58L17 6L8 15Z" fill="#10B981" />
+                          <path d="M10 0C4.48 0 0 4.48 0 10C0 15.52 4.48 20 10 20C15.52 20 20 15.52 20 10C20 4.48 15.52 0 10 0ZM8 15L3 10L4.41 8.59L8 12.17L15.59 4.58L17 6L8 15Z" fill="var(--color-success)" />
                         </svg>
                       )}
                       <span>{success}</span>
@@ -373,11 +376,28 @@ function SignInContent() {
                         Forgot Password?
                       </button>
                     </div>
-                    <input
-                      type="password" id="password" name="password"
-                      value={formData.password} onChange={handleChange}
-                      placeholder="••••••••" required disabled={loading}
-                    />
+                    <div style={{ position: "relative" }}>
+                      <input
+                        type={showPassword ? "text" : "password"} id="password" name="password"
+                        value={formData.password} onChange={handleChange}
+                        placeholder="••••••••" required disabled={loading}
+                        style={{ paddingRight: "48px" }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((visible) => !visible)}
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        aria-pressed={showPassword}
+                        disabled={loading}
+                        style={{
+                          position: "absolute", right: "12px", top: "50%", transform: "translateY(-50%)",
+                          display: "grid", placeItems: "center", padding: "6px", border: 0,
+                          background: "transparent", color: "var(--color-text-muted)", cursor: "pointer",
+                        }}
+                      >
+                        {showPassword ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
+                      </button>
+                    </div>
                   </div>
 
                   <button
@@ -427,7 +447,7 @@ function SignInContent() {
                   {error && (
                     <div className="error-message">
                       <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                        <path d="M10 0C4.48 0 0 4.48 0 10C0 15.52 4.48 20 10 20C15.52 20 20 15.52 20 10C20 4.48 15.52 0 10 0ZM11 15H9V13H11V15ZM11 11H9V5H11V11Z" fill="#EF4444" />
+                        <path d="M10 0C4.48 0 0 4.48 0 10C0 15.52 4.48 20 10 20C15.52 20 20 15.52 20 10C20 4.48 15.52 0 10 0ZM11 15H9V13H11V15ZM11 11H9V5H11V11Z" fill="var(--color-danger)" />
                       </svg>
                       {error}
                     </div>
@@ -435,16 +455,16 @@ function SignInContent() {
 
                   <div className="form-group" style={{ textAlign: 'center' }}>
                     <div style={{
-                      backgroundColor: '#eff6ff', 
+                      backgroundColor: "var(--color-info-surface)",
                       padding: '16px', 
                       borderRadius: '8px', 
                       marginBottom: '24px'
                     }}>
-                      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ margin: '0 auto 12px' }}>
+                      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--color-info)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ margin: '0 auto 12px' }}>
                         <rect x="2" y="4" width="20" height="16" rx="2" ry="2"></rect>
                         <polyline points="2 4 12 14 22 4"></polyline>
                       </svg>
-                      <p style={{ margin: 0, color: '#1e3a8a', fontSize: '0.95rem' }}>
+                      <p style={{ margin: 0, color: "var(--color-info)", fontSize: '0.95rem' }}>
                         We sent a 6-digit code to:<br/>
                         <strong>{verificationEmail}</strong>
                       </p>
@@ -555,23 +575,23 @@ function SignInContent() {
           animation: 'fadeIn 0.3s ease-out'
         }}>
           <div style={{
-            backgroundColor: 'white', padding: '2rem', borderRadius: '1rem',
+            backgroundColor: "var(--color-surface)", padding: '2rem', borderRadius: '1rem',
             boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
             maxWidth: '400px', width: '90%', textAlign: 'center',
             transform: 'scale(1)', animation: 'slideUp 0.3s ease-out'
           }}>
             <div style={{
-              width: '60px', height: '60px', borderRadius: '50%', backgroundColor: '#D1FAE5',
+              width: '60px', height: '60px', borderRadius: '50%', backgroundColor: "var(--color-success-surface)",
               display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '0 auto 1.5rem'
             }}>
-              <svg width="30" height="30" fill="none" viewBox="0 0 24 24" stroke="#10B981" strokeWidth="2">
+              <svg width="30" height="30" fill="none" viewBox="0 0 24 24" stroke="var(--color-success)" strokeWidth="2">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
               </svg>
             </div>
-            <h3 style={{ margin: '0 0 0.5rem', fontSize: '1.25rem', color: '#111827', fontWeight: 'bold' }}>
+            <h3 style={{ margin: '0 0 0.5rem', fontSize: '1.25rem', color: "var(--color-text)", fontWeight: 'bold' }}>
               Request Sent Successfully!
             </h3>
-            <p style={{ color: '#4B5563', lineHeight: '1.5', margin: '0 0 1.5rem', fontSize: '0.95rem' }}>
+            <p style={{ color: "var(--color-text-muted)", lineHeight: '1.5', margin: '0 0 1.5rem', fontSize: '0.95rem' }}>
               Please check your <strong>Gmail inbox</strong> as well as your <strong>Spam folder</strong> for your new password. Our admin is currently processing your request.
             </p>
             <button
@@ -603,23 +623,23 @@ function SignInContent() {
           animation: 'fadeIn 0.3s ease-out'
         }}>
           <div style={{
-            backgroundColor: 'white', padding: '2.5rem 2rem', borderRadius: '1rem',
+            backgroundColor: "var(--color-surface)", padding: '2.5rem 2rem', borderRadius: '1rem',
             boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
             maxWidth: '400px', width: '90%', textAlign: 'center',
             transform: 'scale(1)', animation: 'slideUp 0.3s ease-out'
           }}>
             <div style={{
-              width: '64px', height: '64px', borderRadius: '50%', backgroundColor: '#D1FAE5',
+              width: '64px', height: '64px', borderRadius: '50%', backgroundColor: "var(--color-success-surface)",
               display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '0 auto 1.5rem'
             }}>
-              <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="#10B981" strokeWidth="2.5">
+              <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="var(--color-success)" strokeWidth="2.5">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
               </svg>
             </div>
-            <h3 style={{ margin: '0 0 0.5rem', fontSize: '1.25rem', color: '#111827', fontWeight: 'bold' }}>
+            <h3 style={{ margin: '0 0 0.5rem', fontSize: '1.25rem', color: "var(--color-text)", fontWeight: 'bold' }}>
               Reservation Successful!
             </h3>
-            <p style={{ color: '#4B5563', lineHeight: '1.5', margin: '0 0 1.5rem', fontSize: '0.95rem' }}>
+            <p style={{ color: "var(--color-text-muted)", lineHeight: '1.5', margin: '0 0 1.5rem', fontSize: '0.95rem' }}>
               Your reservation for <strong>{reservationSuccessData?.title || 'the item'}</strong> has been successfully placed. Wait for approval in your dashboard!
             </p>
             <button
@@ -655,24 +675,24 @@ function SignInContent() {
           animation: 'fadeIn 0.3s ease-out'
         }}>
           <div style={{
-            backgroundColor: 'white', padding: '2.5rem 2rem', borderRadius: '1rem',
+            backgroundColor: "var(--color-surface)", padding: '2.5rem 2rem', borderRadius: '1rem',
             boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
             maxWidth: '400px', width: '90%', textAlign: 'center',
             transform: 'scale(1)', animation: 'slideUp 0.3s ease-out'
           }}>
             <div style={{
-               width: '64px', height: '64px', borderRadius: '50%', backgroundColor: '#FEF3C7',
+               width: '64px', height: '64px', borderRadius: '50%', backgroundColor: "var(--color-warning-surface)",
                display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '0 auto 1.5rem',
-               color: '#D97706'
+               color: "var(--color-warning)"
             }}>
               <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
             </div>
-            <h3 style={{ margin: '0 0 0.5rem', fontSize: '1.25rem', color: '#111827', fontWeight: 'bold' }}>
+            <h3 style={{ margin: '0 0 0.5rem', fontSize: '1.25rem', color: "var(--color-text)", fontWeight: 'bold' }}>
               We Need More Info!
             </h3>
-            <p style={{ color: '#4B5563', lineHeight: '1.5', margin: '0 0 1.5rem', fontSize: '0.95rem' }}>
+            <p style={{ color: "var(--color-text-muted)", lineHeight: '1.5', margin: '0 0 1.5rem', fontSize: '0.95rem' }}>
                Please fill up your complete contact information and address before we can process your reservation. We&apos;ll direct you to the Settings page now.
             </p>
             <button

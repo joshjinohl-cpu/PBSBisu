@@ -1,4 +1,5 @@
 "use client";
+import { appFetch } from "@/lib/clientAuth";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -31,7 +32,7 @@ export default function AuthCallback() {
         setStatus("Syncing profile...");
 
         // Send the Google user details to our custom backend to sync with the 'users' table
-        const res = await fetch("/api/auth/google-sync", {
+        const res = await appFetch("/api/auth/google-sync", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -75,7 +76,7 @@ export default function AuthCallback() {
                  pickup_date: resData.pickup_date,
                };
                
-               const resReq = await fetch("/api/reservations", {
+               const resReq = await appFetch("/api/reservations", {
                  method: "POST",
                  headers: authHeaders({ "Content-Type": "application/json" }),
                  body: JSON.stringify(reservationPayload)
@@ -136,19 +137,19 @@ export default function AuthCallback() {
       alignItems: 'center', 
       justifyContent: 'center', 
       minHeight: '100vh',
-      backgroundColor: '#f8fafc',
+      backgroundColor: "var(--color-surface-muted)",
       fontFamily: 'system-ui, sans-serif'
     }}>
       <div className="spinner" style={{
         width: '40px',
         height: '40px',
-        border: '4px solid #e2e8f0',
+        border: "4px solid var(--color-border)",
         borderTop: '4px solid #667eea',
         borderRadius: '50%',
         animation: 'spin 1s linear infinite',
         marginBottom: '20px'
       }}></div>
-      <h2 style={{ color: '#1e293b', fontSize: '18px', fontWeight: '600' }}>{status}</h2>
+      <h2 style={{ color: "var(--color-text)", fontSize: '18px', fontWeight: '600' }}>{status}</h2>
       <style dangerouslySetInnerHTML={{__html: `
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
       `}} />
@@ -160,23 +161,23 @@ export default function AuthCallback() {
           animation: 'fadeIn 0.3s ease-out'
         }}>
           <div style={{
-            backgroundColor: 'white', padding: '2.5rem 2rem', borderRadius: '1rem',
+            backgroundColor: "var(--color-surface)", padding: '2.5rem 2rem', borderRadius: '1rem',
             boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
             maxWidth: '400px', width: '90%', textAlign: 'center',
             transform: 'scale(1)', animation: 'slideUp 0.3s ease-out'
           }}>
             <div style={{
-              width: '64px', height: '64px', borderRadius: '50%', backgroundColor: '#D1FAE5',
+              width: '64px', height: '64px', borderRadius: '50%', backgroundColor: "var(--color-success-surface)",
               display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '0 auto 1.5rem'
             }}>
-              <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="#10B981" strokeWidth="2.5">
+              <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="var(--color-success)" strokeWidth="2.5">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
               </svg>
             </div>
-            <h3 style={{ margin: '0 0 0.5rem', fontSize: '1.25rem', color: '#111827', fontWeight: 'bold' }}>
+            <h3 style={{ margin: '0 0 0.5rem', fontSize: '1.25rem', color: "var(--color-text)", fontWeight: 'bold' }}>
               Reservation Successful!
             </h3>
-            <p style={{ color: '#4B5563', lineHeight: '1.5', margin: '0 0 1.5rem', fontSize: '0.95rem' }}>
+            <p style={{ color: "var(--color-text-muted)", lineHeight: '1.5', margin: '0 0 1.5rem', fontSize: '0.95rem' }}>
               Your reservation for <strong>{reservationSuccessData?.title || 'the item'}</strong> has been successfully placed. Wait for approval in your dashboard!
             </p>
             <button
@@ -212,24 +213,24 @@ export default function AuthCallback() {
           animation: 'fadeIn 0.3s ease-out'
         }}>
           <div style={{
-            backgroundColor: 'white', padding: '2.5rem 2rem', borderRadius: '1rem',
+            backgroundColor: "var(--color-surface)", padding: '2.5rem 2rem', borderRadius: '1rem',
             boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
             maxWidth: '400px', width: '90%', textAlign: 'center',
             transform: 'scale(1)', animation: 'slideUp 0.3s ease-out'
           }}>
             <div style={{
-               width: '64px', height: '64px', borderRadius: '50%', backgroundColor: '#FEF3C7',
+               width: '64px', height: '64px', borderRadius: '50%', backgroundColor: "var(--color-warning-surface)",
                display: 'flex', justifyContent: 'center', alignItems: 'center', margin: '0 auto 1.5rem',
-               color: '#D97706'
+               color: "var(--color-warning)"
             }}>
               <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5">
                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
             </div>
-            <h3 style={{ margin: '0 0 0.5rem', fontSize: '1.25rem', color: '#111827', fontWeight: 'bold' }}>
+            <h3 style={{ margin: '0 0 0.5rem', fontSize: '1.25rem', color: "var(--color-text)", fontWeight: 'bold' }}>
               We Need More Info!
             </h3>
-            <p style={{ color: '#4B5563', lineHeight: '1.5', margin: '0 0 1.5rem', fontSize: '0.95rem' }}>
+            <p style={{ color: "var(--color-text-muted)", lineHeight: '1.5', margin: '0 0 1.5rem', fontSize: '0.95rem' }}>
                Please fill up your complete contact information and address before we can process your reservation. We&apos;ll direct you to the Settings page now.
             </p>
             <button

@@ -1,81 +1,28 @@
-import { createClient } from "@supabase/supabase-js";
-import { NextResponse } from "next/server";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
+import { requireApiUser } from "@/lib/apiAuth";
+import { ratingPayload } from "@/lib/checkoutValidation.mjs";
+import { lifecycleErrorStatus } from "@/lib/lifecycleValidation.mjs";
 export const dynamic = 'force-dynamic';
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-);
-
-// GET /api/ratings — Fetch all ratings with user info
-export async function GET() {
+export async function GET(request) {
   try {
-    const { data, error } = await supabase
-      .from("ratings")
-      .select(`
-        *,
-        users:user_id (
-          user_id,
-          fname,
-          lname,
-          email
-        )
-      `)
-      .order("created_at", { ascending: false });
-
-    if (error) throw error;
-    return NextResponse.json(data || []);
-  } catch (err) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
-  }
+    const privateView = new URL(request.url).searchParams.get('admin') === 'true';
+    if (privateView) await requireApiUser(request, ['admin','staff']);
+    const {data,error}=await getSupabaseAdmin().from('ratings')
+      .select(privateView ? '*,users:user_id(user_id,fname,lname,email)' : 'id,stars,comment,created_at,users:user_id(fname,lname)')
+      .order('created_at',{ascending:false});
+    if(error) throw error;
+    return Response.json(data || [],{headers:{'Cache-Control':'no-store'}});
+  } catch(error) { return Response.json({error:error.message},{status:lifecycleErrorStatus(error)}); }
 }
-
-// POST /api/ratings — Submit a new rating
-export async function POST(req) {
+export async function POST(request) {
   try {
-    const body = await req.json();
-    const { user_id, order_id, service_inquiry_id, stars, comment } = body;
-
-    if (!user_id || !stars || stars < 1 || stars > 5) {
-      return NextResponse.json(
-        { error: "user_id and stars (1-5) are required." },
-        { status: 400 }
-      );
-    }
-
-    // Check if this order/inquiry was already rated by this user
-    if (order_id) {
-      const { data: existing } = await supabase
-        .from("ratings")
-        .select("id")
-        .eq("user_id", user_id)
-        .eq("order_id", order_id)
-        .maybeSingle();
-
-      if (existing) {
-        return NextResponse.json(
-          { error: "You have already rated this order." },
-          { status: 409 }
-        );
-      }
-    }
-
-    const { data, error } = await supabase
-      .from("ratings")
-      .insert([{
-        user_id,
-        order_id: order_id || null,
-        service_inquiry_id: service_inquiry_id || null,
-        stars,
-        comment: comment || ""
-      }])
-      .select()
-      .single();
-
-    if (error) throw error;
-
-    return NextResponse.json(data, { status: 201 });
-  } catch (err) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
-  }
+    const user=await requireApiUser(request);
+    let payload;
+    try { payload=ratingPayload(await request.json()); }
+    catch(error) { return Response.json({error:error.message},{status:400}); }
+    const {data,error}=await getSupabaseAdmin().rpc('submit_rating',{p_user:user.userId,...payload});
+    if(error?.code==='23505') return Response.json({error:'You have already rated this transaction.'},{status:409});
+    if(error) throw error;
+    return Response.json(Array.isArray(data)?data[0]:data,{status:201});
+  } catch(error) { return Response.json({error:error.message},{status:error.code==='42501'?403:lifecycleErrorStatus(error)}); }
 }

@@ -336,8 +336,8 @@ export default function AuxiliaryServices() {
             ))}
           </div>
         ) : filteredServices.length === 0 ? (
-          <div className="empty-state" style={{ background: 'white', borderRadius: '12px', padding: '60px' }}>
-            <FileText size={48} style={{ margin: '0 auto 16px', color: '#cbd5e1' }} />
+          <div className="empty-state" style={{ background: "var(--color-surface)", borderRadius: '12px', padding: '60px' }}>
+            <FileText size={48} style={{ margin: '0 auto 16px', color: "var(--color-text-muted)" }} />
             <p>No services found. Add your first auxiliary service to get started!</p>
           </div>
         ) : (
@@ -544,7 +544,7 @@ export default function AuxiliaryServices() {
                       </div>
                     ))}
                   </div>
-                  <p style={{ fontSize: '12px', color: '#94a3b8', marginTop: '8px' }}>
+                  <p style={{ fontSize: '12px', color: "var(--color-text-muted)", marginTop: '8px' }}>
                     Set the price and available stock for each size.
                   </p>
                 </div>
@@ -576,7 +576,7 @@ export default function AuxiliaryServices() {
                     <div className="dropzone-placeholder">
                       <Upload size={24} className="dropzone-icon" />
                       <p>Click to upload service image</p>
-                      <p style={{ fontSize: '12px', color: '#94a3b8' }}>
+                      <p style={{ fontSize: '12px', color: "var(--color-text-muted)" }}>
                         PNG, JPG or WEBP (MAX. 5MB)
                       </p>
                     </div>

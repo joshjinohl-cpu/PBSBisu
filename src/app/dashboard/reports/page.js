@@ -225,10 +225,9 @@ export default function ReportsPage() {
     const rangeMeta = DATE_RANGES.find(r => r.value === dateRange);
     const filename = `${typeMeta.label.replace(/ /g, "_")}_${rangeMeta.label.replace(/ /g, "_")}`;
     const reportTitle = `${typeMeta.label} - ${rangeMeta.label}`;
-    const STATUS_MAP = { 1: "pending", 2: "processing", 3: "cancelled", 4: "ready", 5: "paid", 6: "accepted", 12: "checking", 13: "confirmed", 14: "paid", 15: "paid" };
     let query;
     if (reportType === "sales") {
-      query = supabase.from("orders").select("order_id,user_id,total_amount,created_at,status_type_id").eq('is_deleted', false);
+      query = supabase.from("orders").select("order_id,user_id,total_amount,created_at,status_type_id,order_status:status_types!fk_orders_status(status_name)").eq('is_deleted', false);
       if (since) query = query.gte("created_at", since);
     } else if (reportType === "inventory") {
       query = supabase.from("products").select("product_id,product_name,stock_quantity,price,product_category(category_name)").eq("is_deleted", false).order("product_name", { ascending: true });
@@ -245,7 +244,7 @@ export default function ReportsPage() {
       query = supabase.from("credits").select("credit_date,product_name,quantity,unit,unit_price,total_amount,amount_paid,is_paid,user_id,users(fname,lname)");
       if (since) query = query.gte("credit_date", since);
     } else {
-      query = supabase.from("orders").select("order_id,user_id,total_amount,status_type_id,created_at").eq('is_deleted', false);
+      query = supabase.from("orders").select("order_id,user_id,total_amount,status_type_id,created_at,order_status:status_types!fk_orders_status(status_name)").eq('is_deleted', false);
       if (since) query = query.gte("created_at", since);
     }
 
@@ -328,7 +327,7 @@ export default function ReportsPage() {
         items: orderItemsMap[o.order_id]?.join(", ") || "-",
         total_amount: Number(o.total_amount || 0).toFixed(2),
         date: new Date(o.created_at).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" }),
-        status: STATUS_MAP[o.status_type_id] || "pending"
+        status: o.order_status?.status_name || "Unknown"
       }));
     }
 
@@ -482,10 +481,10 @@ export default function ReportsPage() {
       {/* ── Stats Row ───────────────────────────────────────────────────── */}
       <div className="reports-stat-row">
         {[
-          { label: "Total Revenue", val: `₱${stats.totalRevenue.toLocaleString()}`, color: "#16a34a" },
-          { label: "Total Orders", val: stats.totalOrders, color: "#2563eb" },
-          { label: "Products Listed", val: stats.totalProducts, color: "#ea580c" },
-          { label: "Customers", val: stats.totalCustomers, color: "#9333ea" },
+          { label: "Total Revenue", val: `₱${stats.totalRevenue.toLocaleString()}`, color: "var(--color-success)" },
+          { label: "Total Orders", val: stats.totalOrders, color: "var(--color-info)" },
+          { label: "Products Listed", val: stats.totalProducts, color: "var(--color-warning)" },
+          { label: "Customers", val: stats.totalCustomers, color: "var(--color-purple)" },
         ].map((s, i) => (
           <div key={i} className="reports-stat-card">
             <span className="reports-stat-val" style={{ color: s.color }}>{s.val}</span>

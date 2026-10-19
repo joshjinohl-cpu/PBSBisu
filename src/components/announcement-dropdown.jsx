@@ -1,15 +1,17 @@
 "use client";
+import { appFetch } from "@/lib/clientAuth";
 
 import React, { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { authHeaders } from "@/lib/clientAuth";
 import { 
   Bell, Calendar, X, Clock,
-  CalendarCheck, Send, Info
+  CalendarCheck, Send, Info, Package
 } from "lucide-react";
 import "./announcements.styles.css";
 import { useModal } from "@/context/ModalContext";
 import { ANNOUNCEMENT_TYPE_CONFIG } from "@/lib/announcementTypeConfig";
+import { notifyProductStockUpdated } from "@/lib/productStockEvents";
 
 export default function AnnouncementDropdown({ onClose }) {
   const { showModal } = useModal();
@@ -29,7 +31,7 @@ export default function AnnouncementDropdown({ onClose }) {
 
   const fetchAnnouncements = async () => {
     try {
-      await fetch("/api/announcements/auto-archive");
+      if (['admin','staff'].includes(JSON.parse(localStorage.getItem('user') || '{}').role)) await appFetch("/api/announcements/auto-archive");
       const { data, error } = await supabase
         .from("announcements")
         .select(`
@@ -51,25 +53,22 @@ export default function AnnouncementDropdown({ onClose }) {
       
       if (userStr) {
         const user = JSON.parse(userStr);
-        // Sometimes the role is stored as role_id, sometimes as role name.
-        // The codebase usually relies on user.role_id, user.role, or user.user_role_id.
-        const role = user.role || user.role_name || ""; 
-        const roleId = user.user_role_id || user.role_id;
+        const role = String(user.role || user.role_name || "").toLowerCase();
         
         filteredData = filteredData.filter(ann => {
           if (!ann.target_audience || ann.target_audience === "all") return true;
           
           // Admins and Staff see everything
-          if (role === "admin" || role === "staff" || roleId === 1 || roleId === 2) return true;
+          if (role === "admin" || role === "staff") return true;
           
           // Student logic
           if (ann.target_audience === "student") {
-            return role === "student" || roleId === 4;
+            return role === "student";
           }
           
           // External/Faculty logic
           if (ann.target_audience === "external") {
-            return role === "faculty" || role === "external_customer" || role === "customer" || roleId === 3 || roleId === 5;
+            return role === "faculty" || role === "external" || role === "external_customer" || role === "customer";
           }
           
           return false;
@@ -121,7 +120,7 @@ export default function AnnouncementDropdown({ onClose }) {
     const userId = user.user_id || user.id;
 
     try {
-      const res = await fetch("/api/reservations", {
+      const res = await appFetch("/api/reservations", {
         method: "POST",
         headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
@@ -142,6 +141,7 @@ export default function AnnouncementDropdown({ onClose }) {
       });
       setIsResModalOpen(false);
       setQty(1);
+      notifyProductStockUpdated(selectedAnn.product_id);
       fetchAnnouncements();
     } catch (err) {
       showModal({
@@ -177,6 +177,16 @@ export default function AnnouncementDropdown({ onClose }) {
             const IconComp = config.icon;
             const stock = item.products?.stock_quantity || 0;
             const isDeadlinePassed = item.preorder_deadline && new Date() > new Date(item.preorder_deadline);
+            const formattedDeadline = item.preorder_deadline
+              ? new Date(item.preorder_deadline).toLocaleString("en-PH", {
+                  timeZone: "Asia/Manila",
+                  year: "numeric",
+                  month: "short",
+                  day: "numeric",
+                  hour: "numeric",
+                  minute: "2-digit",
+                })
+              : "No deadline";
 
             return (
               <div 
@@ -201,6 +211,23 @@ export default function AnnouncementDropdown({ onClose }) {
                 </div>
                 <h4 className="ann-dropdown-item-title">{item.title}</h4>
                 <p className="ann-dropdown-item-msg">{item.message}</p>
+
+                {(item.products?.product_name || item.preorder_deadline || item.is_reservation_enabled) && (
+                  <div className="ann-dropdown-details">
+                    {item.products?.product_name && (
+                      <div className="ann-dropdown-detail">
+                        <Package size={12} />
+                        <span>Product: <strong>{item.products.product_name}</strong></span>
+                      </div>
+                    )}
+                    {(item.is_reservation_enabled || item.preorder_deadline) && (
+                      <div className={`ann-dropdown-detail${isDeadlinePassed ? " is-closed" : ""}`}>
+                        <Clock size={12} />
+                        <span>Pre-order deadline: <strong>{isDeadlinePassed ? "Closed - " : ""}{formattedDeadline}</strong></span>
+                      </div>
+                    )}
+                  </div>
+                )}
                 
                 <div className="ann-dropdown-meta">
                   {item.available_date && (

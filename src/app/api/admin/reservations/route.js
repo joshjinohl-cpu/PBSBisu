@@ -1,15 +1,18 @@
-import { supabase } from "@/lib/supabase";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
+import { requireApiUser } from "@/lib/apiAuth";
 import { NextResponse } from "next/server";
 const STATUS_MAP = {
-  1: "pending", 3: "rejected", 6: "approved", 14: "claimed"
+  1: "pending", 4: "pending", 9: "cancelled", 3: "rejected", 6: "approved", 14: "claimed"
 };
 const PAYMENT_STATUS_MAP = {
   1: "Pending", 15: "Paid"
 };
 
 // GET: Kunin lahat ng reservations (para sa Admin Table)
-export async function GET() {
+export async function GET(request) {
   try {
+    await requireApiUser(request, ["admin", "staff"]);
+    const supabase = getSupabaseAdmin();
     const { data, error } = await supabase
       .from("reservations")
       .select(`
@@ -31,7 +34,7 @@ export async function GET() {
     
     return NextResponse.json(mapped);
   } catch (err) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return NextResponse.json({ error: err.message }, { status: err.status || 500 });
   }
 }
 

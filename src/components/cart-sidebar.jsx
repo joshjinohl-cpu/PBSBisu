@@ -7,7 +7,6 @@ import './cart-sidebar.styles.css';
 
 export default function Sidebar({ isOpen, onClose, cart, onUpdateCart = () => {} }) {
   const router = useRouter();
-
   const calculateTotal = () => cart.reduce((total, item) => total + (item.price * item.qty), 0);
 
   const handleIncrease = (product_id) => {

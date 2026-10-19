@@ -1,3 +1,4 @@
+import { requireApiUser } from "@/lib/apiAuth";
 import { hash } from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import nodemailer from 'nodemailer';
@@ -9,6 +10,12 @@ export async function POST(req) {
     const supabase = getSupabaseAdmin();
     const { fname, mname, lname, ext, email, password, userType, studentId, courseId, department, employeeId, username } = await req.json();
 
+    if (['admin','staff'].includes(String(userType).toLowerCase())) {
+      await requireApiUser(req, ['admin']);
+    }
+    if (!['admin','staff','student','faculty','external'].includes(String(userType).toLowerCase())) {
+      return Response.json({message:'Invalid account type'},{status:400});
+    }
     // 1. Basic validation
     if (!fname || !lname || !email || !password || !userType) {
       return Response.json({ message: 'Missing required fields' }, { status: 400 });
@@ -215,6 +222,7 @@ export async function POST(req) {
     );
 
   } catch (error) {
+    if (error.status) return Response.json({message:error.message},{status:error.status});
     console.error('Signup error:', error);
     return Response.json({ message: 'Internal server error' }, { status: 500 });
   }

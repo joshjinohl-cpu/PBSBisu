@@ -1,8 +1,11 @@
-import { supabase } from "@/lib/supabase";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
+import { requireApiUser } from "@/lib/apiAuth";
 import { NextResponse } from "next/server";
 
 export async function PATCH(request, { params }) {
   try {
+    await requireApiUser(request, ["admin", "staff"]);
+    const supabase = getSupabaseAdmin();
     const { id } = await params;
     const body = await request.json();
 
@@ -55,12 +58,14 @@ export async function PATCH(request, { params }) {
     if (error) throw error;
     return NextResponse.json(data);
   } catch (err) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return NextResponse.json({ error: err.message }, { status: err.status || 500 });
   }
 }
 
 export async function DELETE(request, { params }) {
   try {
+    await requireApiUser(request, ["admin", "staff"]);
+    const supabase = getSupabaseAdmin();
     const { id } = await params;
     const { error } = await supabase
       .from("credits")
@@ -70,6 +75,6 @@ export async function DELETE(request, { params }) {
     if (error) throw error;
     return NextResponse.json({ success: true });
   } catch (err) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return NextResponse.json({ error: err.message }, { status: err.status || 500 });
   }
 }

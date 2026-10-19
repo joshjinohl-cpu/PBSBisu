@@ -1,0 +1,153 @@
+/* Shared appearance tokens. The existing html.dashboard-dark class is the
+   single theme selector; component styles consume these in either mode. */
+html:root {
+  color-scheme: light;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --color-primary: var(--accent);
+  --color-on-accent: #ffffff;
+  --color-page: #f1f5f9;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f8fafc;
+  --color-surface-raised: #ffffff;
+  --color-hover: #e2e8f0;
+  --color-text: #172b4d;
+  --color-text-muted: #64748b;
+  --color-border: #dbe4ef;
+  --color-focus: #2563eb;
+  --color-success: #166534;
+  --color-success-surface: #ecfdf5;
+  --color-success-border: #a7f3d0;
+  --color-warning: #92400e;
+  --color-warning-surface: #fffbeb;
+  --color-warning-border: #fde68a;
+  --color-danger: #b91c1c;
+  --color-danger-surface: #fef2f2;
+  --color-danger-border: #fecaca;
+  --color-info: #1d4ed8;
+  --color-info-surface: #eff6ff;
+  --color-info-border: #bfdbfe;
+  --color-purple: #7c3aed;
+  --color-purple-surface: #f5f3ff;
+  --color-success-solid: #166534;
+  --color-danger-solid: #b91c1c;
+  --color-on-dark-muted: #a8b6ca;
+  --color-overlay: rgba(15, 23, 42, .6);
+  --color-accent-text: color-mix(in srgb, var(--accent) 70%, #172b4d);
+  --color-accent-surface: color-mix(in srgb, var(--accent) 12%, var(--color-surface));
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, .06);
+}
+
+html.dashboard-dark {
+  color-scheme: dark;
+  --color-page: #0f172a;
+  --color-surface: #1e293b;
+  --color-surface-muted: #172235;
+  --color-surface-raised: #273549;
+  --color-hover: #334155;
+  --color-text: #e2e8f0;
+  --color-text-muted: #a8b6ca;
+  --color-border: #42516a;
+  --color-focus: #93c5fd;
+  --color-success: #86efac;
+  --color-success-surface: #123728;
+  --color-success-border: #286044;
+  --color-warning: #fcd34d;
+  --color-warning-surface: #382b16;
+  --color-warning-border: #705420;
+  --color-danger: #fca5a5;
+  --color-danger-surface: #3b202b;
+  --color-danger-border: #7f3547;
+  --color-info: #93c5fd;
+  --color-info-surface: #172e4e;
+  --color-info-border: #365c8b;
+  --color-purple: #c4b5fd;
+  --color-purple-surface: #302445;
+  --color-overlay: rgba(2, 6, 23, .75);
+  --color-accent-text: color-mix(in srgb, var(--accent) 35%, #ffffff);
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, .2);
+}
+
+/* Native controls and inherited page text also follow the root theme. */
+html body {
+  --font-ui: var(--font-geist-sans, 'DM Sans'), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--font-ui);
+  background: var(--color-page);
+  color: var(--color-text);
+}
+input, select, textarea { accent-color: var(--accent); }
+input::placeholder, textarea::placeholder { color: var(--color-text-muted); opacity: 1; }
+input:autofill { box-shadow: 0 0 0 1000px var(--color-surface) inset; }
+input:-webkit-autofill { -webkit-text-fill-color: var(--color-text); }
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-focus) !important;
+  outline-offset: 3px;
+}
+::selection { background: var(--color-info); color: var(--color-page); }
+
+/* Semantic token aliases used by the existing inventory/customer modules. */
+html:root {
+  --surface-3: var(--color-hover);
+  --accent-light: var(--color-accent-surface);
+  --danger: var(--color-danger);
+  --danger-light: var(--color-danger-surface);
+  --danger-border: var(--color-danger-border);
+  --success: var(--color-success);
+  --success-light: var(--color-success-surface);
+  --success-border: var(--color-success-border);
+  --warning: var(--color-warning);
+  --warning-light: var(--color-warning-surface);
+  --warning-border: var(--color-warning-border);
+  --blue: var(--color-info);
+  --blue-light: var(--color-info-surface);
+  --blue-border: var(--color-info-border);
+  --text-3: var(--color-text-muted);
+  --ann-surface-2: var(--color-surface-muted);
+  --ann-surface-3: var(--color-hover);
+  --ann-accent-light: var(--color-accent-surface);
+  --ann-danger: var(--color-danger);
+  --ann-danger-light: var(--color-danger-surface);
+  --ann-danger-border: var(--color-danger-border);
+  --ann-success: var(--color-success);
+  --ann-success-light: var(--color-success-surface);
+  --ann-success-border: var(--color-success-border);
+  --ann-text-3: var(--color-text-muted);
+}
+
+.ss-btn-primary, .btn-primary { color: var(--color-on-accent); }
+.ss-section-icon, .ss-nav-active, .ss-theme-active { color: var(--color-accent-text); }
+.nm-content { background: var(--color-surface-raised); }
+.nm-overlay { background: var(--color-overlay); }
+.nm-btn.warning { color: #172b4d; }
+.nm-btn.success { background: #166534; }
+.nm-btn.error { background: #b91c1c; }
+.nm-btn.info { background: #1d4ed8; }
+.nm-text-success { color: var(--color-success); }
+.nm-text-error { color: var(--color-danger); }
+.nm-text-warning { color: var(--color-warning); }
+.nm-text-info { color: var(--color-info); }
+.ss-theme-picker { flex-wrap: wrap; }
+
+/* These branded surfaces intentionally stay navy in both modes. */
+.navbar .nav-desktop-link, .navbar .navbar-cart-indicator,
+.navbar .navbar-bell-indicator, .db-nav-label, .db-brand-sub,
+.staff-nav-label, .sidebar-nav-label { color: var(--color-on-dark-muted); }
+.navbar .hamburger span { background: #e2e8f0; }
+.navbar .hamburger:hover { background: #334155; }
+.footer:not(.footer-dashboard) .footer-description,
+.footer:not(.footer-dashboard) .footer-links li a,
+.footer:not(.footer-dashboard) .footer-contact li,
+.footer:not(.footer-dashboard) .footer-bottom p { color: var(--color-on-dark-muted); }
+
+@media print {
+  html.dashboard-dark {
+    color-scheme: light;
+    --color-page: #fff;
+    --color-surface: #fff;
+    --color-surface-muted: #f8fafc;
+    --color-surface-raised: #fff;
+    --color-text: #172b4d;
+    --color-text-muted: #475569;
+    --color-border: #dbe4ef;
+  }
+}

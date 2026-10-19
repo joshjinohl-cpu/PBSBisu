@@ -1,4 +1,5 @@
 "use client";
+import { appFetch } from "@/lib/clientAuth";
 
 import { useEffect, useState } from "react";
 import { Star } from "lucide-react";
@@ -11,7 +12,7 @@ export default function CustomerRatings() {
   useEffect(() => {
     async function fetchRatings() {
       try {
-        const response = await fetch("/api/ratings");
+        const response = await appFetch("/api/ratings");
         if (response.ok) {
           const data = await response.json();
           // Filter to show only good ratings or all of them. Assuming we show all or just >= 4 stars.

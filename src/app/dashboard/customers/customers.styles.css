@@ -1,30 +1,27 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-
 :root {
-  --bg: #f5f6fa;
-  --surface: #ffffff;
-  --surface-2: #f8f9fc;
-  --surface-3: #eef0f6;
-  --border: #e8eaf2;
-  --border-focus: #6366f1;
-  --accent: #6366f1;
-  --accent-light: #eef0ff;
+  --bg: var(--color-page);
+  --surface: var(--color-surface);
+  --surface-2: var(--color-surface-muted);
+  --surface-3: var(--color-surface-muted);
+  --border: var(--color-border);
+  --border-focus: var(--color-primary);
+  --accent-light: var(--color-info-surface);
   --accent-2: #8b5cf6;
   --danger: #ef4444;
-  --danger-light: #fef2f2;
+  --danger-light: var(--color-danger-surface);
   --danger-border: #fecaca;
   --success: #10b981;
-  --success-light: #ecfdf5;
+  --success-light: var(--color-success-surface);
   --success-border: #a7f3d0;
-  --text-1: #111827;
-  --text-2: #6b7280;
-  --text-3: #9ca3af;
-  --font: 'Plus Jakarta Sans', sans-serif;
+  --text-1: var(--color-text);
+  --text-2: var(--color-text-muted);
+  --text-3: var(--color-text-muted);
+  --font: var(--font-ui, sans-serif);
   --radius-sm: 6px;
-  --radius-md: 10px;
+  --radius-md: var(--radius-control);
   --radius-lg: 14px;
   --radius-xl: 20px;
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.06), 0 4px 16px rgba(0, 0, 0, 0.06);
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, .06), 0 4px 16px rgba(15, 23, 42, .04);
   --shadow-modal: 0 8px 40px rgba(0, 0, 0, 0.14);
   --transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -81,7 +78,7 @@
   align-items: center;
   gap: 8px;
   padding: 8px 18px;
-  background: white;
+  background: var(--color-surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   font-size: 0.85rem;
@@ -94,7 +91,7 @@
 .refresh-btn:hover {
   background: var(--surface-2);
   border-color: var(--border-focus);
-  color: var(--accent);
+  color: var(--color-accent-text);
 }
 
 /* CUSTOMERS CONTROLS */
@@ -110,7 +107,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  background: white;
+  background: var(--color-surface);
   border: 1px solid var(--border);
   padding: 0 14px;
   border-radius: var(--radius-md);
@@ -139,7 +136,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  background: white;
+  background: var(--color-surface);
   border: 1px solid var(--border);
   padding: 0 14px;
   border-radius: var(--radius-md);
@@ -189,7 +186,7 @@
 }
 
 .custom-table th {
-  background: #f8fafc;
+  background: var(--color-surface-muted);
   padding: 14px 18px;
   font-size: 0.72rem;
   font-weight: 800;
@@ -216,7 +213,7 @@
 }
 
 .custom-table tbody tr:hover td {
-  background: #fafbff;
+  background: var(--color-surface-muted);
 }
 
 /* CELL TYPES */
@@ -244,7 +241,7 @@
   font-size: 0.7rem;
   font-weight: 600;
   background: var(--accent-light);
-  color: var(--accent);
+  color: var(--color-accent-text);
   border: 1px solid rgba(99, 102, 241, 0.18);
   text-transform: capitalize;
 }
@@ -280,22 +277,22 @@
 
 .badge-active {
   background: var(--success-light);
-  color: #065f46;
+  color: var(--color-success);
   border: 1px solid var(--success-border);
 }
 
 .badge-active::before {
-  background: var(--success);
+  background: var(--color-success-solid);
 }
 
 .badge-inactive {
   background: var(--danger-light);
-  color: #991b1b;
+  color: var(--color-danger);
   border: 1px solid var(--danger-border);
 }
 
 .badge-inactive::before {
-  background: var(--danger);
+  background: var(--color-danger-solid);
 }
 
 .empty-row {
@@ -314,7 +311,7 @@
 
 .btn-edit {
   background: var(--accent-light);
-  color: var(--accent);
+  color: var(--color-accent-text);
   border: 1px solid rgba(99, 102, 241, 0.2);
   border-radius: var(--radius-sm);
   padding: 5px 12px;
@@ -348,7 +345,7 @@
 }
 
 .btn-delete:hover {
-  background: var(--danger);
+  background: var(--color-danger-solid);
   color: #fff;
   border-color: var(--danger);
   box-shadow: 0 2px 10px rgba(239, 68, 68, 0.2);
@@ -535,7 +532,7 @@
 }
 
 .btn-confirm-delete {
-  background: var(--danger);
+  background: var(--color-danger-solid);
   color: #fff;
   border: none;
   border-radius: var(--radius-md);
@@ -778,12 +775,12 @@
 }
 
 .modal-note {
-  background: #eef0ff;
+  background: var(--color-info-surface);
   border: 1px solid rgba(99, 102, 241, 0.2);
   border-radius: var(--radius-md);
   padding: 10px 14px;
   font-size: 0.78rem;
-  color: var(--accent);
+  color: var(--color-accent-text);
   text-align: left;
   margin-bottom: 20px;
   line-height: 1.5;
@@ -831,14 +828,14 @@
 }
 
 .cs-toast-success {
-  background: #ecfdf5;
-  color: #065f46;
+  background: var(--color-success-surface);
+  color: var(--color-success);
   border: 1px solid #a7f3d0;
 }
 
 .cs-toast-error {
-  background: #fef2f2;
-  color: #991b1b;
+  background: var(--color-danger-surface);
+  color: var(--color-danger);
   border: 1px solid #fecaca;
 }
 
@@ -896,7 +893,7 @@
 
 .cs-tab-pill:hover {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--color-accent-text);
   background: var(--accent-light);
 }
 
@@ -915,8 +912,8 @@
 
 .cs-tab-pending-highlight:not(.cs-tab-active) {
   border-color: #f59e0b;
-  color: #92400e;
-  background: #fffbeb;
+  color: var(--color-warning);
+  background: var(--color-warning-surface);
   animation: pendingPulse 2s ease-in-out infinite;
 }
 
@@ -951,8 +948,8 @@
 
 /* ── PENDING & REJECTED BADGES ── */
 .badge-pending {
-  background: #fffbeb;
-  color: #92400e;
+  background: var(--color-warning-surface);
+  color: var(--color-warning);
   border: 1px solid #fcd34d;
 }
 
@@ -961,8 +958,8 @@
 }
 
 .badge-rejected {
-  background: #fef2f2;
-  color: #991b1b;
+  background: var(--color-danger-surface);
+  color: var(--color-danger);
   border: 1px solid #fecaca;
 }
 
@@ -975,8 +972,8 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: #ecfdf5;
-  color: #059669;
+  background: var(--color-success-surface);
+  color: var(--color-success);
   border: 1px solid #a7f3d0;
   border-radius: var(--radius-sm);
   padding: 5px 12px;
@@ -999,8 +996,8 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: #fef2f2;
-  color: #dc2626;
+  background: var(--color-danger-surface);
+  color: var(--color-danger);
   border: 1px solid #fecaca;
   border-radius: var(--radius-sm);
   padding: 5px 12px;
@@ -1021,11 +1018,11 @@
 
 /* ── PENDING ROW HIGHLIGHT ── */
 .cs-row-pending td {
-  background: #fffef5 !important;
+  background: var(--color-warning-surface) !important;
 }
 
 .cs-row-pending:hover td {
-  background: #fffbeb !important;
+  background: var(--color-warning-surface) !important;
 }
 
 @media (max-width: 768px) {

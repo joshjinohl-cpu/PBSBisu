@@ -1,4 +1,5 @@
 "use client";
+import { appFetch } from "@/lib/clientAuth";
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -122,7 +123,7 @@ export default function SignUp() {
     setLoading(true);
 
     try {
-      const res = await fetch("/api/auth/signup", {
+      const res = await appFetch("/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -173,7 +174,7 @@ export default function SignUp() {
     setLoading(true);
 
     try {
-      const res = await fetch("/api/auth/verify-email", {
+      const res = await appFetch("/api/auth/verify-email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -203,7 +204,7 @@ export default function SignUp() {
     setLoading(true);
 
     try {
-      const res = await fetch("/api/auth/resend-verification", {
+      const res = await appFetch("/api/auth/resend-verification", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: formData.email }),
@@ -245,7 +246,7 @@ export default function SignUp() {
                   {error && (
                     <div className="error-message">
                       <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                        <path d="M10 0C4.48 0 0 4.48 0 10C0 15.52 4.48 20 10 20C15.52 20 20 15.52 20 10C20 4.48 15.52 0 10 0ZM11 15H9V13H11V15ZM11 11H9V5H11V11Z" fill="#EF4444" />
+                        <path d="M10 0C4.48 0 0 4.48 0 10C0 15.52 4.48 20 10 20C15.52 20 20 15.52 20 10C20 4.48 15.52 0 10 0ZM11 15H9V13H11V15ZM11 11H9V5H11V11Z" fill="var(--color-danger)" />
                       </svg>
                       {error}
                     </div>
@@ -265,9 +266,9 @@ export default function SignUp() {
                           style={{
                             flex: 1,
                             padding: '10px',
-                            border: `2px solid ${formData.userType === type ? '#3b82f6' : '#e2e8f0'}`,
-                            background: formData.userType === type ? '#eff6ff' : 'white',
-                            color: formData.userType === type ? '#1e40af' : '#64748b',
+                            border: `2px solid ${formData.userType === type ? '#3b82f6' : "var(--color-border)"}`,
+                            background: formData.userType === type ? "var(--color-info-surface)" : "var(--color-surface)",
+                            color: formData.userType === type ? "var(--color-info)" : "var(--color-text-muted)",
                             borderRadius: '8px',
                             fontWeight: '600',
                             cursor: 'pointer',
@@ -319,7 +320,7 @@ export default function SignUp() {
                   </div>
 
                   <div className="form-group">
-                    <label htmlFor="email">Email Address <span style={{fontSize: '0.8em', color: '#64748b', fontWeight: 'normal'}}>(Must be your real Gmail)</span></label>
+                    <label htmlFor="email">Email Address <span style={{fontSize: '0.8em', color: "var(--color-text-muted)", fontWeight: 'normal'}}>(Must be your real Gmail)</span></label>
                     <input
                       type="email" id="email" name="email"
                       value={formData.email} onChange={handleChange}
@@ -335,7 +336,7 @@ export default function SignUp() {
                         value={formData.username} onChange={handleChange}
                         placeholder="e.g. juandelacruz" required disabled={loading}
                       />
-                      <p style={{ margin: "4px 0 0", fontSize: "0.78rem", color: "#6b7280" }}>
+                      <p style={{ margin: "4px 0 0", fontSize: "0.78rem", color: "var(--color-text-muted)" }}>
                         Minimum 4 characters, letters and numbers only. You will use this to log in.
                       </p>
                     </div>
@@ -352,7 +353,7 @@ export default function SignUp() {
                         disabled={loading} style={{ width: "100%", paddingRight: "45px" }}
                       />
                       <button type="button" onClick={() => setShowPassword(!showPassword)}
-                        style={{ position: "absolute", right: "12px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}>
+                        style={{ position: "absolute", right: "12px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", color: "var(--color-text-muted)", cursor: "pointer", display: "flex", alignItems: "center" }}>
                         {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                       </button>
                     </div>
@@ -369,7 +370,7 @@ export default function SignUp() {
                         disabled={loading} style={{ width: "100%", paddingRight: "45px" }}
                       />
                       <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                        style={{ position: "absolute", right: "12px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", color: "#64748b", cursor: "pointer", display: "flex", alignItems: "center" }}>
+                        style={{ position: "absolute", right: "12px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", color: "var(--color-text-muted)", cursor: "pointer", display: "flex", alignItems: "center" }}>
                         {showConfirmPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                       </button>
                     </div>
@@ -380,7 +381,7 @@ export default function SignUp() {
                     <div
                       className="form-group"
                       style={{
-                        background: "linear-gradient(135deg, #eff6ff 0%, #eef2ff 100%)",
+                        background: "linear-gradient(135deg, var(--color-info-surface) 0%, var(--color-info-surface) 100%)",
                         border: "1.5px solid #bfdbfe",
                         borderRadius: "12px",
                         padding: "16px",
@@ -393,14 +394,14 @@ export default function SignUp() {
                       <div>
                         <label
                           htmlFor="studentId"
-                          style={{ display: "flex", alignItems: "center", gap: "6px", color: "#1e40af", fontWeight: "600" }}
+                          style={{ display: "flex", alignItems: "center", gap: "6px", color: "var(--color-info)", fontWeight: "600" }}
                         >
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1e40af" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--color-info)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                             <rect x="2" y="5" width="20" height="14" rx="2"/>
                             <line x1="2" y1="10" x2="22" y2="10"/>
                           </svg>
                           Student ID Number
-                          <span style={{ color: "#ef4444", marginLeft: "2px" }}>*</span>
+                          <span style={{ color: "var(--color-danger)", marginLeft: "2px" }}>*</span>
                         </label>
                         <input
                           type="text"
@@ -421,13 +422,13 @@ export default function SignUp() {
                             letterSpacing: "0.15em",
                             fontWeight: "600",
                             fontSize: "1.05rem",
-                            color: "#1e3a8a",
-                            background: "#fff",
+                            color: "var(--color-info)",
+                            background: "var(--color-surface)",
                             border: "1.5px solid #93c5fd",
                           }}
                         />
-                        <p style={{ margin: "6px 0 0", fontSize: "0.78rem", color: "#6b7280", display: "flex", alignItems: "center", gap: "4px" }}>
-                          <svg width="13" height="13" viewBox="0 0 20 20" fill="#9ca3af">
+                        <p style={{ margin: "6px 0 0", fontSize: "0.78rem", color: "var(--color-text-muted)", display: "flex", alignItems: "center", gap: "4px" }}>
+                          <svg width="13" height="13" viewBox="0 0 20 20" fill="var(--color-text-muted)">
                             <path d="M10 0C4.48 0 0 4.48 0 10s4.48 10 10 10 10-4.48 10-10S15.52 0 10 0zm1 15H9v-2h2v2zm0-4H9V5h2v6z"/>
                           </svg>
                           Enter your 6-digit BISU student ID number. You will use this to log in.
@@ -437,11 +438,11 @@ export default function SignUp() {
                       <div>
                         <label
                           htmlFor="courseId"
-                          style={{ display: "flex", alignItems: "center", gap: "6px", color: "#1e40af", fontWeight: "600" }}
+                          style={{ display: "flex", alignItems: "center", gap: "6px", color: "var(--color-info)", fontWeight: "600" }}
                         >
                           <GraduationCap size={16} color="#1e40af" />
                           Course / Program
-                          <span style={{ color: "#ef4444", marginLeft: "2px" }}>*</span>
+                          <span style={{ color: "var(--color-danger)", marginLeft: "2px" }}>*</span>
                         </label>
                         <select
                           id="courseId"
@@ -451,13 +452,13 @@ export default function SignUp() {
                           required={formData.userType === "student"}
                           disabled={loading}
                           style={{
-                            background: "#fff",
+                            background: "var(--color-surface)",
                             border: "1.5px solid #93c5fd",
                             width: "100%",
                             padding: "10px 12px",
                             borderRadius: "8px",
                             fontSize: "0.95rem",
-                            color: "#1e3a8a",
+                            color: "var(--color-info)",
                           }}
                         >
                           <option value="">— Select your course —</option>
@@ -485,7 +486,7 @@ export default function SignUp() {
                     <div
                       className="form-group"
                       style={{
-                        background: "linear-gradient(135deg, #f0fdf4 0%, #f0fdfa 100%)",
+                        background: "linear-gradient(135deg, var(--color-success-surface) 0%, #f0fdfa 100%)",
                         border: "1.5px solid #bbf7d0",
                         borderRadius: "12px",
                         padding: "16px",
@@ -498,11 +499,11 @@ export default function SignUp() {
                       <div>
                         <label
                           htmlFor="department"
-                          style={{ display: "flex", alignItems: "center", gap: "6px", color: "#166534", fontWeight: "600" }}
+                          style={{ display: "flex", alignItems: "center", gap: "6px", color: "var(--color-success)", fontWeight: "600" }}
                         >
                           <Building2 size={16} color="#166534" />
                           Department / Office
-                          <span style={{ color: "#ef4444", marginLeft: "2px" }}>*</span>
+                          <span style={{ color: "var(--color-danger)", marginLeft: "2px" }}>*</span>
                         </label>
                         <select
                           id="department"
@@ -511,7 +512,7 @@ export default function SignUp() {
                           onChange={handleChange}
                           required={formData.userType === "faculty"}
                           disabled={loading}
-                          style={{ background: "#fff", border: "1.5px solid #86efac", width: "100%", padding: "10px 12px", borderRadius: "8px", fontSize: "0.95rem" }}
+                          style={{ background: "var(--color-surface)", border: "1.5px solid #86efac", width: "100%", padding: "10px 12px", borderRadius: "8px", fontSize: "0.95rem" }}
                         >
                           <option value="">— Select department —</option>
                           {departmentsList.map(d => (
@@ -523,11 +524,11 @@ export default function SignUp() {
                       <div>
                         <label
                           htmlFor="employeeId"
-                          style={{ display: "flex", alignItems: "center", gap: "6px", color: "#166534", fontWeight: "600" }}
+                          style={{ display: "flex", alignItems: "center", gap: "6px", color: "var(--color-success)", fontWeight: "600" }}
                         >
                           <BadgeCheck size={16} color="#166534" />
                           Employee ID
-                          <span style={{ color: "#ef4444", marginLeft: "2px" }}>*</span>
+                          <span style={{ color: "var(--color-danger)", marginLeft: "2px" }}>*</span>
                         </label>
                         <input
                           type="text"
@@ -542,9 +543,9 @@ export default function SignUp() {
                           required={formData.userType === "faculty"}
                           disabled={loading}
                           maxLength={6}
-                          style={{ background: "#fff", border: "1.5px solid #86efac", letterSpacing: "0.15em", fontWeight: "600" }}
+                          style={{ background: "var(--color-surface)", border: "1.5px solid #86efac", letterSpacing: "0.15em", fontWeight: "600" }}
                         />
-                         <p style={{ margin: "6px 0 0", fontSize: "0.78rem", color: "#166534", display: "flex", alignItems: "center", gap: "4px" }}>
+                         <p style={{ margin: "6px 0 0", fontSize: "0.78rem", color: "var(--color-success)", display: "flex", alignItems: "center", gap: "4px" }}>
                           <svg width="13" height="13" viewBox="0 0 20 20" fill="currentColor">
                             <path d="M10 0C4.48 0 0 4.48 0 10s4.48 10 10 10 10-4.48 10-10S15.52 0 10 0zm1 15H9v-2h2v2zm0-4H9V5h2v6z"/>
                           </svg>
@@ -601,7 +602,7 @@ export default function SignUp() {
                   {error && (
                     <div className="error-message">
                       <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                        <path d="M10 0C4.48 0 0 4.48 0 10C0 15.52 4.48 20 10 20C15.52 20 20 15.52 20 10C20 4.48 15.52 0 10 0ZM11 15H9V13H11V15ZM11 11H9V5H11V11Z" fill="#EF4444" />
+                        <path d="M10 0C4.48 0 0 4.48 0 10C0 15.52 4.48 20 10 20C15.52 20 20 15.52 20 10C20 4.48 15.52 0 10 0ZM11 15H9V13H11V15ZM11 11H9V5H11V11Z" fill="var(--color-danger)" />
                       </svg>
                       {error}
                     </div>
@@ -609,13 +610,13 @@ export default function SignUp() {
 
                   <div className="form-group" style={{ textAlign: 'center' }}>
                     <div style={{
-                      backgroundColor: '#eff6ff', 
+                      backgroundColor: "var(--color-info-surface)",
                       padding: '16px', 
                       borderRadius: '8px', 
                       marginBottom: '24px'
                     }}>
                       <Mail size={32} color="#3b82f6" style={{ margin: '0 auto 12px' }} />
-                      <p style={{ margin: 0, color: '#1e3a8a', fontSize: '0.95rem' }}>
+                      <p style={{ margin: 0, color: "var(--color-info)", fontSize: '0.95rem' }}>
                         We sent a 6-digit code to:<br/>
                         <strong>{formData.email}</strong>
                       </p>

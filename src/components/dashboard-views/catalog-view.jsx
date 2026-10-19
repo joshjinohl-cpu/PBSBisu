@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabase";
-import { authHeaders } from "@/lib/clientAuth";
+import { appFetch, authHeaders } from "@/lib/clientAuth";
+import { subscribeToProductStockUpdates } from "@/lib/productStockEvents";
 import { Search, Plus, Minus, Send, X, Info, Clock, ShoppingCart, Calendar, Trash2 } from "lucide-react";
 import "@/app/catalog/catalog.styles.css";
 import { useRouter } from "next/navigation";
@@ -49,8 +50,11 @@ export default function CatalogView() {
     async function fetchData() {
       setLoading(true);
 
-      // Fire-and-forget: auto-sync stock for harvest day
-      fetch("/api/announcements/check-harvest").catch(() => {});
+      // Only managers may initialize stock when a published harvest starts.
+      const userRole = (localStorage.getItem("userRole") || "").toLowerCase();
+      if (["admin", "staff"].includes(userRole)) {
+        appFetch("/api/announcements/check-harvest").catch(() => {});
+      }
 
       const [prodRes, servRes, annRes] = await Promise.all([
         supabase.from("products").select("*, product_category(category_name)").eq("is_deleted", false).eq("is_active", 1),
@@ -62,13 +66,14 @@ export default function CatalogView() {
           .not("product_id", "is", null)
       ]);
 
+      let mappedProducts = [];
       if (!prodRes.error) {
-        const mapped = (prodRes.data || []).map(p => {
+        mappedProducts = (prodRes.data || []).map(p => {
           let cat = p.product_category?.category_name || "Uncategorized";
           if (cat === "Fresh Fish") cat = "Fish Product";
           return { ...p, category: cat };
         });
-        setProducts(mapped);
+        setProducts(mappedProducts);
       }
       if (!servRes.error) {
         const CAT_MAP = { 1: "School Supplies", 2: "Binding", 3: "Others", 4: "Printing" };
@@ -87,6 +92,8 @@ export default function CatalogView() {
     }
     fetchData();
   }, []);
+
+  useEffect(() => subscribeToProductStockUpdates(setProducts), []);
 
   useEffect(() => {
     const savedCart = localStorage.getItem("pendingOrder");
@@ -375,6 +382,7 @@ export default function CatalogView() {
           {ann.is_reservation_enabled && (
             <button
               className="fish-preorder-btn"
+              disabled={stock <= 0}
               onClick={() => handleAddToCart(item)}
             >
               <Clock size={14} /> Pre-order Now
@@ -582,7 +590,7 @@ export default function CatalogView() {
             );
           })
         ) : (
-          <div className="catalog-empty-state" style={{ gridColumn: '1/-1', textAlign: 'center', padding: '40px', color: '#64748b' }}>
+          <div className="catalog-empty-state" style={{ gridColumn: '1/-1', textAlign: 'center', padding: '40px', color: "var(--color-text-muted)" }}>
             <Search size={48} style={{ opacity: 0.2, marginBottom: '16px' }} />
             <h3>No results found</h3>
             <p>Try refreshing the page or adjusting your filter.</p>
@@ -634,9 +642,9 @@ export default function CatalogView() {
                           onClick={() => setUniformType(t)}
                           style={{
                             flex: 1, padding: '10px', borderRadius: '8px', border: '1px solid',
-                            borderColor: uniformType === t ? '#7c3aed' : '#cbd5e1',
-                            background: uniformType === t ? '#f5f3ff' : 'white',
-                            color: uniformType === t ? '#6d28d9' : '#475569',
+                            borderColor: uniformType === t ? '#7c3aed' : "var(--color-border)",
+                            background: uniformType === t ? "var(--color-purple-surface)" : "var(--color-surface)",
+                            color: uniformType === t ? "var(--color-purple)" : "var(--color-text-muted)",
                             fontWeight: '600', cursor: 'pointer', transition: 'all 0.2s'
                           }}
                         >
@@ -671,9 +679,9 @@ export default function CatalogView() {
                                 padding: '10px 14px',
                                 borderRadius: '10px',
                                 border: '1.5px solid',
-                                borderColor: isOutOfStock ? '#e2e8f0' : isSelected ? '#7c3aed' : '#cbd5e1',
-                                background: isOutOfStock ? '#f1f5f9' : isSelected ? '#f5f3ff' : 'white',
-                                color: isOutOfStock ? '#94a3b8' : isSelected ? '#6d28d9' : '#334155',
+                                borderColor: isOutOfStock ? "var(--color-border)" : isSelected ? '#7c3aed' : "var(--color-border)",
+                                background: isOutOfStock ? "var(--color-surface-muted)" : isSelected ? "var(--color-purple-surface)" : "var(--color-surface)",
+                                color: isOutOfStock ? "var(--color-text-muted)" : isSelected ? "var(--color-purple)" : "var(--color-text)",
                                 fontWeight: '600',
                                 cursor: isOutOfStock ? 'not-allowed' : 'pointer',
                                 transition: 'all 0.2s',
@@ -686,10 +694,10 @@ export default function CatalogView() {
                               }}
                             >
                               <span style={{ fontSize: '14px' }}>{v.name}</span>
-                              <span style={{ fontSize: '12px', color: isSelected ? '#7c3aed' : '#3b82f6', fontWeight: '700' }}>
+                              <span style={{ fontSize: '12px', color: isSelected ? "var(--color-purple)" : "var(--color-info)", fontWeight: '700' }}>
                                 ₱{displayPrice.toFixed(0)}
                               </span>
-                              <span style={{ fontSize: '10px', color: isOutOfStock ? '#ef4444' : '#16a34a', fontWeight: '600' }}>
+                              <span style={{ fontSize: '10px', color: isOutOfStock ? "var(--color-danger)" : "var(--color-success)", fontWeight: '600' }}>
                                 {isOutOfStock ? 'Out of Stock' : `${stock} available`}
                               </span>
                             </button>
@@ -702,7 +710,7 @@ export default function CatalogView() {
                         placeholder="Ex: Small, Medium, Large..."
                         value={uniformSize}
                         onChange={(e) => setUniformSize(e.target.value)}
-                        style={{ padding: '12px', borderRadius: '10px', border: '1px solid #cbd5e1', outline: 'none' }}
+                        style={{ padding: '12px', borderRadius: '10px', border: "1px solid var(--color-border)", outline: 'none' }}
                       />
                     )}
                   </div>
@@ -713,7 +721,7 @@ export default function CatalogView() {
                       placeholder="Any specific requests or measurements..."
                       value={uniformNotes}
                       onChange={(e) => setUniformNotes(e.target.value)}
-                      style={{ padding: '12px', borderRadius: '10px', border: '1px solid #cbd5e1', minHeight: '80px', outline: 'none', resize: 'vertical' }}
+                      style={{ padding: '12px', borderRadius: '10px', border: "1px solid var(--color-border)", minHeight: '80px', outline: 'none', resize: 'vertical' }}
                     />
                   </div>
                 </div>
@@ -734,12 +742,12 @@ export default function CatalogView() {
                       width: '100%',
                       padding: '14px', 
                       borderRadius: '12px', 
-                      border: '1px solid #cbd5e1',
-                      background: '#f8fafc', 
+                      border: "1px solid var(--color-border)",
+                      background: "var(--color-surface-muted)",
                       minHeight: '120px',
                       fontSize: '0.95rem',
                       fontFamily: 'inherit',
-                      color: '#0f172a',
+                      color: "var(--color-text)",
                       outline: 'none',
                       resize: 'vertical',
                       transition: 'all 0.2s',

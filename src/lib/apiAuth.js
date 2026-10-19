@@ -22,10 +22,11 @@ export async function requireApiUser(request, allowedRoles) {
 
   let claims;
   try {
-    claims = jwt.verify(token, getJwtSecret());
+    claims = jwt.verify(token, getJwtSecret(), { algorithms: ['HS256'] });
   } catch {
     throw new ApiAuthError("Invalid or expired session.");
   }
+  if (claims.purpose) throw new ApiAuthError("A verification token cannot be used as a login session.");
 
   const userId = Number(claims.userId);
   if (!Number.isSafeInteger(userId) || userId <= 0) {
@@ -36,6 +37,7 @@ export async function requireApiUser(request, allowedRoles) {
     .from("users")
     .select("user_id, status, user_role_id, user_roles!inner(role_name)")
     .eq("user_id", userId)
+    .is("deleted_at", null)
     .maybeSingle();
 
   if (error) {
@@ -49,8 +51,6 @@ export async function requireApiUser(request, allowedRoles) {
 
   const status = profile.status?.toLowerCase();
   if (
-    role !== "admin" &&
-    role !== "staff" &&
     ["pending", "rejected", "inactive"].includes(status)
   ) {
     throw new ApiAuthError("Account is not active.", 403);

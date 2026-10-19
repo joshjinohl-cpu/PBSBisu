@@ -1,5 +1,6 @@
 import { v2 as cloudinary } from 'cloudinary';
 import { NextResponse } from 'next/server';
+import { requireApiUser } from '@/lib/apiAuth';
 
 cloudinary.config({
   cloud_name: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
@@ -8,6 +9,8 @@ cloudinary.config({
 });
 
 export async function POST(request) {
+  try { await requireApiUser(request, ['admin','staff']); }
+  catch(error) { return NextResponse.json({error:error.message},{status:error.status||500}); }
   const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
   const apiKey = process.env.CLOUDINARY_API_KEY;
   const apiSecret = process.env.CLOUDINARY_API_SECRET;
