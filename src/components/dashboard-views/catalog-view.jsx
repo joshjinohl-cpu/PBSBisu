@@ -70,7 +70,7 @@ export default function CatalogView() {
       if (!prodRes.error) {
         mappedProducts = (prodRes.data || []).map(p => {
           let cat = p.product_category?.category_name || "Uncategorized";
-          if (cat === "Fresh Fish") cat = "Fish Product";
+          if (/fish/i.test(cat)) cat = "Fish Product";
           return { ...p, category: cat };
         });
         setProducts(mappedProducts);
@@ -505,7 +505,7 @@ export default function CatalogView() {
       <section className="products-grid">
         {filteredItems.length > 0 ? (
           filteredItems.map((item) => {
-            const isFish = activeType === "Products" && item.category === "Fish Product";
+            const isFish = activeType === "Products" && /fish/i.test(String(item.category || ""));
 
             return (
               <article key={activeType === "Products" ? item.product_id : item.id} className="product-card">
