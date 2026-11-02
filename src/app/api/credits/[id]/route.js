@@ -9,6 +9,13 @@ export async function PATCH(request, { params }) {
     const { id } = await params;
     const body = await request.json();
 
+    const { data: currentCredit, error: currentCreditError } = await supabase
+      .from("credits")
+      .select("id, order_id, total_amount, amount_paid")
+      .eq("id", parseInt(id))
+      .single();
+    if (currentCreditError) throw currentCreditError;
+
     const updatePayload = {};
     if (body.user_id !== undefined) updatePayload.user_id = body.user_id ? parseInt(body.user_id) : null;
     if (body.order_id !== undefined) updatePayload.order_id = body.order_id ? parseInt(body.order_id) : null;
@@ -33,16 +40,16 @@ export async function PATCH(request, { params }) {
     if (body.unit !== undefined) updatePayload.unit = body.unit || "kg";
     if (body.unit_price !== undefined) updatePayload.unit_price = body.unit_price ? parseFloat(body.unit_price) : null;
     if (body.total_amount !== undefined) updatePayload.total_amount = parseFloat(body.total_amount);
-    if (body.amount_paid !== undefined) {
-      updatePayload.amount_paid = parseFloat(body.amount_paid);
-      // Auto-mark as paid if amount_paid >= total_amount
-      if (body.total_amount !== undefined) {
-        updatePayload.is_paid = parseFloat(body.amount_paid) >= parseFloat(body.total_amount);
-      }
-    }
-    if (body.is_paid !== undefined) {
-      updatePayload.is_paid = body.is_paid;
-      if (body.is_paid) updatePayload.paid_date = new Date().toISOString().split("T")[0];
+    if (body.amount_paid !== undefined) updatePayload.amount_paid = parseFloat(body.amount_paid);
+    const nextTotal = Number(updatePayload.total_amount ?? currentCredit.total_amount);
+    const nextPaid = Number(updatePayload.amount_paid ?? currentCredit.amount_paid ?? 0);
+    const paymentChanged = body.total_amount !== undefined || body.amount_paid !== undefined || body.is_paid !== undefined;
+    const isFullyPaid = nextTotal > 0 && nextPaid >= nextTotal;
+    if (paymentChanged) {
+      updatePayload.is_paid = isFullyPaid;
+      updatePayload.paid_date = isFullyPaid
+        ? (body.paid_date || new Date().toISOString().split("T")[0])
+        : null;
     }
     if (body.paid_date !== undefined) updatePayload.paid_date = body.paid_date;
     if (body.notes !== undefined) updatePayload.notes = body.notes || null;
@@ -56,6 +63,31 @@ export async function PATCH(request, { params }) {
       .single();
 
     if (error) throw error;
+
+    // A credit order becomes Paid only after its linked credit is fully settled.
+    if (data.order_id) {
+      const { data: linkedOrder, error: linkedOrderError } = await supabase
+        .from("orders")
+        .select("order_id, payment_method_id, status_type_id")
+        .eq("order_id", data.order_id)
+        .maybeSingle();
+      if (linkedOrderError) throw linkedOrderError;
+      if (linkedOrder?.payment_method_id === 5) {
+        if (isFullyPaid) {
+          const { error: syncError } = await supabase
+            .from("orders")
+            .update({ status_type_id: 15, payment_status_type_id: 15 })
+            .eq("order_id", linkedOrder.order_id);
+          if (syncError) throw syncError;
+        } else if (linkedOrder.status_type_id === 15) {
+          const { error: syncError } = await supabase
+            .from("orders")
+            .update({ status_type_id: 1, payment_status_type_id: 1 })
+            .eq("order_id", linkedOrder.order_id);
+          if (syncError) throw syncError;
+        }
+      }
+    }
     return NextResponse.json(data);
   } catch (err) {
     return NextResponse.json({ error: err.message }, { status: err.status || 500 });

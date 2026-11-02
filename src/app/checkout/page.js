@@ -273,8 +273,7 @@ export default function CheckoutPage() {
       return;
     }
 
-    // 2. For GCash, we'll redirect to PayMongo after creating the order
-    // No need to validate reference number anymore — PayMongo handles it
+    // Save the customer's GCash transfer reference when they provide one.
     setRefError("");
 
     // 2b. Confirm credit
@@ -292,6 +291,7 @@ export default function CheckoutPage() {
       const payload = {
         items: cart.map(item => ({ product_id: Number(item.product_id), quantity: Number(item.qty) })),
         payment_method: paymentMethod,
+        reference_number: paymentMethod === "GCASH" ? referenceNumber.trim() : "",
         delivery_method: isPickup ? "PICKUP" : "DELIVERY",
         delivery_address: finalAddress,
         expected_total: calculateTotal() + (isPickup ? 0 : Number(deliverySettings.fee || 0)),
@@ -606,11 +606,12 @@ export default function CheckoutPage() {
                 </p>
                 <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <label style={{ fontSize: 12, fontWeight: 600, color: "var(--color-text)" }}>
-                    GCash Reference No. (Optional)
+                    GCash Transfer Reference No. (Optional)
                   </label>
                   <input
                     type="text"
                     placeholder="e.g. 1002 9384 1928"
+                    maxLength={120}
                     value={referenceNumber}
                     onChange={(e) => setReferenceNumber(e.target.value)}
                     style={{

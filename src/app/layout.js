@@ -3,6 +3,7 @@ import "./globals.css";
 import { ModalProvider } from "@/context/ModalContext";
 import { AppearanceProvider } from "@/context/AppearanceContext";
 import { appearanceBootstrap } from "@/lib/appearance.mjs";
+import InstallAppPrompt from "@/components/install-app-prompt";
 import "./theme.css";
 
 const geistSans = Geist({
@@ -18,6 +19,9 @@ const geistMono = Geist_Mono({
 export const metadata = {
   title: "PBS Bisu",
   description: "Ecommerce Site for BISU",
+  applicationName: "PBS Bisu",
+  appleWebApp: { capable: true, title: "PBS Bisu", statusBarStyle: "default" },
+  icons: { icon: "/logo.png", apple: "/logo.png" },
 };
 
 export default function RootLayout({ children }) {
@@ -29,6 +33,7 @@ export default function RootLayout({ children }) {
       >
         <AppearanceProvider>
         <ModalProvider>
+          <InstallAppPrompt />
           {children}
         </ModalProvider>
         </AppearanceProvider>

@@ -60,7 +60,7 @@ export function authorizeData(table,method,params,body,user) {
       const rows=Array.isArray(body)?body:[body];
       let allowed=[];
       if(table==='users'&&method==='PATCH') allowed=['contact_number','address'];
-      else if(table==='student_profiles'&&['POST','PATCH'].includes(method)) allowed=['user_id','student_id_number','course_id'];
+      else if(table==='student_profiles'&&['POST','PATCH'].includes(method)) allowed=['user_id','student_id_number','course_id','year_level_id'];
       else if(table==='faculty_profiles'&&['POST','PATCH'].includes(method)) allowed=['user_id','department_id','employee_id'];
       else if(table==='departments'&&method==='POST'&&user?.role==='faculty') {
         allowed=['department_name'];

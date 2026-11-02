@@ -8,7 +8,11 @@ export function checkoutPayload(body) {
   if (!['CASH','GCASH','CREDIT','COD'].includes(body.payment_method) || !['PICKUP','DELIVERY'].includes(body.delivery_method)) throw new Error('Invalid payment or delivery method.');
   if (typeof body.delivery_address!=='string' || !body.delivery_address.trim() || body.delivery_address.length>1000) throw new Error('A delivery or pickup address is required.');
   if (typeof body.expected_total!=='number' || !Number.isFinite(body.expected_total) || body.expected_total<0) throw new Error('Invalid order total.');
-  return { items,payment_method:body.payment_method,delivery_method:body.delivery_method,delivery_address:body.delivery_address.trim(),expected_total:body.expected_total };
+  const reference_number = body.payment_method === 'GCASH' && typeof body.reference_number === 'string'
+    ? body.reference_number.trim()
+    : '';
+  if (reference_number.length > 120) throw new Error('GCash reference number must be at most 120 characters.');
+  return { items,payment_method:body.payment_method,delivery_method:body.delivery_method,delivery_address:body.delivery_address.trim(),expected_total:body.expected_total,reference_number };
 }
 
 export function ratingPayload(body) {

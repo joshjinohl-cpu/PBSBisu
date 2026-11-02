@@ -19,7 +19,7 @@ import './orders.styles.css';
 const STATUS_MAP = {
   1: "pending", 2: "confirmed", 3: "rejected", 4: "pending", 5: "archived", 
   6: "accepted", 7: "active", 8: "preparing", 9: "cancelled", 
-  12: "checking", 13: "confirmed", 14: "paid", 15: "paid"
+  12: "checking", 13: "confirmed", 14: "paid", 15: "paid", 20: "completed", 21: "accepted"
 };
 
 const REV_STATUS_MAP = {
@@ -58,7 +58,33 @@ const STATUS_FILTER_OPTIONS = [
 const STATUS_OPTIONS = ["pending", "confirmed", "paid", "cancelled"];
 
 // Status options for auxiliary service inquiries only
-const SERVICE_STATUS_OPTIONS = ["pending", "accepted", "rejected"];
+const SERVICE_STATUS_OPTIONS = ["pending", "accepted", "rejected", "completed"];
+
+function normalizeServiceStatus(status) {
+  const normalized = String(status || "pending").trim().toLowerCase();
+  const canonical = normalized === "approved" ? "accepted" : normalized;
+  return SERVICE_STATUS_OPTIONS.includes(canonical) ? canonical : "pending";
+}
+
+function statusClassName(status) {
+  return String(status || "pending").trim().toLowerCase().replace(/\s+/g, "-");
+}
+
+function statusLabel(status) {
+  const value = String(status || "pending").trim();
+  return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
+}
+
+function getAdminStatusOptions(order) {
+  const options = order.is_inquiry ? SERVICE_STATUS_OPTIONS : STATUS_OPTIONS;
+  const available = order.payment_method_id === 5
+    ? options.filter(status => status !== "paid")
+    : options;
+  const current = order.is_inquiry
+    ? normalizeServiceStatus(order.status)
+    : String(order.status || "pending").trim().toLowerCase();
+  return available.includes(current) ? available : [...available, current];
+}
 
 // Get the current step index based on order status
 function getStepIndex(status) {
@@ -74,6 +100,7 @@ function getServiceStepIndex(status) {
   const s = (status || "").toLowerCase();
   if (s === "pending")  return 0;
   if (s === "accepted") return 1;
+  if (s === "completed") return 2;
   return 0;
 }
 
@@ -159,6 +186,19 @@ export default function OrdersPage() {
       const { data: ordersData, error: ordersError } = await query;
       if (ordersError) throw ordersError;
 
+      let creditByOrder = {};
+      if (adminMode) {
+        try {
+          const response = await appFetch("/api/credits");
+          if (response.ok) {
+            const creditRows = await response.json();
+            creditByOrder = Object.fromEntries(
+              (creditRows || []).filter(c => c.order_id).map(c => [c.order_id, c])
+            );
+          }
+        } catch {}
+      }
+
       // ────────────────────────────────────────────────────────────────────────
       // NEW: Fetch Service Inquiries to merge into the table
       // ────────────────────────────────────────────────────────────────────────
@@ -177,6 +217,12 @@ export default function OrdersPage() {
         const { data } = await inqQuery;
         inqData = data || [];
       }
+
+      const { data: statusTypesData } = await supabase
+        .from('status_types').select('status_type_id, status_name');
+      const statusNameById = Object.fromEntries(
+        (statusTypesData || []).map(status => [status.status_type_id, status.status_name])
+      );
 
       // Fetch customer names
       const customerIds = [...new Set([
@@ -225,7 +271,10 @@ export default function OrdersPage() {
         customer:       usersMap[o.user_id]?.name || "Guest Customer",
         customer_role:  usersMap[o.user_id]?.role || "customer",
         order_name: orderNamesMap[o.order_id] ? orderNamesMap[o.order_id].join(', ') : '',
-        status:     STATUS_MAP[o.status_type_id] || "pending",
+        status:     o.payment_method_id === 5
+          ? (creditByOrder[o.order_id]?.is_paid ? "paid" : (STATUS_MAP[o.status_type_id] === "paid" ? "pending" : STATUS_MAP[o.status_type_id] || "pending"))
+          : (STATUS_MAP[o.status_type_id] || "pending"),
+        credit_is_paid: Boolean(creditByOrder[o.order_id]?.is_paid),
         payment_method: PM_MAP[o.payment_method_id] || "COD",
         payment_status: STATUS_MAP[o.payment_status_type_id] || "pending",
         is_inquiry: false
@@ -237,7 +286,7 @@ export default function OrdersPage() {
         customer:       usersMap[i.user_id]?.name || "Guest Customer",
         customer_role:  usersMap[i.user_id]?.role || "customer",
         order_name: i.auxiliary_services?.name || "Service Inquiry",
-        status:     STATUS_MAP[i.status_type_id] || "pending",
+        status:     normalizeServiceStatus(statusNameById[i.status_type_id] || STATUS_MAP[i.status_type_id]),
         total_amount: (i.auxiliary_services?.price || 0) * (i.quantity || 1),
         payment_method: "Inquiry",
         payment_status: (i.status_type_id === 14 || i.status_type_id === 15) ? "paid" : "pending",
@@ -326,30 +375,42 @@ export default function OrdersPage() {
     setStatusLoading(true);
     try {
       const order = orders.find(o => o.order_id === orderId);
+      if (order?.payment_method_id === 5 && (newStatus || "").toLowerCase() === "paid") {
+        window.alert("Mark the linked credit as fully paid in Credits to update this order.");
+        return;
+      }
       const table = order?.is_inquiry ? 'service_inquiries' : 'orders';
       const idKey = order?.is_inquiry ? 'id' : 'order_id';
       
-      const updatePayload = { 
-        status_type_id: REV_STATUS_MAP[(newStatus||"").toLowerCase()] || 1 
-      };
+      if (order?.is_inquiry) {
+        const response = await appFetch(`/api/service-inquiries/${orderId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: (newStatus || "").toLowerCase() }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Unable to update service inquiry status.");
+      } else {
+        const updatePayload = {
+          status_type_id: REV_STATUS_MAP[(newStatus || "").toLowerCase()] || 1,
+        };
+        if ((newStatus || "").toLowerCase() === "delivered") {
+          updatePayload.payment_status_type_id = 15;
+          updatePayload.delivery_status = "delivered";
+        }
+        if ((newStatus || "").toLowerCase() === "confirmed") {
+          updatePayload.payment_status_type_id = 13;
+        }
+        if ((newStatus || "").toLowerCase() === "paid") {
+          updatePayload.payment_status_type_id = 15;
+        }
 
-      if ((newStatus||"").toLowerCase() === "delivered") {
-        updatePayload.payment_status_type_id = 15;
-        updatePayload.delivery_status = "delivered";
+        const { error } = await supabase
+          .from(table)
+          .update(updatePayload)
+          .eq(idKey, orderId);
+        if (error) throw error;
       }
-      if ((newStatus||"").toLowerCase() === "confirmed") {
-        updatePayload.payment_status_type_id = 13;
-      }
-      if ((newStatus||"").toLowerCase() === "paid") {
-        updatePayload.payment_status_type_id = 15;
-      }
-
-      const { error } = await supabase
-        .from(table)
-        .update(updatePayload)
-        .eq(idKey, orderId);
-
-      if (error) throw error;
       setOrders(prev => prev.map(o => o.order_id === orderId ? { ...o, status: newStatus } : o));
       if (selectedOrder?.order_id === orderId) 
         setSelectedOrder(prev => ({ ...prev, status: newStatus }));
@@ -368,6 +429,19 @@ export default function OrdersPage() {
             total: order.total_amount
           })
         }).catch(err => console.error("Failed to send email notification", err));
+      }
+
+      if (order?.is_inquiry && (newStatus || "").toLowerCase() === "accepted") {
+        appFetch('/api/send-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'service_inquiry_accepted', inquiryId: order.order_id }),
+        }).then(async response => {
+          if (!response.ok) {
+            const result = await response.json().catch(() => ({}));
+            throw new Error(result.error || 'Email notification failed.');
+          }
+        }).catch(err => console.error("Failed to send service inquiry acceptance email", err));
       }
     } catch (err) { 
       console.error("Status update error:", err.message); 
@@ -857,25 +931,21 @@ export default function OrdersPage() {
                       <td data-label="Status" onClick={e => e.stopPropagation()}>
                         {isAdmin ? (
                           <select
-                            className={`om-status-select om-status-${(order.status || "pending").toLowerCase().replace(/\s+/g, "-")}`}
+                            className={`om-status-select om-status-${statusClassName(order.status)}`}
                             value={order.status || "pending"}
                             onChange={e => updateStatus(order.order_id, e.target.value)}
                             disabled={statusLoading}
                             style={{ margin: 0, height: '32px', borderRadius: '20px', padding: '0 12px', fontSize: '12px', border: '1px solid transparent' }}
                           >
-                          {(
-                            (order.is_inquiry ? SERVICE_STATUS_OPTIONS : STATUS_OPTIONS).includes((order.status || "pending").toLowerCase())
-                              ? (order.is_inquiry ? SERVICE_STATUS_OPTIONS : STATUS_OPTIONS)
-                              : [...(order.is_inquiry ? SERVICE_STATUS_OPTIONS : STATUS_OPTIONS), (order.status || "pending").toLowerCase()]
-                          ).map(s => (
+                          {getAdminStatusOptions(order).map(s => (
                             <option key={s} value={s}>
                               {s.charAt(0).toUpperCase() + s.slice(1)}
                             </option>
                           ))}
                           </select>
                         ) : (
-                          <span className={`om-status-pill ${(order.status || "pending").toLowerCase().replace(/\s+/g, "-")}`}>
-                            {order.status || "Pending"}
+                          <span className={`om-status-pill ${statusClassName(order.status)}`}>
+                            {statusLabel(order.status)}
                           </span>
                         )}
                       </td>
@@ -929,16 +999,12 @@ export default function OrdersPage() {
                       <Printer size={14} /> Print IGP
                     </button>
                     <select
-                      className={`om-status-select om-status-${(selectedOrder.status || "pending").toLowerCase().replace(/\s+/g, "-")}`}
+                      className={`om-status-select om-status-${statusClassName(selectedOrder.status)}`}
                       value={selectedOrder.status || "pending"}
                       onChange={e => updateStatus(selectedOrder.order_id, e.target.value)}
                       disabled={statusLoading}
                     >
-                    {(
-                      (selectedOrder.is_inquiry ? SERVICE_STATUS_OPTIONS : STATUS_OPTIONS).includes((selectedOrder.status || "pending").toLowerCase())
-                        ? (selectedOrder.is_inquiry ? SERVICE_STATUS_OPTIONS : STATUS_OPTIONS)
-                        : [...(selectedOrder.is_inquiry ? SERVICE_STATUS_OPTIONS : STATUS_OPTIONS), (selectedOrder.status || "pending").toLowerCase()]
-                    ).map(s => (
+                    {getAdminStatusOptions(selectedOrder).map(s => (
                       <option key={s} value={s}>
                         {s.charAt(0).toUpperCase() + s.slice(1)}
                       </option>
@@ -946,8 +1012,8 @@ export default function OrdersPage() {
                     </select>
                   </div>
                 ) : (
-                  <span className={`om-status-pill ${(selectedOrder.status || "pending").toLowerCase().replace(/\s+/g, "-")}`}>
-                    {selectedOrder.status || "Pending"}
+                  <span className={`om-status-pill ${statusClassName(selectedOrder.status)}`}>
+                    {statusLabel(selectedOrder.status)}
                   </span>
                 )}
                 <button className="om-modal-close" onClick={closeView}>

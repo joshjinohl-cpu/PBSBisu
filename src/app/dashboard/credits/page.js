@@ -3,7 +3,7 @@ import { appFetch } from "@/lib/clientAuth";
 
 import { useEffect, useState } from "react";
 import {
-  Plus, Edit, Trash2, CheckCircle, AlertCircle, Search,
+  Edit, Trash2, CheckCircle, AlertCircle, Search,
   DollarSign, Users, TrendingDown, BadgeCheck, Banknote, X
 } from "lucide-react";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts";
@@ -154,12 +154,6 @@ export default function CreditsPage() {
     setSaving(false);
   };
 
-  const openAdd = () => {
-    setEditing(null);
-    setForm({ user_id: "", credit_date: new Date().toISOString().split("T")[0], product_id: "", quantity: "", unit: "kg", unit_price: "", total_amount: "", notes: "", school_year_id: "", order_id: "" });
-    setModalOpen(true);
-  };
-
   const openEdit = (item) => {
     setEditing(item);
     setForm({
@@ -256,9 +250,6 @@ export default function CreditsPage() {
           <h2>Credits</h2>
           <p>Track customer credits, payments, and outstanding balances</p>
         </div>
-        <button className="cr-add-btn" onClick={openAdd}>
-          <Plus size={16} /> Record Credit
-        </button>
       </div>
 
       <div className="cr-summary-row">

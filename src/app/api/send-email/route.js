@@ -3,6 +3,14 @@ import nodemailer from "nodemailer";
 import { requireApiUser } from "@/lib/apiAuth";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
+const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;",
+}[character]));
+
 export async function POST(req) {
   try {
     await requireApiUser(req, ["admin", "staff"]);
@@ -64,6 +72,56 @@ export async function POST(req) {
             <p style="font-size: 12px; color: #94a3b8; text-align: center; margin: 0;">
               Bohol Island State University — Income Generating Project (PBS)
             </p>
+          </div>
+        `,
+      };
+
+    // ─── SERVICE INQUIRY ACCEPTED ───
+    } else if (type === "service_inquiry_accepted") {
+      const inquiryId = Number(body.inquiryId);
+      if (!Number.isSafeInteger(inquiryId) || inquiryId < 1) {
+        return NextResponse.json({ error: "Invalid service inquiry." }, { status: 400 });
+      }
+
+      const supabase = getSupabaseAdmin();
+      const { data: inquiry, error: inquiryError } = await supabase
+        .from("service_inquiries")
+        .select("id, user_id, quantity, users(email, fname, lname), auxiliary_services(name, price)")
+        .eq("id", inquiryId)
+        .maybeSingle();
+      if (inquiryError) throw inquiryError;
+      if (!inquiry) return NextResponse.json({ error: "Service inquiry not found." }, { status: 404 });
+
+      const customerEmail = inquiry.users?.email;
+      if (!customerEmail) {
+        return NextResponse.json({ error: "Could not retrieve customer email." }, { status: 404 });
+      }
+
+      const customerName = [inquiry.users?.fname, inquiry.users?.lname].filter(Boolean).join(" ") || "Customer";
+      const serviceName = inquiry.auxiliary_services?.name || "Requested service";
+      const safeCustomerName = escapeHtml(customerName);
+      const safeServiceName = escapeHtml(serviceName);
+      const quantity = Number(inquiry.quantity || 1);
+      const total = Number(inquiry.auxiliary_services?.price || 0) * quantity;
+      const inquiryCode = `INQ-${String(inquiry.id).padStart(4, "0")}`;
+
+      mailOptions = {
+        from: `"Bohol Island State University - PBS" <${process.env.EMAIL_USER}>`,
+        to: customerEmail,
+        subject: `Service Inquiry Accepted - ${inquiryCode}`,
+        text: `Hello ${customerName},\n\nYour service inquiry (${inquiryCode}) for ${serviceName} has been accepted by PBS staff.\n\nQuantity: ${quantity}\nEstimated total: ₱${total.toLocaleString("en-PH", { minimumFractionDigits: 2 })}\n\nPlease contact or visit the PBS office for the next steps.\n\nBohol Island State University - Income Generating Project (PBS)`,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; border: 1px solid #e2e8f0; border-radius: 12px; padding: 28px; background: #ffffff;">
+            <h2 style="color: #16a34a; text-align: center;">Service Inquiry Accepted</h2>
+            <p>Hello <strong>${safeCustomerName}</strong>,</p>
+            <p>Your service inquiry <strong>${inquiryCode}</strong> has been accepted by PBS staff.</p>
+            <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 16px; margin: 18px 0;">
+              <p style="margin: 5px 0;"><strong>Service:</strong> ${safeServiceName}</p>
+              <p style="margin: 5px 0;"><strong>Quantity:</strong> ${quantity}</p>
+              <p style="margin: 5px 0;"><strong>Estimated total:</strong> ₱${total.toLocaleString("en-PH", { minimumFractionDigits: 2 })}</p>
+            </div>
+            <p>Please contact or visit the PBS office for the next steps.</p>
+            <p style="font-size: 12px; color: #64748b; text-align: center; margin-top: 24px;">Bohol Island State University - Income Generating Project (PBS)</p>
           </div>
         `,
       };

@@ -17,6 +17,7 @@ import {
   ChevronRight,
   Bell,
   CalendarCheck,
+  Download,
 } from "lucide-react";
 import "./navbar.styles.css";
 import SystemSettings from "@/app/dashboard/settings/page";
@@ -40,6 +41,7 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
   const [cartToast, setCartToast] = useState(false);
   const [cartPulse, setCartPulse] = useState(false);
   const [unreadAnnouncements, setUnreadAnnouncements] = useState(0);
+  const [isStandalone, setIsStandalone] = useState(false);
   const prevCartCount = useRef(cartCount);
 
   // Initialize user session from localStorage on mount
@@ -74,6 +76,14 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
   }, [router]);
 
   // Listen for openSettingsModal event triggered from other components
+  useEffect(() => {
+    setIsStandalone(window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true);
+  }, []);
+
+  const openInstallPrompt = () => {
+    window.dispatchEvent(new Event("pbs-open-install-prompt"));
+  };
+
   useEffect(() => {
     const handler = () => setSettingsOpen(true);
     window.addEventListener("openSettingsModal", handler);
@@ -278,6 +288,11 @@ const Navbar = ({ cartCount = 0, onCartClick, onMyOrdersClick }) => {
 
           {/* Right Side Actions */}
           <div className="navbar-right-actions">
+            {mounted && !isStandalone && (
+              <button className="nav-install-button" onClick={openInstallPrompt} type="button">
+                <Download size={15} /> <span>Install App</span>
+              </button>
+            )}
             {/* Announcement Bell with unread badge */}
             <div className="ann-notif-wrapper">
               <div 

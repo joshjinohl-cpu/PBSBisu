@@ -97,6 +97,34 @@
   background: rgba(255, 255, 255, 0.05);
 }
 
+.nav-install-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 13px;
+  border: 1px solid rgba(52, 211, 153, .55);
+  border-radius: 8px;
+  color: #d1fae5;
+  background: rgba(5, 150, 105, .16);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .2s ease, border-color .2s ease;
+}
+
+.nav-install-button:hover {
+  border-color: #34d399;
+  background: rgba(5, 150, 105, .3);
+}
+
+@media (max-width: 480px) {
+  .nav-install-button { min-height: 34px; padding: 0 9px; font-size: 12px; }
+  .nav-install-button span { display: none; }
+}
+
 @media (max-width: 768px) {
   .nav-links-desktop {
     display: none;

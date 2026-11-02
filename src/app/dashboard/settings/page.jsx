@@ -1,7 +1,7 @@
 "use client";
 import { appFetch } from "@/lib/clientAuth";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useAppearance } from "@/context/AppearanceContext";
 import { supabase } from "@/lib/supabase";
 import { authHeaders } from "@/lib/clientAuth";
@@ -100,24 +100,29 @@ export default function SystemSettings() {
 
   // ── Profile (customer) ────────────────────────────────────────────────────
   const [profile, setProfile] = useState({
+    email: "",
     contact_number: "",
     address: "",
     student_id_number: "",
     course_id: "",
+    year_level_id: "",
     department: "",
     employee_id: "",
   });
   const [profileLoading, setProfileLoading] = useState(false);
   const [coursesList, setCoursesList] = useState([]);
+  const [yearLevelsList, setYearLevelsList] = useState([]);
   const [departmentsList, setDepartmentsList] = useState([]);
 
   useEffect(() => {
     async function fetchLookups() {
-      const [coursesRes, deptsRes] = await Promise.all([
+      const [coursesRes, yearLevelsRes, deptsRes] = await Promise.all([
         supabase.from("courses").select("course_id, course_name, college").order("college"),
+        supabase.from("year_levels").select("year_level_id, level_name").order("year_level_id"),
         supabase.from("departments").select("department_id, department_name").order("department_name"),
       ]);
       if (coursesRes.data) setCoursesList(coursesRes.data);
+      if (yearLevelsRes.data) setYearLevelsList(yearLevelsRes.data);
       if (deptsRes.data) setDepartmentsList(deptsRes.data);
     }
     fetchLookups();
@@ -134,8 +139,8 @@ export default function SystemSettings() {
         const { data, error } = await supabase
           .from("users")
           .select(`
-          contact_number, address,
-          student_profiles(student_id_number, course_id),
+          email, contact_number, address,
+          student_profiles(student_id_number, course_id, year_level_id),
           faculty_profiles(employee_id, departments(department_name))
         `)
           .eq("user_id", userId)
@@ -146,10 +151,12 @@ export default function SystemSettings() {
           const fp = Array.isArray(data.faculty_profiles) ? data.faculty_profiles[0] : data.faculty_profiles;
 
           setProfile({
+            email: data.email || "",
             contact_number: data.contact_number || "",
             address: data.address || "",
             student_id_number: sp?.student_id_number || "",
             course_id: sp?.course_id || "",
+            year_level_id: sp?.year_level_id || "",
             department: fp?.departments?.department_name || "",
             employee_id: fp?.employee_id || "",
           });
@@ -192,7 +199,8 @@ export default function SystemSettings() {
           .upsert({ 
             user_id: userId, 
             student_id_number: profile.student_id_number.trim(),
-            course_id: profile.course_id ? Number(profile.course_id) : null
+            course_id: profile.course_id ? Number(profile.course_id) : null,
+            year_level_id: profile.year_level_id ? Number(profile.year_level_id) : null
           }, { onConflict: 'user_id' })
       } else if (role === "faculty") {
         let deptId = null;
@@ -284,23 +292,22 @@ export default function SystemSettings() {
     enabled: false
   });
 
-  useEffect(() => {
-    async function loadSettings() {
-      try {
-        const { data, error } = await supabase
-          .from("settings").select("*").eq("id", 1).single();
-        if (error || !data) return;
-        setStore(prev => ({ ...prev, ...settingsSection(data, "store_info") }));
-        setNotifs(prev => ({ ...prev, ...settingsSection(data, "notifications") }));
-        if (data.delivery)      setDelivery(prev => ({ ...prev, ...data.delivery }));
-
-      } catch (err) {
-        console.warn("Settings load error:", err.message);
-      }
+  const loadSettings = useCallback(async () => {
+    try {
+      const { data, error } = await supabase
+        .from("settings").select("*").eq("id", 1).single();
+      if (error || !data) return;
+      setStore(prev => ({ ...prev, ...settingsSection(data, "store_info") }));
+      setNotifs(prev => ({ ...prev, ...settingsSection(data, "notifications") }));
+      if (data.delivery) setDelivery(prev => ({ ...prev, ...data.delivery }));
+    } catch (err) {
+      console.warn("Settings load error:", err.message);
     }
-
-    loadSettings();
   }, []);
+
+  useEffect(() => {
+    loadSettings();
+  }, [loadSettings]);
 
 
   async function saveSettings(section, payload) {
@@ -437,6 +444,22 @@ export default function SystemSettings() {
                   </div>
                 )}
 
+                {/* Account email */}
+                <div className="ss-field">
+                  <label>Account Email</label>
+                  <div className="ss-input-icon">
+                    <Mail size={15} />
+                    <input
+                      type="email"
+                      value={profile.email}
+                      readOnly
+                      placeholder="No email on this account"
+                      aria-describedby="ss-account-email-hint"
+                    />
+                  </div>
+                  <p className="ss-field-hint" id="ss-account-email-hint">This is the email address used for your account and service notifications.</p>
+                </div>
+
                 {/* Contact Number */}
                 <div className="ss-field">
                   <label>
@@ -497,6 +520,22 @@ export default function SystemSettings() {
                               </optgroup>
                             ));
                           })()}
+                        </select>
+                      </div>
+                    </div>
+                    <div className="ss-field">
+                      <label>Year Level</label>
+                      <div className="ss-input-icon">
+                        <GraduationCap size={15} />
+                        <select
+                          value={profile.year_level_id}
+                          onChange={e => setProfile({ ...profile, year_level_id: e.target.value })}
+                          style={{ width: "100%", padding: "8px 10px", border: "1px solid var(--color-border)", borderRadius: "8px", fontSize: "0.9rem", background: "var(--color-surface)" }}
+                        >
+                          <option value="">— Select your year level —</option>
+                          {yearLevelsList.map(level => (
+                            <option key={level.year_level_id} value={level.year_level_id}>{level.level_name}</option>
+                          ))}
                         </select>
                       </div>
                     </div>

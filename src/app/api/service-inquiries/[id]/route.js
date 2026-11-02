@@ -3,7 +3,10 @@ import { apiAuthErrorResponse, requireApiUser } from "@/lib/apiAuth";
 import { NextResponse } from "next/server";
 const MANAGERS = ["admin", "staff"];
 const REV_STATUS_MAP = {
-  "pending": 1, "accepted": 6, "rejected": 3
+  pending: 1,
+  accepted: 21,
+  rejected: 3,
+  completed: 20,
 };
 
 export async function PATCH(request, { params }) {
@@ -12,9 +15,10 @@ export async function PATCH(request, { params }) {
     const { id } = await params;
     const body = await request.json();
 
-    const statusTypeId = body.status_type_id ??
-      (body.status ? REV_STATUS_MAP[body.status.toLowerCase()] : undefined);
-    if (!Number.isInteger(statusTypeId) || !Object.values(REV_STATUS_MAP).includes(statusTypeId)) {
+    const statusName = typeof body.status === "string" ? body.status.toLowerCase() : null;
+    const statusTypeId = statusName ? REV_STATUS_MAP[statusName] : body.status_type_id;
+    if (!Number.isInteger(statusTypeId) || !Object.values(REV_STATUS_MAP).includes(statusTypeId)
+      || (body.status_type_id !== undefined && body.status_type_id !== statusTypeId)) {
       return NextResponse.json({ error: "A valid inquiry status is required." }, { status: 400 });
     }
 
@@ -23,9 +27,10 @@ export async function PATCH(request, { params }) {
       .update({ status_type_id: statusTypeId })
       .eq("id", id)
       .select()
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
+    if (!data) return NextResponse.json({ error: "Service inquiry not found." }, { status: 404 });
     return NextResponse.json(data);
   } catch (err) {
     if (err?.name === "ApiAuthError") return apiAuthErrorResponse(err);

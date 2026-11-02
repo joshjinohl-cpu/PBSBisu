@@ -82,7 +82,7 @@ BEGIN
   END IF;
   INSERT INTO public.orders(user_id,total_amount,shipping_fee,payment_method_id,reference_number,
     delivery_address,contact_number,payment_status_type_id,delivery_status,status_type_id)
-  VALUES(p_user,total,fee,method,NULL,p_payload->>'delivery_address',contact,
+  VALUES(p_user,total,fee,method,nullif(btrim(p_payload->>'reference_number'),''),p_payload->>'delivery_address',contact,
     CASE WHEN method=3 THEN 12 ELSE 1 END,CASE WHEN delivery_method='DELIVERY' THEN 'pending_delivery' ELSE 'pending_pickup' END,1)
   RETURNING * INTO result;
   FOR item IN SELECT (x->>'product_id')::integer AS id,sum((x->>'quantity')::integer)::integer AS qty
