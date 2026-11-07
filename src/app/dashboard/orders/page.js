@@ -730,19 +730,23 @@ export default function OrdersPage() {
       )}
 
       {/* Tab Switcher — Product Orders / Auxiliary Services */}
-      <div className="modern-tab-switcher" style={{ marginBottom: 16 }}>
+      <div className="order-type-switcher" style={{ marginBottom: 16 }} role="group" aria-label="Order type">
         <button
           type="button"
-          className={`modern-tab-btn ${activeTab === "products" ? "active" : ""}`}
+          className={`order-type-btn ${activeTab === "products" ? "active" : ""}`}
           onClick={() => { setActiveTab("products"); setCustomerTab("all"); setStatusFilter("all"); setSearchTerm(""); setDateFilter("all"); }}
+          aria-pressed={activeTab === "products"}
         >
+          <ShoppingBag size={18} aria-hidden="true" />
           Product Orders
         </button>
         <button
           type="button"
-          className={`modern-tab-btn ${activeTab === "services" ? "active" : ""}`}
+          className={`order-type-btn ${activeTab === "services" ? "active" : ""}`}
           onClick={() => { setActiveTab("services"); setCustomerTab("all"); setStatusFilter("all"); setSearchTerm(""); setDateFilter("all"); }}
+          aria-pressed={activeTab === "services"}
         >
+          <ClipboardList size={18} aria-hidden="true" />
           Auxiliary Services
         </button>
       </div>
