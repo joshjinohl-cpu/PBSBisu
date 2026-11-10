@@ -64,9 +64,7 @@ export async function POST(req) {
       .select(`
         user_id, email, password, fname, mname, lname, ext, address, contact_number, email_verified, status,
         user_role_id,
-        user_roles!inner(role_name),
-        student_profiles(student_id_number),
-        faculty_profiles(employee_id, departments(department_name))
+        user_roles!inner(role_name)
       `)
       .eq("user_id", userId)
       .single();
@@ -110,11 +108,27 @@ export async function POST(req) {
 
     // 5. Build response data (roleName already resolved above)
     
-    const sp = Array.isArray(user.student_profiles) ? user.student_profiles[0] : user.student_profiles;
-    const fp = Array.isArray(user.faculty_profiles) ? user.faculty_profiles[0] : user.faculty_profiles;
-    
-    const studentId = sp?.student_id_number || null;
-    const facultyData = fp || null;
+    let roleProfile = {};
+    if (roleName === "student") {
+      const { data: studentProfile, error: profileError } = await supabase
+        .from("student_profiles")
+        .select("student_id_number")
+        .eq("user_id", user.user_id)
+        .maybeSingle();
+      if (profileError) throw profileError;
+      roleProfile = { student_id: studentProfile?.student_id_number || null };
+    } else if (roleName === "faculty") {
+      const { data: facultyProfile, error: profileError } = await supabase
+        .from("faculty_profiles")
+        .select("employee_id, departments(department_name)")
+        .eq("user_id", user.user_id)
+        .maybeSingle();
+      if (profileError) throw profileError;
+      roleProfile = {
+        department: facultyProfile?.departments?.department_name || null,
+        employee_id: facultyProfile?.employee_id || null,
+      };
+    }
 
     // 6. Generate JWT
     const token = jwt.sign(
@@ -139,9 +153,7 @@ export async function POST(req) {
           contact_number: user.contact_number || null,
           role: roleName,
           user_role_id: user.user_role_id,
-          student_id: studentId,
-          department: facultyData?.departments?.department_name || null,
-          employee_id: facultyData?.employee_id || null
+          ...roleProfile,
         },
       },
       { status: 200 }

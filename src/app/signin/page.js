@@ -142,9 +142,11 @@ function SignInContent() {
         email:   data.user?.email,
         role:    data.role,
         user_role_id: data.user?.user_role_id,
-        student_id: data.user?.student_id || null,
-        department: data.user?.department || null,
-        employee_id: data.user?.employee_id || null,
+        ...(data.role === "student" ? { student_id: data.user?.student_id || null } : {}),
+        ...(data.role === "faculty" ? {
+          department: data.user?.department || null,
+          employee_id: data.user?.employee_id || null,
+        } : {}),
         contact_number: data.user?.contact_number || null,
         address: data.user?.address || null,
       }));
@@ -430,7 +432,7 @@ function SignInContent() {
                   <div className="auth-footer">
                     <p>
                        Don&apos;t have an account?{" "}
-                      <Link href="/signup" className="toggle-link">Register</Link>
+                      <Link href="/signup/external" className="toggle-link">Register</Link>
                     </p>
                   </div>
                 </form>
@@ -535,7 +537,7 @@ function SignInContent() {
                     <input
                       type="email" id="otpEmail" name="otpEmail"
                       value={otpEmail} onChange={(e) => setOtpEmail(e.target.value)}
-                      placeholder="juan@bisu.edu.ph" required disabled={loading}
+                      placeholder="you@example.com" required disabled={loading}
                     />
                   </div>
 

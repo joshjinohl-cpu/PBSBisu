@@ -21,8 +21,6 @@ export default function InstallAppPrompt() {
     }
 
     setIsIOS(/iphone|ipad|ipod/i.test(window.navigator.userAgent));
-    const dismissed = Boolean(localStorage.getItem(DISMISSED_KEY));
-    const timer = dismissed ? null : window.setTimeout(() => setShow(true), 1600);
     const captureInstallPrompt = event => {
       event.preventDefault();
       setPrompt(event);
@@ -43,9 +41,7 @@ export default function InstallAppPrompt() {
         console.error("PBS service worker registration failed:", error);
       });
     }
-
     return () => {
-      if (timer) window.clearTimeout(timer);
       window.removeEventListener("beforeinstallprompt", captureInstallPrompt);
       window.removeEventListener("appinstalled", handleInstalled);
       window.removeEventListener("pbs-open-install-prompt", openInstallPrompt);
