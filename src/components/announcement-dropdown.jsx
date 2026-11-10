@@ -2,6 +2,7 @@
 import { appFetch } from "@/lib/clientAuth";
 
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { supabase } from "@/lib/supabase";
 import { authHeaders } from "@/lib/clientAuth";
 import { 
@@ -24,6 +25,7 @@ export default function AnnouncementDropdown({ onClose }) {
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [qty, setQty] = useState(1);
   const [submitting, setSubmitting] = useState(false);
+  const portalTarget = typeof document === "undefined" ? null : document.body;
 
   useEffect(() => {
     fetchAnnouncements();
@@ -155,10 +157,19 @@ export default function AnnouncementDropdown({ onClose }) {
   };
 
   if (loading) {
-    return <div className="ann-dropdown-loading">Loading updates...</div>;
+    return portalTarget
+      ? createPortal(
+          <div className="ann-modal-overlay" style={{ zIndex: 10000 }}>
+            <div className="ann-modal-panel ann-dropdown-loading">Loading updates...</div>
+          </div>,
+          portalTarget
+        )
+      : null;
   }
 
-  return (
+  if (!portalTarget) return null;
+
+  return createPortal(
     <div className="ann-modal-overlay" onClick={onClose} style={{ zIndex: 10000 }}>
       <div className="ann-modal-panel" onClick={(e) => e.stopPropagation()}>
       <div className="ann-dropdown-header">
@@ -308,6 +319,7 @@ export default function AnnouncementDropdown({ onClose }) {
         </div>
       )}
       </div>
-    </div>
+    </div>,
+    portalTarget
   );
 }
