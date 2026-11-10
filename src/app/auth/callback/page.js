@@ -1,20 +1,42 @@
 "use client";
 import { appFetch } from "@/lib/clientAuth";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { authHeaders } from "@/lib/clientAuth";
 
 export default function AuthCallback() {
   const router = useRouter();
   const [status, setStatus] = useState("Authenticating with Google...");
+  const [failure, setFailure] = useState("");
   const [showReservationSuccessModal, setShowReservationSuccessModal] = useState(false);
   const [reservationSuccessData, setReservationSuccessData] = useState(null);
   const [showIncompleteProfileModal, setShowIncompleteProfileModal] = useState(false);
+  const processingRef = useRef(false);
+  const completedRef = useRef(false);
 
   useEffect(() => {
     const handleGoogleCallback = async () => {
+      if (processingRef.current || completedRef.current) return;
+
+      const params = new URLSearchParams(window.location.search);
+      const hashParams = new URLSearchParams(window.location.hash.slice(1));
+      const oauthError = params.get("error") || hashParams.get("error");
+      if (oauthError) {
+        completedRef.current = true;
+        const description = params.get("error_description") || hashParams.get("error_description") || "";
+        setFailure(
+          oauthError === "access_denied" || /closed|cancel/i.test(description)
+            ? "Google sign-in was cancelled or closed before it finished."
+            : "Google sign-in could not be completed. Please try again."
+        );
+        setStatus("Google sign-in failed");
+        return;
+      }
+
+      processingRef.current = true;
       try {
         // Wait for Supabase client to process the URL fragments and get the session
         const { data: { session }, error } = await supabase.auth.getSession();
@@ -24,8 +46,6 @@ export default function AuthCallback() {
         }
 
         if (!session) {
-          // Sometimes getSession takes a moment to initialize from URL on slow devices.
-          // supabase.auth.onAuthStateChange will catch it if it's delayed.
           return;
         }
 
@@ -43,9 +63,21 @@ export default function AuthCallback() {
         const data = await res.json();
 
         if (!res.ok) {
+          if (res.status === 404 && data.code === "NO_ACCOUNT") {
+            completedRef.current = true;
+            const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
+            if (signOutError) console.error("Could not clear unregistered Google session:", signOutError);
+            const email = data.email || session.user.email || "";
+            const signupPath = /^[^@\s]+@bisu\.edu\.ph$/i.test(email)
+              ? "/signup"
+              : "/signup/external";
+            router.replace(`${signupPath}?email=${encodeURIComponent(email)}&notice=no-account`);
+            return;
+          }
           throw new Error(data.message || "Failed to sync profile");
         }
 
+        completedRef.current = true;
         // Successfully synced, save custom JWT and user info
         localStorage.setItem("token", data.token);
         localStorage.setItem("userRole", data.role);
@@ -58,6 +90,13 @@ export default function AuthCallback() {
           email:   data.user?.email,
           role:    data.role,
           user_role_id: data.user?.user_role_id,
+          ...(data.role === "student" ? { student_id: data.user?.student_id || null } : {}),
+          ...(data.role === "faculty" ? {
+            department: data.user?.department || null,
+            employee_id: data.user?.employee_id || null,
+          } : {}),
+          contact_number: data.user?.contact_number || null,
+          address: data.user?.address || null,
         }));
 
         // Check for pending reservation
@@ -94,7 +133,9 @@ export default function AuthCallback() {
                setStatus("Profile completing required...");
                return; // show modal instead of redirecting
             }
-          } catch(e) {}
+          } catch(e) {
+            console.error("Failed to complete pending Google reservation:", e);
+          }
         }
 
         setStatus("Success! Redirecting...");
@@ -108,24 +149,37 @@ export default function AuthCallback() {
 
       } catch (err) {
         console.error("Callback error:", err);
-        setStatus(`Authentication failed: ${err.message}`);
-        setTimeout(() => {
-          router.push("/signin");
-        }, 3000);
+        completedRef.current = true;
+        const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
+        if (signOutError) console.error("Could not clear failed Google session:", signOutError);
+        setStatus("Google sign-in failed");
+        setFailure(
+          err instanceof TypeError || /network|fetch/i.test(err.message || "")
+            ? "A network error prevented Google sign-in. Please check your connection and try again."
+            : err.message || "Google sign-in failed. Please try again."
+        );
+      } finally {
+        processingRef.current = false;
       }
     };
 
-    // Attempt immediately in case session is ready
     handleGoogleCallback();
-
-    // Listen for state change in case it's delayed
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_IN' && session) {
         handleGoogleCallback();
       }
     });
 
+    const timeout = setTimeout(() => {
+      if (!completedRef.current && !processingRef.current) {
+        completedRef.current = true;
+        setStatus("Google sign-in failed");
+        setFailure("Google sign-in was not completed. Please try again.");
+      }
+    }, 15000);
+
     return () => {
+      clearTimeout(timeout);
       subscription.unsubscribe();
     };
   }, [router]);
@@ -140,7 +194,7 @@ export default function AuthCallback() {
       backgroundColor: "var(--color-surface-muted)",
       fontFamily: 'system-ui, sans-serif'
     }}>
-      <div className="spinner" style={{
+      {!failure && <div className="spinner" style={{
         width: '40px',
         height: '40px',
         border: "4px solid var(--color-border)",
@@ -148,8 +202,14 @@ export default function AuthCallback() {
         borderRadius: '50%',
         animation: 'spin 1s linear infinite',
         marginBottom: '20px'
-      }}></div>
+      }}></div>}
       <h2 style={{ color: "var(--color-text)", fontSize: '18px', fontWeight: '600' }}>{status}</h2>
+      {failure && (
+        <div style={{ textAlign: "center", maxWidth: "420px", padding: "0 20px" }}>
+          <p role="alert" style={{ color: "var(--color-danger)", lineHeight: 1.5 }}>{failure}</p>
+          <Link href="/signin" className="toggle-link">Return to Sign In</Link>
+        </div>
+      )}
       <style dangerouslySetInnerHTML={{__html: `
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
       `}} />

@@ -71,6 +71,7 @@ export default function CatalogView() {
         mappedProducts = (prodRes.data || []).map(p => {
           let cat = p.product_category?.category_name || "Uncategorized";
           if (/fish/i.test(cat)) cat = "Fish Product";
+          else cat = "Auxiliary";
           return { ...p, category: cat };
         });
         setProducts(mappedProducts);
@@ -490,7 +491,7 @@ export default function CatalogView() {
               </div>
             </div>
               <div className="cat-tabs">
-                {["All", ...(activeType === "Products" ? ["Fish Product", "Auxiliary Services"] : ["Printing", "Binding", "School Supplies"])].map((cat) => (
+                {["All", ...(activeType === "Products" ? ["Fish Product", "Auxiliary"] : ["Printing", "Binding", "School Supplies"])].map((cat) => (
                   <button
                     key={cat}
                     className={`filter-tab ${filter === cat ? "active" : ""}`}

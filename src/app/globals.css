@@ -240,6 +240,153 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   overflow: hidden;
 }
 
+.signup-auth-page {
+  overflow: visible;
+}
+
+.signup-flip-stage {
+  position: relative;
+  z-index: 1;
+  width: min(780px, 100%);
+  margin: 0 auto;
+  perspective: 1400px;
+}
+
+.signup-card-shell {
+  position: relative;
+  width: min(480px, calc(100% - 190px));
+  margin: 0 auto;
+  transition: height .8s cubic-bezier(.4, 0, .2, 1);
+}
+
+.signup-card-flipper {
+  position: relative;
+  width: 100%;
+  display: grid;
+  transform-style: preserve-3d;
+  transition: none;
+}
+
+.signup-card-flipper.is-animating {
+  transition: transform .8s cubic-bezier(.4, 0, .2, 1);
+}
+
+.signup-card-flipper.is-external {
+  transform: rotateY(180deg);
+}
+
+.signup-card-face {
+  position: relative;
+  grid-area: 1 / 1;
+  width: 100%;
+  height: auto;
+  visibility: hidden;
+  pointer-events: none;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.signup-card-face.is-active {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.signup-card-face:not(.is-active) {
+  position: absolute;
+  inset: 0;
+}
+
+.signup-card-flipper.is-animating .signup-card-face {
+  transition: visibility 0s linear .8s;
+}
+
+.signup-card-flipper.is-animating .signup-card-face.is-active {
+  transition-delay: 0s;
+}
+
+.signup-card-face .auth-card {
+  width: 100%;
+}
+
+.signup-card-face-external {
+  transform: rotateY(180deg);
+}
+
+.signup-switcher {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 154px;
+  min-height: 54px;
+  padding: 10px 13px;
+  transform: translateY(-50%);
+  border: 1px solid rgba(147, 197, 253, .65);
+  border-radius: 14px;
+  color: #eff6ff;
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  box-shadow: 0 8px 26px rgba(37, 99, 235, .35);
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.25;
+  cursor: pointer;
+  animation: signup-switcher-glow 2.4s ease-in-out infinite;
+}
+
+.signup-switcher:hover {
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  box-shadow: 0 10px 32px rgba(59, 130, 246, .5);
+}
+
+.signup-switcher:focus-visible {
+  outline: 3px solid #bfdbfe;
+  outline-offset: 4px;
+}
+
+.signup-switcher-desktop:not(.is-external) {
+  left: calc(50% + 240px + 12px);
+}
+
+.signup-switcher-desktop.is-external {
+  right: calc(50% + 240px + 12px);
+}
+
+.signup-switcher-mobile {
+  display: none;
+}
+
+@keyframes signup-switcher-glow {
+  0%, 100% { box-shadow: 0 8px 24px rgba(37, 99, 235, .28); }
+  50% { box-shadow: 0 8px 32px rgba(59, 130, 246, .55); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signup-card-shell {
+    transition: none;
+  }
+
+  .signup-card-flipper,
+  .signup-card-flipper.is-animating {
+    transform: none;
+    transition: none;
+  }
+
+  .signup-card-flipper.is-animating .signup-card-face {
+    transition: none;
+  }
+
+  .signup-card-face-external {
+    transform: none;
+  }
+
+  .signup-switcher {
+    animation: none;
+  }
+}
+
 .auth-card-accent {
   display: none;
 }
@@ -738,6 +885,28 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 
   .auth-card {
     padding: 36px 28px;
+  }
+
+  .signup-flip-stage {
+    width: 100%;
+  }
+
+  .signup-card-shell {
+    width: 100%;
+  }
+
+  .signup-switcher-desktop {
+    display: none;
+  }
+
+  .signup-switcher-mobile {
+    position: relative;
+    top: auto;
+    display: flex;
+    width: 100%;
+    min-height: 48px;
+    margin: 0 0 14px;
+    transform: none;
   }
 
   .auth-header h1 {

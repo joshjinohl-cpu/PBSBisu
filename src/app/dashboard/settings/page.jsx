@@ -29,10 +29,10 @@ function Toast({ toast, onClose }) {
 
 function useToast() {
   const [toast, setToast] = useState(null);
-  const show = (message, type = "success") => {
+  const show = useCallback((message, type = "success") => {
     setToast({ message, type });
     setTimeout(() => setToast(null), 3500);
-  };
+  }, []);
   return { toast, show, hide: () => setToast(null) };
 }
 
@@ -115,18 +115,27 @@ export default function SystemSettings() {
   const [departmentsList, setDepartmentsList] = useState([]);
 
   useEffect(() => {
+    const role = (currentUser?.role || "").toLowerCase();
+    if (!["student", "faculty"].includes(role)) return;
+
     async function fetchLookups() {
-      const [coursesRes, yearLevelsRes, deptsRes] = await Promise.all([
-        supabase.from("courses").select("course_id, course_name, college").order("college"),
-        supabase.from("year_levels").select("year_level_id, level_name").order("year_level_id"),
-        supabase.from("departments").select("department_id, department_name").order("department_name"),
-      ]);
-      if (coursesRes.data) setCoursesList(coursesRes.data);
-      if (yearLevelsRes.data) setYearLevelsList(yearLevelsRes.data);
-      if (deptsRes.data) setDepartmentsList(deptsRes.data);
+      if (role === "student") {
+        const [coursesRes, yearLevelsRes] = await Promise.all([
+          supabase.from("courses").select("course_id, course_name, college").order("college"),
+          supabase.from("year_levels").select("year_level_id, level_name").order("year_level_id"),
+        ]);
+        if (coursesRes.data) setCoursesList(coursesRes.data);
+        if (yearLevelsRes.data) setYearLevelsList(yearLevelsRes.data);
+      } else {
+        const { data } = await supabase
+          .from("departments")
+          .select("department_id, department_name")
+          .order("department_name");
+        if (data) setDepartmentsList(data);
+      }
     }
     fetchLookups();
-  }, []);
+  }, [currentUser?.role]);
 
   useEffect(() => {
     if (!currentUser) return;
@@ -136,37 +145,43 @@ export default function SystemSettings() {
       if (!userId) return;
       setProfileLoading(true);
       try {
+        const role = (currentUser.role || "").toLowerCase();
+        const profileFields = role === "student"
+          ? "email, contact_number, address, student_profiles(student_id_number, course_id, year_level_id)"
+          : role === "faculty"
+            ? "email, contact_number, address, faculty_profiles(employee_id, departments(department_name))"
+            : "email, contact_number, address";
         const { data, error } = await supabase
           .from("users")
-          .select(`
-          email, contact_number, address,
-          student_profiles(student_id_number, course_id, year_level_id),
-          faculty_profiles(employee_id, departments(department_name))
-        `)
+          .select(profileFields)
           .eq("user_id", userId)
           .single();
-        if (!error && data) {
-          // Handle Supabase returning either an object or an array for 1:1 foreign keys
-          const sp = Array.isArray(data.student_profiles) ? data.student_profiles[0] : data.student_profiles;
-          const fp = Array.isArray(data.faculty_profiles) ? data.faculty_profiles[0] : data.faculty_profiles;
+        if (error) throw error;
+        if (!data) throw new Error("Profile data was not returned.");
 
-          setProfile({
-            email: data.email || "",
-            contact_number: data.contact_number || "",
-            address: data.address || "",
-            student_id_number: sp?.student_id_number || "",
-            course_id: sp?.course_id || "",
-            year_level_id: sp?.year_level_id || "",
-            department: fp?.departments?.department_name || "",
-            employee_id: fp?.employee_id || "",
-          });
-        }
-      } catch {}
-      setProfileLoading(false);
+        const sp = Array.isArray(data.student_profiles) ? data.student_profiles[0] : data.student_profiles;
+        const fp = Array.isArray(data.faculty_profiles) ? data.faculty_profiles[0] : data.faculty_profiles;
+
+        setProfile({
+          email: data.email || "",
+          contact_number: data.contact_number || "",
+          address: data.address || "",
+          student_id_number: sp?.student_id_number || "",
+          course_id: sp?.course_id || "",
+          year_level_id: sp?.year_level_id || "",
+          department: fp?.departments?.department_name || "",
+          employee_id: fp?.employee_id || "",
+        });
+      } catch (error) {
+        console.error("Profile load error:", error);
+        show(`Unable to load profile: ${error.message}`, "error");
+      } finally {
+        setProfileLoading(false);
+      }
     }
 
     loadProfile();
-  }, [currentUser]);
+  }, [currentUser, show]);
 
   async function saveProfile() {
     const userId = currentUser?.user_id || currentUser?.id;
@@ -194,32 +209,44 @@ export default function SystemSettings() {
       // Update role-specific profile
       const role = (currentUser.role || "").toLowerCase();
       if (role === "student") {
-        await supabase
+        const { error } = await supabase
           .from("student_profiles")
           .upsert({ 
             user_id: userId, 
             student_id_number: profile.student_id_number.trim(),
             course_id: profile.course_id ? Number(profile.course_id) : null,
             year_level_id: profile.year_level_id ? Number(profile.year_level_id) : null
-          }, { onConflict: 'user_id' })
+          }, { onConflict: 'user_id' });
+        if (error) throw error;
       } else if (role === "faculty") {
         let deptId = null;
         if (profile.department) {
-          const { data: deptData } = await supabase.from('departments').select('department_id').ilike('department_name', profile.department).single();
+          const { data: deptData, error: deptError } = await supabase
+            .from("departments")
+            .select("department_id")
+            .ilike("department_name", profile.department)
+            .maybeSingle();
+          if (deptError) throw deptError;
           if (deptData) {
             deptId = deptData.department_id;
           } else {
-            const { data: newDept } = await supabase.from('departments').insert([{ department_name: profile.department }]).select('department_id').single();
-            if (newDept) deptId = newDept.department_id;
+            const { data: newDept, error: newDeptError } = await supabase
+              .from("departments")
+              .insert([{ department_name: profile.department }])
+              .select("department_id")
+              .single();
+            if (newDeptError) throw newDeptError;
+            deptId = newDept.department_id;
           }
         }
-        await supabase
+        const { error } = await supabase
           .from("faculty_profiles")
           .upsert({
             user_id: userId,
             department_id: deptId,
             employee_id: profile.employee_id.trim()
           }, { onConflict: 'user_id' });
+        if (error) throw error;
       }
 
       const updatedUser = {
@@ -227,6 +254,18 @@ export default function SystemSettings() {
         contact_number: profile.contact_number.trim(),
         address: profile.address.trim(),
       };
+      if (role === "external") {
+        [
+          "student_id",
+          "student_id_number",
+          "course_id",
+          "year_level_id",
+          "department",
+          "employee_id",
+          "student_profiles",
+          "faculty_profiles",
+        ].forEach((field) => delete updatedUser[field]);
+      }
       localStorage.setItem("user", JSON.stringify(updatedUser));
       setCurrentUser(updatedUser);
 

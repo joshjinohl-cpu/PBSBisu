@@ -1,0 +1,34 @@
+recieptfull and receipt 
+Ang receipts ay ang totoong table na nag-iimbak ng resibo—receipt number, halaga, petsa, at iba pang detalye. Dito rin nagsusulat at nagbabasa ang kasalukuyang API ng app, gaya ng route.js.
+
+Ang receipts_full naman ay isang view: pinagsasama nito ang datos mula sa receipts at mga kaugnay na orders, users, payment_methods, orders_details, at products. Halimbawa, kinukuha nito ang pangalan ng customer, paraan ng bayad, at buod ng mga item para mas madaling makita ang buong impormasyon ng resibo sa isang query.
+
+
+
+orders and orders_detail
+
+Ang orders at orders_details ay magkaugnay: orders ang isang buong order; orders_details ang mga item na laman ng order na iyon.
+
+Halimbawa, kung umorder ang customer ng tilapia at shrimp, iisang record ang maaaring nasa orders para sa customer, petsa, status, at kabuuang halaga. Sa orders_details, magkakaroon naman ng hiwalay na record para sa tilapia at sa shrimp, kasama ang dami at presyo ng bawat item.
+
+Magkakabit sila gamit ang order_id: iisang order puwedeng magkaroon ng maraming detalye. Makikita ang mga field sa database-data-dictionary.md, at ang relasyon sa database-erd.md.
+
+
+eye icon
+
+Yung may eye icon sa screenshot ay database view—parang virtual table na nagpapakita ng resulta ng naka-save na query. Hindi ito karaniwang table na may sariling kopya ng data; karaniwang kumukuha ito mula sa isa o higit pang tables.
+
+Ang mga active_* view ay mukhang ginawa para magpakita ng active records mula sa katumbas na tables, pero hindi ko makita rito ang mismong query definition para makumpirma kung anong filter ang gamit (halimbawa, kung inaalis nito ang mga is_deleted na record).
+
+Nakalista sila bilang views sa database-data-dictionary.md. Sa code na tiningnan natin, direktang announcements at products ang ginagamit ng app, hindi ang active_announcements o active_products. Maaari mong tingnan ang view definition sa Supabase para malaman ang eksaktong laman nito.
+
+
+annuncement and announcement_type
+
+Ang announcements ay naglalaman ng mismong announcement na ipo-post: pamagat, mensahe, petsa, at iba pang detalye.
+
+Ang announcement_types naman ay listahan ng mga uri o kategorya ng announcement. Iniuugnay ito sa announcements gamit ang announcement_type_id—parang announcements ang record, at announcement_types ang label ng uri nito.
+
+Sa app ninyo, ang code ay nagtatakda ng type ID na 1 para sa harvest_update at 2 para sa general kapag gumagawa o nag-e-edit ng announcement. Makikita ito sa route.js at route.js. Ang mismong relasyon ng dalawang table ay nakalista sa database-data-dictionary.md.
+
+Sa madaling sabi: announcements = mga post; announcement_types = mga uri ng post.
