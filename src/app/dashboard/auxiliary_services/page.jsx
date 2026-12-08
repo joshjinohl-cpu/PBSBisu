@@ -1,6 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useServices } from "@/hooks/useServices";
+import { useServiceCategories } from "@/hooks/useCategories";
+import { queryKeys } from "@/lib/queryKeys";
 import { supabase } from "@/lib/supabase";
 import { 
   Plus, Search, X, Edit, Trash2, 
@@ -16,8 +20,9 @@ const DEFAULT_SIZES = ["Small", "Medium", "Large", "XL", "XXL", "XXXL"];
 const getDefaultVariants = () => DEFAULT_SIZES.map(name => ({ name, price: "", stock: "" }));
 
 export default function AuxiliaryServices() {
-  const [services, setServices] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const { data: services = [], isLoading: loading, error: servicesError, refetch: retryServices } = useServices();
+  const { data: categories = [], error: categoriesError } = useServiceCategories();
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingService, setEditingService] = useState(null);
@@ -62,7 +67,6 @@ export default function AuxiliaryServices() {
   const [imagePreview, setImagePreview] = useState(null);
   const fileInputRef = useRef(null);
 
-  const [categories, setCategories] = useState([]);
 
   // Show a toast notification for success or error feedback
   const showToast = useCallback((message, type = "success") => {
@@ -70,38 +74,10 @@ export default function AuxiliaryServices() {
     setTimeout(() => setToast(null), 3000);
   }, []);
 
-  const fetchCategories = async () => {
-    try {
-      const { data, error } = await supabase.from("service_categories").select("*");
-      if (!error && data) setCategories(data);
-    } catch (err) {}
-  };
-
-  // Fetch all active (non-deleted) services
-  const fetchServices = useCallback(async () => {
-    setLoading(true);
-    try {
-      const { data, error } = await supabase
-        .from("auxiliary_services")
-        .select(`*, service_categories(category_name)`)
-        .eq("is_deleted", false)
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      setServices((data || []).map(s => ({
-        ...s,
-        category: s.service_categories?.category_name || "Others"
-      })));
-    } catch (err) {
-      showToast("Error loading services: " + err.message, "error");
-    } finally {
-      setLoading(false);
-    }
-  }, [showToast]);
-
   useEffect(() => {
-    fetchServices();
-    fetchCategories();
-  }, [fetchServices]);
+    if (servicesError) showToast("Error loading services: " + servicesError.message, "error");
+    if (categoriesError) showToast("Error loading service categories: " + categoriesError.message, "error");
+  }, [servicesError, categoriesError, showToast]);
 
   // Open the add/edit service modal and pre-fill form if editing
   const handleOpenModal = (service = null) => {
@@ -232,7 +208,7 @@ export default function AuxiliaryServices() {
       }
 
       handleCloseModal();
-      fetchServices();
+      queryClient.invalidateQueries({ queryKey: queryKeys.services });
     } catch (err) {
       showToast(err.message, "error");
     } finally {
@@ -258,7 +234,7 @@ export default function AuxiliaryServices() {
           if (error) throw error;
           
           showToast("Service moved to trash");
-          fetchServices();
+          queryClient.invalidateQueries({ queryKey: queryKeys.services });
         } catch (err) {
           showToast("Error moving to trash: " + err.message, "error");
         }
@@ -334,6 +310,10 @@ export default function AuxiliaryServices() {
             {[1, 2, 3].map(i => (
               <div key={i} className="service-card skeleton" style={{ height: "300px" }} />
             ))}
+          </div>
+        ) : servicesError ? (
+          <div className="empty-state" role="alert">
+            Could not load services. <button type="button" onClick={() => retryServices()}>Retry</button>
           </div>
         ) : filteredServices.length === 0 ? (
           <div className="empty-state" style={{ background: "var(--color-surface)", borderRadius: '12px', padding: '60px' }}>

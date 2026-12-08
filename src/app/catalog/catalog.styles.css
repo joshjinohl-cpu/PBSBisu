@@ -789,8 +789,14 @@
 }
 
 .fish-no-harvest {
+  min-height: 70px;
+  margin-top: auto;
   padding: 8px 0 4px;
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  box-sizing: border-box;
 }
 
 .fish-no-harvest-text {
@@ -868,7 +874,10 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-height: 70px;
+  margin-top: auto;
   padding-top: 4px;
+  box-sizing: border-box;
 }
 
 .fish-stock-info {

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { useState } from "react";
+import { useMyReservations } from "@/hooks/useReservations";
 import { 
   Package, Calendar, Clock, 
   CheckCircle, XCircle, AlertCircle,
@@ -30,62 +30,20 @@ const getStatusIcon = (status) => {
 };
 
 export default function ReservationPage() {
-  const [reservations, setReservations] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    fetchMyReservations();
-  }, []);
-
-  const fetchMyReservations = async () => {
+  const [userId] = useState(() => {
     try {
-      // Get logged in user from localStorage
-      const userStr = localStorage.getItem("user");
-      if (!userStr) return;
-
-      const user = JSON.parse(userStr);
-      const userId = user.user_id || user.id;
-
-      // Fetch reservations with product details for the current user
-      const { data, error } = await supabase
-        .from("reservations")
-        .select(`
-          *,
-          products (
-            product_id,
-            product_name,
-            price,
-            image_url,
-            unit
-          )
-        `)
-        .eq("user_id", userId)
-        .eq("is_deleted", false)
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-
-      const STATUS_MAP = {
-        1: "pending", 4: "pending", 3: "rejected", 6: "approved", 9: "cancelled", 14: "claimed"
-      };
-
-      // Extract status_type_id into the status property for backwards compatibility with the UI
-      const mappedData = (data || []).map(r => ({
-        ...r,
-        status: STATUS_MAP[r.status_type_id] || "pending"
-      }));
-
-      setReservations(mappedData);
-    } catch (err) {
-      console.error("Failed to fetch reservations:", err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+      const user = JSON.parse(localStorage.getItem("user") || "null");
+      return user?.user_id || user?.id || null;
+    } catch { return null; }
+  });
+  const { data: reservations = [], isLoading: loading, error, refetch } = useMyReservations(userId);
 
   // Show loading state
   if (loading) {
     return <div className="res-loading">Loading your reservations...</div>;
+  }
+  if (error) {
+    return <div className="res-loading" role="alert">Could not load your reservations. <button type="button" onClick={() => refetch()}>Retry</button></div>;
   }
 
   return (
@@ -153,15 +111,23 @@ export default function ReservationPage() {
 
                 {/* Reservation Details */}
                 <div className="res-card-details">
-                  {/* Pickup Date */}
+                  {/* The admin's approved schedule is the pickup date customers should rely on. */}
                   <div className="res-detail">
                     <Calendar size={14} />
                     <span>Pickup: <strong>
-                      {res.pickup_date 
-                        ? new Date(res.pickup_date).toLocaleDateString("en-PH", {
-                            year: "numeric", month: "long", day: "numeric"
-                          })
-                        : "Not set"}
+                      {["approved", "claimed"].includes(res.status?.toLowerCase()) && res.admin_schedule
+                        ? (() => {
+                            const schedule = new Date(res.admin_schedule);
+                            return Number.isNaN(schedule.getTime())
+                              ? res.admin_schedule
+                              : schedule.toLocaleString("en-PH", {
+                                  year: "numeric", month: "long", day: "numeric",
+                                  hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila"
+                                });
+                          })()
+                        : res.status?.toLowerCase() === "pending"
+                          ? "Will be set after approval"
+                          : "Not scheduled"}
                     </strong></span>
                   </div>
 

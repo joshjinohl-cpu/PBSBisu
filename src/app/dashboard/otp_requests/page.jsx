@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
+import { useOtpRequests } from "@/hooks/useOtpRequests";
+import { useResourceMutation } from "@/hooks/useResourceQuery";
 import {
   CheckCircle2,
   Clock3,
@@ -62,8 +64,7 @@ function getUniqueUserRequests(requests) {
 }
 
 export default function OtpRequestsPage() {
-  const [requests, setRequests] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const { data: requests = [], isLoading: loading, error, refetch: fetchRequests } = useOtpRequests();
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [sortOrder, setSortOrder] = useState("latest");
@@ -73,26 +74,15 @@ export default function OtpRequestsPage() {
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
 
-  const fetchRequests = useCallback(async () => {
-    setLoading(true);
-    setErrorMessage("");
-    try {
-      const response = await appFetch("/api/admin/otp-requests", { headers: authHeaders() });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Failed to fetch password reset requests.");
-      if (!Array.isArray(data)) throw new Error("The password reset request response was invalid.");
-      setRequests(data);
-    } catch (error) {
-      console.error("Error fetching password reset requests:", error);
-      setErrorMessage(error.message || "Failed to load password reset requests.");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchRequests();
-  }, [fetchRequests]);
+  const resolveMutation = useResourceMutation(async ({ requestId, newPassword }) => {
+    const response = await appFetch("/api/admin/resolve-otp", {
+      method: "POST", headers: authHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ requestId, newPassword }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message || "Failed to resolve password reset request.");
+    return data;
+  }, [["otp-requests"]]);
 
   const uniqueRequests = useMemo(() => getUniqueUserRequests(requests), [requests]);
   const filteredRequests = useMemo(() => {
@@ -135,16 +125,9 @@ export default function OtpRequestsPage() {
     setErrorMessage("");
     setSuccessMessage("");
     try {
-      const response = await appFetch("/api/admin/resolve-otp", {
-        method: "POST",
-        headers: authHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify({ requestId: selectedRequest.id, newPassword }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message || "Failed to resolve password reset request.");
+      const data = await resolveMutation.mutateAsync({ requestId: selectedRequest.id, newPassword });
       setSuccessMessage(data.message || "Password reset request resolved.");
       setSelectedRequest(null);
-      await fetchRequests();
     } catch (error) {
       console.error("Error resolving password reset request:", error);
       setErrorMessage(error.message || "Failed to process the password reset request.");
@@ -160,7 +143,7 @@ export default function OtpRequestsPage() {
           <h2 className="otp-title">Password Reset Requests</h2>
           <p className="otp-subtitle">Review and manage user password reset requests.</p>
         </div>
-        <button className="refresh-btn" onClick={fetchRequests} disabled={loading}>
+      <button className="refresh-btn" onClick={() => fetchRequests()} disabled={loading}>
           <RefreshCcw size={16} className={loading ? "spin" : ""} />
           Refresh
         </button>
@@ -173,6 +156,7 @@ export default function OtpRequestsPage() {
           <button type="button" aria-label="Dismiss error" onClick={() => setErrorMessage("")}>×</button>
         </div>
       )}
+      {error && <div className="otp-notice otp-notice-error" role="alert">Could not load requests. <button type="button" onClick={() => fetchRequests()}>Retry</button></div>}
       {successMessage && (
         <div className="otp-notice otp-notice-success" role="status">
           <CheckCircle2 size={18} />

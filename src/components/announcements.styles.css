@@ -646,6 +646,16 @@
   cursor: not-allowed;
 }
 
+.res-submit-error {
+  margin: -8px 0 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-danger);
+  border-radius: 10px;
+  background: var(--color-danger-surface);
+  color: var(--color-danger);
+  font-size: 0.85rem;
+}
+
 .res-disclaimer {
   font-size: 0.75rem;
   color: var(--color-text-muted);

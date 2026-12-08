@@ -1,6 +1,12 @@
 "use client";
 import { appFetch } from "@/lib/clientAuth";
 import { useState, useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useAnnouncements } from "@/hooks/useAnnouncements";
+import { useProducts } from "@/hooks/useProducts";
+import { useServices } from "@/hooks/useServices";
+import { queryKeys } from "@/lib/queryKeys";
+import { useRouter } from "next/navigation";
 import {
   Megaphone, Send, Clock, Type,
   Calendar, Tag, Trash2,
@@ -12,14 +18,17 @@ import "./announcements.styles.css";
 import NiceModal from "@/components/ui/nice-modal";
 
 export default function PostAnnouncement() {
-  const [products, setProducts] = useState([]);
-  const [services, setServices] = useState([]);
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { data: products = [] } = useProducts();
+  const { data: services = [] } = useServices();
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
   const [selectedProduct, setSelectedProduct] = useState("");
   const [selectedService, setSelectedService] = useState("");
   const [harvestDate, setHarvestDate] = useState("");
-  const [announcements, setAnnouncements] = useState([]);
+  const { data: announcementsData = [] } = useAnnouncements();
+  const announcements = announcementsData.filter(ann => !ann.is_deleted);
   const [currentEditingId, setCurrentEditingId] = useState(null);
   const [isReservationEnabled, setIsReservationEnabled] = useState(false);
   const [maxReservationLimit, setMaxReservationLimit] = useState("");
@@ -55,10 +64,6 @@ export default function PostAnnouncement() {
     });
   };
 
-  useEffect(() => {
-    fetchProducts();
-    fetchAnnouncements();
-  }, []);
 
   // Close custom dropdowns if clicking outside
   useEffect(() => {
@@ -77,38 +82,6 @@ export default function PostAnnouncement() {
     setTimeout(() => setToast(null), 3500);
   };
 
-  // Fetch all active products for the product dropdown
-  const fetchProducts = async () => {
-    try {
-      const [prodRes, servRes] = await Promise.all([
-        appFetch("/api/products"),
-        appFetch("/api/auxiliary-services")
-      ]);
-      if (!prodRes.ok || !servRes.ok) throw new Error("Could not load products or services.");
-      const prods = await prodRes.json();
-      const servs = await servRes.json();
-      setProducts(Array.isArray(prods) ? prods : []);
-      setServices(Array.isArray(servs) ? servs : []);
-    } catch (e) {
-      console.error("Failed to fetch products or services", e);
-    }
-  };
-
-  // Fetch only active announcements to display in the table
-  const fetchAnnouncements = async () => {
-    try {
-      const res = await appFetch("/api/announcements");
-      if (res.ok) {
-        const data = await res.json();
-        const activeOnly = (Array.isArray(data) ? data : []).filter(
-          ann => !ann.is_deleted
-        );
-        setAnnouncements(activeOnly);
-      }
-    } catch (e) {
-      console.error("Failed to fetch announcements", e);
-    }
-  };
 
   // Publish or update an announcement
   const handlePublish = async () => {
@@ -121,6 +94,23 @@ export default function PostAnnouncement() {
       showToast("error", "Please link a Product or Service to enable reservations.");
       return;
     }
+
+    if (selectedProduct) {
+      const linkedProduct = products.find((product) => String(product.product_id) === String(selectedProduct));
+      if (linkedProduct && Number(linkedProduct.stock_quantity) <= 0) {
+        setModalConfig({
+          isOpen: true,
+          title: "Stock Required",
+          message: `${linkedProduct.product_name} has no available stock. Add stock in Inventory before publishing an announcement for this product.`,
+          type: "warning",
+          confirmText: "Go to Inventory",
+          onConfirm: () => router.push("/dashboard?tab=Inventory"),
+          onCancel: null
+        });
+        return;
+      }
+    }
+
     setLoading(true);
 
     // Build payload without estimated_stock — stock is managed by products table
@@ -153,7 +143,7 @@ export default function PostAnnouncement() {
       if (res.ok) {
         showToast("success", isEditing ? "Announcement Updated!" : "Announcement Published!");
         resetForm();
-        fetchAnnouncements();
+        queryClient.invalidateQueries({ queryKey: queryKeys.announcements });
       } else {
         const err = await res.json();
         showToast("error", err.error || "Failed to save.");
@@ -224,7 +214,7 @@ export default function PostAnnouncement() {
           const res = await appFetch(`/api/announcements/${id}`, { method: "DELETE" });
           if (res.ok) {
             showToast("success", "Announcement moved to archive.");
-            fetchAnnouncements();
+            queryClient.invalidateQueries({ queryKey: queryKeys.announcements });
           } else {
             showToast("error", "Failed to remove.");
           }
@@ -248,7 +238,7 @@ export default function PostAnnouncement() {
           const res = await appFetch(`/api/announcements/${id}`, { method: "DELETE" });
           if (res.ok) {
             showToast("success", "Announcement marked as done!");
-            fetchAnnouncements();
+            queryClient.invalidateQueries({ queryKey: queryKeys.announcements });
           } else {
             showToast("error", "Failed to mark as done.");
           }

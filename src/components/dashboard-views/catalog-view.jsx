@@ -1,21 +1,26 @@
 import React, { useState, useEffect, useRef } from "react";
-import { supabase } from "@/lib/supabase";
+import { useQueryClient } from "@tanstack/react-query";
 import { appFetch, authHeaders } from "@/lib/clientAuth";
 import { subscribeToProductStockUpdates } from "@/lib/productStockEvents";
+import { useProducts } from "@/hooks/useProducts";
+import { useServices } from "@/hooks/useServices";
+import { useCatalogAnnouncements } from "@/hooks/useAnnouncements";
+import { queryKeys } from "@/lib/queryKeys";
 import { Search, Plus, Minus, Send, X, Info, Clock, ShoppingCart, Calendar, Trash2 } from "lucide-react";
 import "@/app/catalog/catalog.styles.css";
 import { useRouter } from "next/navigation";
 
 export default function CatalogView() {
-  const [products, setProducts] = useState([]);
-  const [services, setServices] = useState([]);
-  const [announcements, setAnnouncements] = useState([]);
+  const queryClient = useQueryClient();
+  const { data: products = [], isLoading: productsLoading, error: productsError } = useProducts();
+  const { data: services = [], isLoading: servicesLoading, error: servicesError } = useServices();
+  const { data: announcements = [], isLoading: announcementsLoading, error: announcementsError } = useCatalogAnnouncements();
   const [searchTerm, setSearchTerm] = useState("");
   const [filter, setFilter] = useState("All");
   const [activeType, setActiveType] = useState("Products");
   const [quantities, setQuantities] = useState({});
   const [cart, setCart] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const loading = productsLoading || servicesLoading || announcementsLoading;
   const [userRole, setUserRole] = useState("");
   const [isMobileCartOpen, setIsMobileCartOpen] = useState(false);
   const router = useRouter();
@@ -47,54 +52,19 @@ export default function CatalogView() {
   const [fishRequestQty, setFishRequestQty] = useState(1);
 
   useEffect(() => {
-    async function fetchData() {
-      setLoading(true);
-
-      // Only managers may initialize stock when a published harvest starts.
-      const userRole = (localStorage.getItem("userRole") || "").toLowerCase();
-      if (["admin", "staff"].includes(userRole)) {
-        appFetch("/api/announcements/check-harvest").catch(() => {});
-      }
-
-      const [prodRes, servRes, annRes] = await Promise.all([
-        supabase.from("products").select("*, product_category(category_name)").eq("is_deleted", false).eq("is_active", 1),
-        supabase.from("auxiliary_services").select("*").eq("is_deleted", false),
-        supabase
-          .from("announcements")
-          .select("*")
-          .eq("is_deleted", false)
-          .not("product_id", "is", null)
-      ]);
-
-      let mappedProducts = [];
-      if (!prodRes.error) {
-        mappedProducts = (prodRes.data || []).map(p => {
-          let cat = p.product_category?.category_name || "Uncategorized";
-          if (/fish/i.test(cat)) cat = "Fish Product";
-          else cat = "Auxiliary";
-          return { ...p, category: cat };
-        });
-        setProducts(mappedProducts);
-      }
-      if (!servRes.error) {
-        const CAT_MAP = { 1: "School Supplies", 2: "Binding", 3: "Others", 4: "Printing" };
-        const mappedServices = (servRes.data || []).map(s => ({
-          ...s,
-          category: CAT_MAP[s.service_category_id] || "Others"
-        }));
-        setServices(mappedServices);
-      }
-      if (!annRes.error) {
-        // All users see all announcements — no role-based filtering (Item 1)
-        setAnnouncements(annRes.data || []);
-      }
-      
-      setLoading(false);
-    }
-    fetchData();
+    const role = (localStorage.getItem("userRole") || "").toLowerCase();
+    if (["admin", "staff"].includes(role)) appFetch("/api/announcements/check-harvest").catch(() => {});
   }, []);
 
-  useEffect(() => subscribeToProductStockUpdates(setProducts), []);
+  useEffect(() => subscribeToProductStockUpdates((updater) =>
+    queryClient.setQueryData(queryKeys.products, updater)
+  ), [queryClient]);
+
+  useEffect(() => {
+    if (productsError) console.error("Failed to load catalog products:", productsError.message);
+    if (servicesError) console.error("Failed to load catalog services:", servicesError.message);
+    if (announcementsError) console.error("Failed to load catalog announcements:", announcementsError.message);
+  }, [productsError, servicesError, announcementsError]);
 
   useEffect(() => {
     const savedCart = localStorage.getItem("pendingOrder");
@@ -320,7 +290,7 @@ export default function CatalogView() {
           user_id: user.user_id || user.id,
           product_id: fishRequestProduct.product_id,
           quantity: fishRequestQty,
-          pickup_date: new Date().toISOString()
+          pickup_date: null
         })
       });
       const data = await res.json();

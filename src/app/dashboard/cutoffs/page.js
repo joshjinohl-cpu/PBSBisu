@@ -2,14 +2,17 @@
 import { appFetch } from "@/lib/clientAuth";
 // Forced rebuild to resolve ChunkLoadError
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useCutoffs } from "@/hooks/useCutoffs";
+import { useSchoolYears } from "@/hooks/useSchoolYears";
+import { useResourceMutation } from "@/hooks/useResourceQuery";
+import { queryKeys } from "@/lib/queryKeys";
 import { Plus, Edit, Trash2, Lock, CalendarRange, TrendingUp, Hash, CheckCircle, AlertCircle } from "lucide-react";
 import "./cutoffs.styles.css";
 
 export default function CutoffsPage() {
-  const [data, setData] = useState([]);
-  const [schoolYears, setSchoolYears] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { data = [], isLoading: loading, error, refetch } = useCutoffs();
+  const { data: schoolYears = [] } = useSchoolYears();
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -20,42 +23,42 @@ export default function CutoffsPage() {
     cutoff_name: "", start_date: "", end_date: "", school_year_id: "", notes: "", cutoff_time: "16:00"
   });
 
-  useEffect(() => { fetchData(); fetchSchoolYears(); }, []);
+  const saveMutation = useResourceMutation(async ({ editing, form }) => {
+    const res = await appFetch(editing ? `/api/cutoffs/${editing.id}` : "/api/cutoffs", {
+      method: editing ? "PATCH" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(form),
+    });
+    if (!res.ok) throw new Error("Failed to save");
+    return res.json();
+  }, [queryKeys.cutoffs]);
+  const deleteMutation = useResourceMutation(async (id) => {
+    const res = await appFetch(`/api/cutoffs/${id}`, { method: "DELETE" });
+    if (!res.ok) throw new Error("Failed to delete");
+    return id;
+  }, [queryKeys.cutoffs]);
+  const closeMutation = useResourceMutation(async (item) => {
+    const res = await appFetch(`/api/cutoffs/${item.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: "closed" }),
+    });
+    if (!res.ok) throw new Error("Failed to close cutoff");
+    return item.id;
+  }, [queryKeys.cutoffs]);
 
   const showToast = (msg, type = "success") => {
     setToast({ msg, type });
     setTimeout(() => setToast(null), 3000);
   };
 
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const res = await appFetch("/api/cutoffs");
-      const json = await res.json();
-      if (res.ok) setData(json);
-    } catch (e) {}
-    setLoading(false);
-  };
-
-  const fetchSchoolYears = async () => {
-    try {
-      const res = await appFetch("/api/school-years");
-      const json = await res.json();
-      if (res.ok) setSchoolYears(json);
-    } catch (e) {}
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
     try {
-      const url = editing ? `/api/cutoffs/${editing.id}` : "/api/cutoffs";
-      const method = editing ? "PATCH" : "POST";
-      const res = await appFetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
-      if (!res.ok) throw new Error("Failed to save");
+      await saveMutation.mutateAsync({ editing, form });
       showToast(editing ? "Cutoff updated!" : "Cutoff created!");
       setModalOpen(false);
-      fetchData();
     } catch (err) { showToast(err.message, "error"); }
     setSaving(false);
   };
@@ -82,20 +85,16 @@ export default function CutoffsPage() {
   const handleDelete = async (id) => {
     if (!window.confirm("Delete this cutoff period?")) return;
     try {
-      const res = await appFetch(`/api/cutoffs/${id}`, { method: "DELETE" });
-      if (res.ok) { showToast("Cutoff deleted!"); fetchData(); }
+      await deleteMutation.mutateAsync(id);
+      showToast("Cutoff deleted!");
     } catch (e) {}
   };
 
   const handleClose = async (item) => {
     if (!window.confirm(`Close "${item.cutoff_name}"? This marks the period as finalized.`)) return;
     try {
-      const res = await appFetch(`/api/cutoffs/${item.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "closed" })
-      });
-      if (res.ok) { showToast("Cutoff closed!"); fetchData(); }
+      await closeMutation.mutateAsync(item);
+      showToast("Cutoff closed!");
     } catch (e) {}
   };
 
@@ -176,6 +175,8 @@ export default function CutoffsPage() {
           <tbody>
             {loading ? (
               <tr><td colSpan="7" style={{ textAlign: "center", padding: "40px" }}>Loading...</td></tr>
+            ) : error ? (
+              <tr><td colSpan="7" role="alert" style={{ textAlign: "center", padding: "40px" }}>Could not load cutoff periods. <button type="button" onClick={() => refetch()}>Retry</button></td></tr>
             ) : filtered.length === 0 ? (
               <tr><td colSpan="7" style={{ textAlign: "center", padding: "40px", color: "var(--color-text-muted)" }}>No cutoff periods found.</td></tr>
             ) : filtered.map(item => (

@@ -17,18 +17,22 @@ export async function PATCH(request, { params }) {
     if (currentCreditError) throw currentCreditError;
 
     const updatePayload = {};
+    let linkedProduct = null;
     if (body.user_id !== undefined) updatePayload.user_id = body.user_id ? parseInt(body.user_id) : null;
     if (body.order_id !== undefined) updatePayload.order_id = body.order_id ? parseInt(body.order_id) : null;
     if (body.credit_date !== undefined) updatePayload.credit_date = body.credit_date;
     if (body.product_id !== undefined) {
       if (body.product_id) {
-        const { data: prod } = await supabase
+        const { data: prod, error: productError } = await supabase
           .from("products")
-          .select("product_name")
+          .select("product_name, price, unit")
           .eq("product_id", parseInt(body.product_id))
           .single();
+        if (productError) throw productError;
+        linkedProduct = prod;
         if (prod) {
           updatePayload.product_name = prod.product_name;
+          if (body.unit === undefined) updatePayload.unit = prod.unit || "kg";
         }
       } else {
         updatePayload.product_name = null;
@@ -37,8 +41,14 @@ export async function PATCH(request, { params }) {
       updatePayload.product_name = body.product_name || null;
     }
     if (body.quantity !== undefined) updatePayload.quantity = body.quantity ? parseFloat(body.quantity) : null;
-    if (body.unit !== undefined) updatePayload.unit = body.unit || "kg";
-    if (body.unit_price !== undefined) updatePayload.unit_price = body.unit_price ? parseFloat(body.unit_price) : null;
+    if (body.unit !== undefined) updatePayload.unit = body.unit || linkedProduct?.unit || "kg";
+    if (body.unit_price !== undefined) {
+      updatePayload.unit_price = body.unit_price !== null && body.unit_price !== ""
+        ? parseFloat(body.unit_price)
+        : linkedProduct?.price ?? null;
+    } else if (body.product_id !== undefined && body.product_id) {
+      updatePayload.unit_price = linkedProduct?.price ?? null;
+    }
     if (body.total_amount !== undefined) updatePayload.total_amount = parseFloat(body.total_amount);
     if (body.amount_paid !== undefined) updatePayload.amount_paid = parseFloat(body.amount_paid);
     const nextTotal = Number(updatePayload.total_amount ?? currentCredit.total_amount);

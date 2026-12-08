@@ -1,7 +1,15 @@
 "use client";
 import { appFetch } from "@/lib/clientAuth";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCredits } from "@/hooks/useCredits";
+import { useCreditCustomers } from "@/hooks/useCustomers";
+import { useCreditProducts } from "@/hooks/useProducts";
+import { useSchoolYears } from "@/hooks/useSchoolYears";
+import { useCreditOrders } from "@/hooks/useOrders";
+import { useResourceMutation } from "@/hooks/useResourceQuery";
+import { queryKeys } from "@/lib/queryKeys";
 import {
   Edit, Trash2, CheckCircle, AlertCircle, Search,
   DollarSign, Users, TrendingDown, BadgeCheck, Banknote, X
@@ -10,12 +18,12 @@ import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, BarChart, Bar, XAxis
 import "./credits.styles.css";
 
 export default function CreditsPage() {
-  const [data, setData] = useState([]);
-  const [customers, setCustomers] = useState([]);
-  const [products, setProducts] = useState([]);
-  const [schoolYears, setSchoolYears] = useState([]);
-  const [orders, setOrders] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const { data = [], isLoading: loading, error, refetch } = useCredits();
+  const { data: customers = [] } = useCreditCustomers();
+  const { data: products = [] } = useCreditProducts();
+  const { data: schoolYears = [] } = useSchoolYears();
+  const { data: orders = [] } = useCreditOrders();
   const [modalOpen, setModalOpen] = useState(false);
   const [payModalOpen, setPayModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -32,68 +40,21 @@ export default function CreditsPage() {
     unit_price: "", total_amount: "", notes: "", school_year_id: "", order_id: ""
   });
 
-  useEffect(() => { fetchData(); fetchCustomers(); fetchProducts(); fetchSchoolYears(); fetchOrders(); }, []);
+  const normalizeProductName = (name) => String(name || "")
+    .trim()
+    .replace(/\s+x\s*\d+(?:\.\d+)?$/i, "")
+    .trim()
+    .toLowerCase();
+  const getProductForCredit = (item) => products.find(product =>
+    item.product_id && String(product.product_id) === String(item.product_id)
+  ) || products.find(product =>
+    normalizeProductName(product.product_name) === normalizeProductName(item.product_name)
+  );
+  const getCreditPrice = (item) => item.unit_price ?? getProductForCredit(item)?.price ?? null;
 
   const showToast = (msg, type = "success") => {
     setToast({ msg, type });
     setTimeout(() => setToast(null), 3000);
-  };
-
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const res = await appFetch("/api/credits");
-      const json = await res.json();
-      if (res.ok) setData(json);
-    } catch (e) {}
-    setLoading(false);
-  };
-
-  const fetchCustomers = async () => {
-    try {
-      const { supabase } = await import("@/lib/supabase");
-      const { data } = await supabase
-        .from("users")
-        .select("user_id, fname, mname, lname, ext")
-        .order("fname");
-      if (data) setCustomers(data.map(u => ({
-        user_id: u.user_id,
-        name: [u.fname, u.mname, u.lname, u.ext].filter(Boolean).join(" ")
-      })));
-    } catch (e) {}
-  };
-
-  const fetchProducts = async () => {
-    try {
-      const { supabase } = await import("@/lib/supabase");
-      const { data } = await supabase
-        .from("products")
-        .select("product_id, product_name")
-        .eq("is_deleted", false)
-        .order("product_name");
-      if (data) setProducts(data);
-    } catch (e) {}
-  };
-
-  const fetchSchoolYears = async () => {
-    try {
-      const res = await appFetch("/api/school-years");
-      const json = await res.json();
-      if (res.ok) setSchoolYears(json);
-    } catch (e) {}
-  };
-
-  const fetchOrders = async () => {
-    try {
-      const { supabase } = await import("@/lib/supabase");
-      const { data } = await supabase
-        .from("orders")
-        .select("order_id, user_id, total_amount, created_at")
-        .eq("is_deleted", false)
-        .order("created_at", { ascending: false })
-        .limit(100);
-      if (data) setOrders(data);
-    } catch (e) {}
   };
 
   const autoFillFromOrder = async (orderId) => {
@@ -110,12 +71,12 @@ export default function CreditsPage() {
       // Fetch order items
       const { data: items } = await supabase
         .from("orders_details")
-        .select("product_id, quantity, unit_price, sub_total, products(product_name)")
+        .select("product_id, quantity, unit_price, sub_total, products(product_name, price, unit)")
         .eq("order_id", parseInt(orderId));
 
       const firstProductId = items?.[0]?.product_id || "";
       const totalQty = (items || []).reduce((s, i) => s + Number(i.quantity || 0), 0);
-      const firstPrice = items?.[0]?.unit_price || "";
+      const firstPrice = items?.[0]?.unit_price ?? items?.[0]?.products?.price ?? "";
 
       setForm(prev => ({
         ...prev,
@@ -124,6 +85,7 @@ export default function CreditsPage() {
         product_id: firstProductId || prev.product_id,
         quantity: totalQty || prev.quantity,
         unit_price: items?.length === 1 ? firstPrice : "",
+        unit: items?.length === 1 ? (items[0]?.products?.unit || prev.unit) : prev.unit,
         total_amount: order.total_amount || prev.total_amount,
         order_id: orderId
       }));
@@ -149,7 +111,7 @@ export default function CreditsPage() {
       if (!res.ok) { const err = await res.json(); throw new Error(err.error || "Failed"); }
       showToast(editing ? "Credit updated!" : "Credit recorded!");
       setModalOpen(false);
-      fetchData();
+      await queryClient.invalidateQueries({ queryKey: queryKeys.credits });
     } catch (err) { showToast(err.message, "error"); }
     setSaving(false);
   };
@@ -162,7 +124,7 @@ export default function CreditsPage() {
       product_id: item.product_id || "",
       quantity: item.quantity || "",
       unit: item.unit || "kg",
-      unit_price: item.unit_price || "",
+      unit_price: getCreditPrice(item) ?? "",
       total_amount: item.total_amount || "",
       notes: item.notes || "",
       school_year_id: item.school_year_id || "",
@@ -197,7 +159,7 @@ export default function CreditsPage() {
       if (!res.ok) throw new Error("Failed to process payment");
       showToast(isPaid ? "Fully paid! ✅" : "Partial payment recorded!");
       setPayModalOpen(false);
-      fetchData();
+      await queryClient.invalidateQueries({ queryKey: queryKeys.credits });
     } catch (err) { showToast(err.message, "error"); }
     setSaving(false);
   };
@@ -206,7 +168,7 @@ export default function CreditsPage() {
     if (!window.confirm("Delete this credit record?")) return;
     try {
       const res = await appFetch(`/api/credits/${id}`, { method: "DELETE" });
-      if (res.ok) { showToast("Credit deleted!"); fetchData(); }
+      if (res.ok) { showToast("Credit deleted!"); await queryClient.invalidateQueries({ queryKey: queryKeys.credits }); }
     } catch (e) {}
   };
 
@@ -356,7 +318,8 @@ export default function CreditsPage() {
               <th>Date</th>
               <th>Product</th>
               <th>Qty</th>
-              <th>Unit Price</th>
+              <th>Unit</th>
+              <th>Price</th>
               <th>Total</th>
               <th>Paid</th>
               <th>Balance</th>
@@ -366,9 +329,9 @@ export default function CreditsPage() {
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan="10" style={{ textAlign: "center", padding: "40px" }}>Loading...</td></tr>
+              <tr><td colSpan="11" style={{ textAlign: "center", padding: "40px" }}>Loading...</td></tr>
             ) : filtered.length === 0 ? (
-              <tr><td colSpan="10" style={{ textAlign: "center", padding: "40px", color: "var(--color-text-muted)" }}>No credit records found.</td></tr>
+              <tr><td colSpan="11" style={{ textAlign: "center", padding: "40px", color: "var(--color-text-muted)" }}>No credit records found.</td></tr>
             ) : filtered.map(item => {
               const balance = Number(item.total_amount || 0) - Number(item.amount_paid || 0);
               const status = getPayStatus(item);
@@ -382,8 +345,9 @@ export default function CreditsPage() {
                   <td style={{ fontWeight: 700 }}>{item.customer_name || "—"}</td>
                   <td>{new Date(item.credit_date).toLocaleDateString()}</td>
                   <td>{item.product_name || "—"}</td>
-                  <td>{item.quantity ? `${item.quantity} ${item.unit || "kg"}` : "—"}</td>
-                  <td>{item.unit_price ? `₱${Number(item.unit_price).toLocaleString()}` : "—"}</td>
+                  <td>{item.quantity ?? "—"}</td>
+                  <td>{item.unit || getProductForCredit(item)?.unit || "—"}</td>
+                  <td>{getCreditPrice(item) != null ? `₱${Number(getCreditPrice(item)).toLocaleString()}` : "—"}</td>
                   <td style={{ fontWeight: 800 }}>₱{Number(item.total_amount).toLocaleString()}</td>
                   <td style={{ color: "var(--color-success)", fontWeight: 700 }}>₱{Number(item.amount_paid || 0).toLocaleString()}</td>
                   <td style={{ color: balance > 0 ? "var(--color-danger)" : "var(--color-success)", fontWeight: 800 }}>₱{balance.toLocaleString()}</td>
@@ -450,7 +414,25 @@ export default function CreditsPage() {
               </div>
               <div className="cr-field">
                 <label>Product Purchased</label>
-                <select value={form.product_id} onChange={e => setForm({ ...form, product_id: e.target.value })}>
+                <select
+                  value={form.product_id}
+                  onChange={e => {
+                    const productId = e.target.value;
+                    const product = products.find(item => String(item.product_id) === productId);
+                    const unitPrice = product?.price == null ? "" : String(product.price);
+                    setForm(current => {
+                      const quantity = Number(current.quantity) || 0;
+                      const price = Number(unitPrice) || 0;
+                      return {
+                        ...current,
+                        product_id: productId,
+                        unit: product?.unit || current.unit,
+                        unit_price: unitPrice,
+                        total_amount: quantity > 0 && unitPrice !== "" ? (quantity * price).toFixed(2) : current.total_amount,
+                      };
+                    });
+                  }}
+                >
                   <option value="">— Select Product —</option>
                   {products.map(p => <option key={p.product_id} value={p.product_id}>{p.product_name}</option>)}
                 </select>
@@ -468,7 +450,7 @@ export default function CreditsPage() {
                 </select>
               </div>
               <div className="cr-field">
-                <label>Unit Price (₱)</label>
+                <label>Price (₱)</label>
                 <input type="number" step="0.01" placeholder="Price per unit" value={form.unit_price} onChange={e => updateComputed({ unit_price: e.target.value })} />
               </div>
               <div className="cr-field">
@@ -564,8 +546,8 @@ export default function CreditsPage() {
                     <span style={{ fontWeight: 600, color: "var(--color-text)" }}>{viewing.quantity ? `${viewing.quantity} ${viewing.unit || 'kg'}` : '—'}</span>
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    <span style={{ fontSize: '0.75rem', color: "var(--color-text-muted)" }}>Unit Price</span>
-                    <span style={{ fontWeight: 600, color: "var(--color-text)" }}>{viewing.unit_price ? `₱${Number(viewing.unit_price).toLocaleString()}` : '—'}</span>
+                    <span style={{ fontSize: '0.75rem', color: "var(--color-text-muted)" }}>Price</span>
+                    <span style={{ fontWeight: 600, color: "var(--color-text)" }}>{getCreditPrice(viewing) != null ? `₱${Number(getCreditPrice(viewing)).toLocaleString()}` : '—'}</span>
                   </div>
                   {viewing.order_id && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>

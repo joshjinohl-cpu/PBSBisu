@@ -2,34 +2,40 @@
 import { appFetch } from "@/lib/clientAuth";
 
 import { authHeaders } from "@/lib/clientAuth";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useSchoolYears } from "@/hooks/useSchoolYears";
+import { useResourceMutation } from "@/hooks/useResourceQuery";
+import { queryKeys } from "@/lib/queryKeys";
 import { Plus, Edit, Trash2, X, Save, CheckCircle, AlertCircle, GraduationCap } from "lucide-react";
 import "./school_years.styles.css";
 
 export default function SchoolYearsPage() {
-  const [schoolYears, setSchoolYears] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { data: schoolYears = [], isLoading: loading, error, refetch } = useSchoolYears();
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
   const [toast, setToast] = useState(null);
   const [form, setForm] = useState({ year_label: "", start_date: "", end_date: "", is_active: false });
 
-  useEffect(() => { fetchData(); }, []);
+  const saveMutation = useResourceMutation(async ({ editing, form }) => {
+    const url = editing ? `/api/school-years/${editing.school_year_id}` : "/api/school-years";
+    const res = await appFetch(url, {
+      method: editing ? "PATCH" : "POST",
+      headers: authHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify(form)
+    });
+    if (!res.ok) throw new Error((await res.json()).error || "Failed");
+    return res.json();
+  }, [queryKeys.schoolYears]);
+  const deleteMutation = useResourceMutation(async (id) => {
+    const res = await appFetch(`/api/school-years/${id}`, { method: "DELETE", headers: authHeaders() });
+    if (!res.ok) throw new Error((await res.json()).error || "Delete failed");
+    return id;
+  }, [queryKeys.schoolYears]);
 
   const showToast = (msg, type = "success") => {
     setToast({ msg, type });
     setTimeout(() => setToast(null), 3000);
-  };
-
-  const fetchData = async () => {
-    setLoading(true);
-    try {
-      const res = await appFetch("/api/school-years");
-      const data = await res.json();
-      if (res.ok) setSchoolYears(data);
-    } catch (e) { console.error(e); }
-    setLoading(false);
   };
 
   const openAdd = () => {
@@ -53,20 +59,9 @@ export default function SchoolYearsPage() {
     e.preventDefault();
     setSaving(true);
     try {
-      const url = editing ? `/api/school-years/${editing.school_year_id}` : "/api/school-years";
-      const method = editing ? "PATCH" : "POST";
-      const res = await appFetch(url, {
-        method,
-        headers: authHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify(form)
-      });
-      if (!res.ok) {
-        const d = await res.json();
-        throw new Error(d.error || "Failed");
-      }
+      await saveMutation.mutateAsync({ editing, form });
       showToast(editing ? "School year updated!" : "School year added!");
       setModalOpen(false);
-      fetchData();
     } catch (err) {
       showToast(err.message, "error");
     }
@@ -76,16 +71,10 @@ export default function SchoolYearsPage() {
   const handleDelete = async (id) => {
     if (!window.confirm("Delete this school year?")) return;
     try {
-      const res = await appFetch(`/api/school-years/${id}`, { method: "DELETE", headers: authHeaders() });
-      if (res.ok) {
-        showToast("School year deleted!");
-        fetchData();
-      } else {
-        const d = await res.json();
-        showToast(d.error || "Delete failed", "error");
-      }
+      await deleteMutation.mutateAsync(id);
+      showToast("School year deleted!");
     } catch (err) {
-      showToast("Delete failed", "error");
+      showToast(err.message || "Delete failed", "error");
     }
   };
 
@@ -123,6 +112,8 @@ export default function SchoolYearsPage() {
           <tbody>
             {loading ? (
               <tr><td colSpan="6" className="sy-empty">Loading...</td></tr>
+            ) : error ? (
+              <tr><td colSpan="6" className="sy-empty">Could not load school years. <button type="button" onClick={() => refetch()}>Retry</button></td></tr>
             ) : schoolYears.length === 0 ? (
               <tr><td colSpan="6" className="sy-empty">
                 <GraduationCap size={40} style={{ opacity: 0.3, marginBottom: 8 }} />

@@ -4,6 +4,7 @@ import { ModalProvider } from "@/context/ModalContext";
 import { AppearanceProvider } from "@/context/AppearanceContext";
 import { appearanceBootstrap } from "@/lib/appearance.mjs";
 import InstallAppPrompt from "@/components/install-app-prompt";
+import Providers from "@/app/providers";
 import "./theme.css";
 
 const geistSans = Geist({
@@ -31,12 +32,14 @@ export default function RootLayout({ children }) {
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <AppearanceProvider>
-        <ModalProvider>
-          <InstallAppPrompt />
-          {children}
-        </ModalProvider>
-        </AppearanceProvider>
+        <Providers>
+          <AppearanceProvider>
+            <ModalProvider>
+              <InstallAppPrompt />
+              {children}
+            </ModalProvider>
+          </AppearanceProvider>
+        </Providers>
       </body>
     </html>
   );
