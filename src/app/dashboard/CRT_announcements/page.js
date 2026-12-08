@@ -438,9 +438,9 @@ export default function PostAnnouncement() {
                 
                 {isAudienceOpen && (
                   <div className="ann-custom-select-menu" style={{
-                    position: 'absolute', top: '100%', left: 0, right: 0, 
+                    position: 'absolute', top: 'auto', bottom: 'calc(100% + 4px)', left: 0, right: 0,
                     background: "var(--color-surface)", border: "1px solid var(--color-border)",
-                    borderRadius: '8px', marginTop: '4px', zIndex: 50,
+                    borderRadius: '8px', zIndex: 50,
                     boxShadow: '0 4px 12px rgba(0,0,0,0.1)', overflow: 'hidden'
                   }}>
                     <div 
