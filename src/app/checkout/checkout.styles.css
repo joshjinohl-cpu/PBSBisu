@@ -451,6 +451,10 @@
   margin-bottom: 8px;
 }
 
+.ck-pay-grid-student {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .ck-pay-option-box {
   display: flex;
   flex-direction: column;
