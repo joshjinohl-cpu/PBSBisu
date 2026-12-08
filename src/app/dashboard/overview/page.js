@@ -3,9 +3,12 @@
 
 "use client";
 
-import React, { useCallback, useEffect, useState, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
+import { useQueryClient } from '@tanstack/react-query';
+import { prefetchAllDashboardTables } from '@/lib/prefetchDashboardData';
+import { useSchoolYears } from '@/hooks/useSchoolYears';
 import '../dashboard.styles.css';
 import {
   DollarSign, ClipboardList, Package, Users,
@@ -17,6 +20,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
 
 function Overview() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [loading, setLoading] = useState(true);
   const [inventoryChart, setInventoryChart] = useState([]);
   const [salesChart, setSalesChart] = useState([]);
@@ -26,35 +30,72 @@ function Overview() {
   });
 
   // ── Date filter state ────────────────────────────────────────────────
-  const currentYear = new Date().getFullYear();
-  const [filterYear, setFilterYear] = useState(currentYear);
+  const [filterYear, setFilterYear] = useState('');
   const [filterMonth, setFilterMonth] = useState("all"); // "all" or 0-11
 
-  // Build year options from 2024 to current year
-  const yearOptions = [];
-  for (let y = 2024; y <= currentYear; y++) yearOptions.push(y);
+  useEffect(() => {
+    prefetchAllDashboardTables(queryClient);
+  }, [queryClient]);
+
+  const { data: schoolYearRows = [], isLoading: schoolYearsLoading } = useSchoolYears();
+  const schoolYears = useMemo(() => schoolYearRows.filter((row) => row.start_date && row.end_date)
+    .sort((a, b) => new Date(b.start_date) - new Date(a.start_date)), [schoolYearRows]);
+
+  useEffect(() => {
+    if (!filterYear && schoolYears.length) {
+      const activeYear = schoolYears.find((row) => row.is_active) || schoolYears[0];
+      setFilterYear(String(activeYear.school_year_id));
+    }
+  }, [filterYear, schoolYears]);
+
+  const selectedSchoolYear = schoolYears.find((year) => String(year.school_year_id) === filterYear);
+  const monthOptions = useMemo(() => {
+    const options = [];
+    if (selectedSchoolYear) {
+      const cursor = new Date(`${selectedSchoolYear.start_date}T00:00:00`);
+      const end = new Date(`${selectedSchoolYear.end_date}T00:00:00`);
+      cursor.setDate(1);
+      while (cursor <= end) {
+        const key = `${cursor.getFullYear()}-${String(cursor.getMonth()).padStart(2, '0')}`;
+        options.push({ key, label: `${MONTHS[cursor.getMonth()]} ${cursor.getFullYear()}` });
+        cursor.setMonth(cursor.getMonth() + 1);
+      }
+    }
+    return options;
+  }, [selectedSchoolYear]);
 
   const audioRef = useRef(null);
 
   const fetchDashboardData = useCallback(async () => {
     try {
       // ── Build date range based on filters ─────────────────────────────
-      let dateFrom, dateTo;
+      if (!selectedSchoolYear) return;
+      const schoolStart = new Date(`${selectedSchoolYear.start_date}T00:00:00`);
+      const schoolEndExclusive = new Date(`${selectedSchoolYear.end_date}T00:00:00`);
+      schoolEndExclusive.setDate(schoolEndExclusive.getDate() + 1);
+      let dateFrom = schoolStart;
+      let dateTo = schoolEndExclusive;
       if (filterMonth === "all") {
-        dateFrom = new Date(filterYear, 0, 1).toISOString();
-        dateTo = new Date(filterYear + 1, 0, 1).toISOString();
+        dateFrom = schoolStart;
       } else {
-        const m = Number(filterMonth);
-        dateFrom = new Date(filterYear, m, 1).toISOString();
-        dateTo = new Date(filterYear, m + 1, 1).toISOString();
+        const [year, month] = filterMonth.split('-').map(Number);
+        const monthStart = new Date(year, month, 1);
+        const monthEnd = new Date(year, month + 1, 1);
+        if (monthStart > dateFrom) dateFrom = monthStart;
+        if (monthEnd < dateTo) dateTo = monthEnd;
       }
+      const dateFromIso = new Date(Date.UTC(dateFrom.getFullYear(), dateFrom.getMonth(), dateFrom.getDate())).toISOString();
+      const dateToIso = new Date(Date.UTC(dateTo.getFullYear(), dateTo.getMonth(), dateTo.getDate())).toISOString();
 
       // ── Fetch orders within the date range ────────────────────────────
       const { data: ordersData } = await supabase
         .from('orders')
         .select('total_amount, created_at')
-        .gte('created_at', dateFrom)
-        .lt('created_at', dateTo);
+        .eq('is_deleted', false)
+        .gte('created_at', dateFromIso)
+        .lt('created_at', dateToIso)
+        .neq('status_type_id', 3) // Exclude rejected orders
+        .neq('status_type_id', 9); // Exclude cancelled orders
 
       // ── Fetch non-time-based data (always all) ────────────────────────
       const { data: productsData } = await supabase
@@ -67,23 +108,18 @@ function Overview() {
 
       // ── Sales Chart ─────────────────────────────────────────────────
       if (filterMonth === "all") {
-        // Show all 12 months for the selected year
-        const monthlySales = Array(12).fill(0);
+        const monthlySales = monthOptions.map((month) => ({ ...month, value: 0 }));
         ordersData?.forEach(order => {
-          const month = new Date(order.created_at).getMonth();
-          monthlySales[month] += Number(order.total_amount) || 0;
+          const date = new Date(order.created_at);
+          const key = `${date.getFullYear()}-${String(date.getMonth()).padStart(2, '0')}`;
+          const month = monthlySales.find((item) => item.key === key);
+          if (month) month.value += Number(order.total_amount) || 0;
         });
-
-        // For the current year, only show up to the current month
-        const lastMonth = filterYear === currentYear ? new Date().getMonth() : 11;
-        const salesData = MONTHS.slice(0, lastMonth + 1).map((m, i) => ({
-          month: m, value: monthlySales[i]
-        }));
-        setSalesChart(salesData.length > 0 ? salesData : MONTHS.slice(0, 7).map(m => ({ month: m, value: 0 })));
+        setSalesChart(monthlySales.map(({ label, value }) => ({ month: label, value })));
       } else {
-        // Show daily breakdown for the selected month
-        const m = Number(filterMonth);
-        const daysInMonth = new Date(filterYear, m + 1, 0).getDate();
+        const [year, month] = filterMonth.split('-').map(Number);
+        const m = month;
+        const daysInMonth = new Date(year, m + 1, 0).getDate();
         const dailySales = Array(daysInMonth).fill(0);
         ordersData?.forEach(order => {
           const day = new Date(order.created_at).getDate() - 1;
@@ -123,7 +159,7 @@ function Overview() {
     } finally {
       setLoading(false);
     }
-  }, [filterYear, filterMonth, currentYear]);
+  }, [filterYear, filterMonth, selectedSchoolYear, monthOptions]);
 
   const handleNewOrder = useCallback((order) => {
     audioRef.current?.play().catch(err => console.log("Audio blocked:", err));
@@ -203,11 +239,12 @@ function Overview() {
   }));
 
   // ── Filter label for display ────────────────────────────────────────────
+  const selectedMonth = monthOptions.find((month) => month.key === filterMonth);
   const filterLabel = filterMonth === "all"
-    ? `Year ${filterYear}`
-    : `${MONTHS[Number(filterMonth)]} ${filterYear}`;
+    ? (selectedSchoolYear?.year_label || 'Select a school year')
+    : (selectedMonth?.label || selectedSchoolYear?.year_label || 'Select a school year');
 
-  if (loading) return (
+  if (loading || schoolYearsLoading) return (
     <div className="loading-state">
       <Loader2 className="animate-spin" size={48} style={{ color: "var(--color-info)" }} />
       <p>CONNECTING TO BISU SERVER...</p>
@@ -244,15 +281,15 @@ function Overview() {
 
         <select
           value={filterYear}
-          onChange={e => setFilterYear(Number(e.target.value))}
+          onChange={e => { setFilterYear(e.target.value); setFilterMonth('all'); }}
           style={{
             padding: '7px 14px', borderRadius: 10, border: "1.5px solid var(--color-border)",
             fontWeight: 600, fontSize: '0.82rem', color: "var(--color-text)",
             background: "var(--color-surface-muted)", cursor: 'pointer', outline: 'none'
           }}
         >
-          {yearOptions.map(y => (
-            <option key={y} value={y}>{y}</option>
+          {schoolYears.map((year) => (
+            <option key={year.school_year_id} value={year.school_year_id}>{year.year_label}{year.is_active ? ' (Active)' : ''}</option>
           ))}
         </select>
 
@@ -266,8 +303,8 @@ function Overview() {
           }}
         >
           <option value="all">All Months</option>
-          {MONTHS.map((m, i) => (
-            <option key={i} value={i}>{m}</option>
+          {monthOptions.map((month) => (
+            <option key={month.key} value={month.key}>{month.label}</option>
           ))}
         </select>
 
@@ -316,7 +353,7 @@ function Overview() {
         <div className="chart-card">
           <div className="chart-header">
             <h3 className="chart-title">Sales Overview</h3>
-            <span className="chart-subtitle">{filterMonth === "all" ? `Monthly Revenue — ${filterYear}` : `Weekly Revenue — ${MONTHS[Number(filterMonth)]} ${filterYear}`}</span>
+            <span className="chart-subtitle">{filterMonth === "all" ? `Monthly Revenue — ${selectedSchoolYear?.year_label || ''}` : `Weekly Revenue — ${selectedMonth?.label || ''}`}</span>
           </div>
 
           {salesChart.every(d => d.value === 0) ? (

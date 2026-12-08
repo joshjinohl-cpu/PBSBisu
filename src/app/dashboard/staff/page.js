@@ -1,14 +1,18 @@
 "use client";
 import { appFetch } from "@/lib/clientAuth";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useStaff } from "@/hooks/useStaff";
+import { useCustomerRoles } from "@/hooks/useCustomers";
+import { useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/queryKeys";
 import { supabase } from "@/lib/supabase";
 import { Plus, RefreshCcw, Search } from "lucide-react";
 import "../customers/customers.styles.css";
 
 export default function StaffPage() {
-  const [staffList, setStaffList] = useState([]);
-  const [roles, setRoles] = useState([]); // Added roles state
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const { data: staffList = [], isLoading: loading, error, refetch: fetchStaff } = useStaff();
+  const { data: roles = [] } = useCustomerRoles();
   const [searchTerm, setSearchTerm] = useState("");
 
   const [editModal, setEditModal] = useState(false);
@@ -31,35 +35,6 @@ export default function StaffPage() {
     phone: "",
   });
 
-  useEffect(() => { 
-    fetchRoles();
-    fetchStaff(); 
-  }, []);
-
-  async function fetchRoles() {
-    const { data } = await supabase.from("user_roles").select("*");
-    if (data) setRoles(data);
-  }
-
-  async function fetchStaff() {
-    try {
-      setLoading(true);
-      const { data, error } = await supabase
-        .from("users")
-        .select(`
-          user_id, fname, mname, lname, ext, email, username, status, created_at,
-          user_roles!inner(user_role_id, role_name)
-        `)
-        .eq("user_roles.role_name", "staff")
-        .not("fname", "is", null);
-      if (error) throw error;
-      setStaffList((data || []).map(s => ({...s, fullname: [s.fname, s.mname, s.lname, s.ext].filter(Boolean).join(" ")})));
-    } catch (error) {
-      console.error("Error fetching staff:", error.message);
-    } finally {
-      setLoading(false);
-    }
-  }
 
   function openEditModal(staff) {
     setEditStaff(staff);
@@ -79,15 +54,9 @@ export default function StaffPage() {
       const newRoleName = roles.find(r => r.user_role_id === Number(editRoleId))?.role_name || "";
 
       if (newRoleName !== "staff") {
-        setStaffList((prev) => prev.filter((s) => s.user_id !== editStaff.user_id));
+        await queryClient.invalidateQueries({ queryKey: queryKeys.staff });
       } else {
-        setStaffList((prev) =>
-          prev.map((s) =>
-            s.user_id === editStaff.user_id 
-              ? { ...s, user_role_id: editRoleId, user_roles: { ...s.user_roles, role_name: newRoleName } } 
-              : s
-          )
-        );
+        await queryClient.invalidateQueries({ queryKey: queryKeys.staff });
       }
       setEditModal(false);
     } catch (error) {
@@ -110,7 +79,7 @@ export default function StaffPage() {
         .delete()
         .eq("user_id", deleteStaff.user_id);
       if (error) throw error;
-      setStaffList((prev) => prev.filter((s) => s.user_id !== deleteStaff.user_id));
+      await queryClient.invalidateQueries({ queryKey: queryKeys.staff });
       setDeleteModal(false);
     } catch (error) {
       alert("Error deleting staff: " + error.message);
@@ -151,7 +120,7 @@ export default function StaffPage() {
       }
 
       // Refresh staff list
-      await fetchStaff();
+      await queryClient.invalidateQueries({ queryKey: queryKeys.staff });
       setAddModal(false);
     } catch (error) {
       alert("Error creating staff: " + error.message);
@@ -174,6 +143,8 @@ export default function StaffPage() {
         <p>Loading staff records…</p>
       </div>
     );
+
+  if (error) return <div className="loading-state" role="alert">Could not load staff records. <button type="button" onClick={() => fetchStaff()}>Retry</button></div>;
 
   return (
     <div className="customers-section">

@@ -13,27 +13,41 @@ export async function GET(request) {
 
     if (error) throw error;
 
-    // Fetch all products to map product_name to product_id dynamically for editing compatibility
+    // Credits created before unit_price was captured can display the linked
+    // product's current inventory price as a fallback. Keep the stored value
+    // untouched so this does not rewrite transaction history.
     const { data: allProducts } = await supabase
       .from("products")
-      .select("product_id, product_name");
+      .select("product_id, product_name, price, unit");
     
+    const normalizeProductName = (name) => String(name || "")
+      .trim()
+      .replace(/\s+x\s*\d+(?:\.\d+)?$/i, "")
+      .trim()
+      .toLowerCase();
     const productMap = {};
     if (allProducts) {
       allProducts.forEach(p => {
-        productMap[p.product_name.toLowerCase()] = p.product_id;
+        productMap[normalizeProductName(p.product_name)] = p;
       });
     }
 
     // Compute fullname and product_id on each record
-    const result = (data || []).map(c => ({
-      ...c,
-      product_id: c.product_name ? productMap[c.product_name.toLowerCase()] || "" : "",
-      product_name: c.product_name || "Unknown Product",
-      customer_name: c.users
-        ? [c.users.fname, c.users.mname, c.users.lname, c.users.ext].filter(Boolean).join(" ")
-        : "Unknown"
-    }));
+    const result = (data || []).map(c => {
+      const linkedProduct = c.product_name ? productMap[normalizeProductName(c.product_name)] : null;
+      return {
+        ...c,
+        product_id: linkedProduct?.product_id || "",
+        // Legacy records may have NULL unit_price. The UI then shows the
+        // current inventory price without changing the saved credit row.
+        unit_price: c.unit_price ?? linkedProduct?.price ?? null,
+        unit: c.unit || linkedProduct?.unit || "kg",
+        product_name: c.product_name || "Unknown Product",
+        customer_name: c.users
+          ? [c.users.fname, c.users.mname, c.users.lname, c.users.ext].filter(Boolean).join(" ")
+          : "Unknown"
+      };
+    });
 
     return NextResponse.json(result);
   } catch (err) {
@@ -53,16 +67,23 @@ export async function POST(request) {
     }
 
     let finalProductName = product_name || null;
-    if (product_id && !finalProductName) {
-      const { data: prod } = await supabase
+    let linkedProduct = null;
+    if (product_id) {
+      const { data: prod, error: productError } = await supabase
         .from("products")
-        .select("product_name")
+        .select("product_name, price, unit")
         .eq("product_id", parseInt(product_id))
         .single();
+      if (productError) throw productError;
+      linkedProduct = prod;
       if (prod) {
-        finalProductName = prod.product_name;
+        finalProductName = finalProductName || prod.product_name;
       }
     }
+
+    const finalUnitPrice = unit_price !== undefined && unit_price !== null && unit_price !== ""
+      ? parseFloat(unit_price)
+      : linkedProduct?.price ?? null;
 
     const { data, error } = await supabase
       .from("credits")
@@ -72,8 +93,8 @@ export async function POST(request) {
         credit_date: credit_date || new Date().toISOString().split("T")[0],
         product_name: finalProductName,
         quantity: quantity ? parseFloat(quantity) : null,
-        unit: unit || "kg",
-        unit_price: unit_price ? parseFloat(unit_price) : null,
+        unit: unit || linkedProduct?.unit || "kg",
+        unit_price: finalUnitPrice,
         total_amount: parseFloat(total_amount),
         amount_paid: 0,
         is_paid: false,

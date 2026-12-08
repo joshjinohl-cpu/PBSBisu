@@ -7,7 +7,7 @@ export async function POST(req) {
     const authUser = await requireApiUser(req);
     const supabase = getSupabaseAdmin();
     const body = await req.json();
-    const { product_id, quantity, pickup_date } = body;
+    const { product_id, quantity } = body;
 
     // 0. Validate required fields
     if (!product_id) {
@@ -22,16 +22,13 @@ export async function POST(req) {
     if (!Number.isSafeInteger(normalizedProductId) || normalizedProductId < 1 || normalizedProductId > 2147483647) {
       return NextResponse.json({ error: "Invalid product ID." }, { status: 400 });
     }
-    if (pickup_date && !Number.isFinite(Date.parse(pickup_date))) {
-      return NextResponse.json({ error: "Invalid pickup date." }, { status: 400 });
-    }
-
     // PostgreSQL locks the product and commits all three writes together.
     const { data: createdReservation, error: resError } = await supabase.rpc("create_product_reservation", {
       p_user_id: authUser.userId,
       p_product_id: normalizedProductId,
       p_quantity: normalizedQuantity,
-      p_pickup_date: pickup_date || null,
+      // Customer requests have no confirmed pickup schedule until staff approves them.
+      p_pickup_date: null,
     });
     if (resError) {
       if (resError.code === "22023") {

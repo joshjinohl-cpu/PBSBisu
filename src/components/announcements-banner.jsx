@@ -85,7 +85,7 @@ export default function AnnouncementsBanner() {
           localStorage.setItem("pending_reservation", JSON.stringify({
             product_id: selectedAnn.product_id,
             quantity: parseInt(qty),
-            pickup_date: selectedAnn.available_date,
+            pickup_date: null,
             title: selectedAnn.title
           }));
           window.location.href = "/signin";
@@ -107,7 +107,7 @@ export default function AnnouncementsBanner() {
           user_id: userId,
           product_id: selectedAnn.product_id,
           quantity: parseInt(qty),
-          pickup_date: selectedAnn.available_date,
+          pickup_date: null,
         })
       });
 

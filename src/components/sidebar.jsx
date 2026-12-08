@@ -2,6 +2,8 @@
 
 import React from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import { prefetchDashboardTab } from "@/lib/prefetchDashboardData";
 import {
   LogOut, Settings,
   LayoutDashboard, Package, ShoppingCart,
@@ -75,6 +77,7 @@ export default function Sidebar({
   onOpenSettings
 }) {
   const router = useRouter();
+  const queryClient = useQueryClient();
 
   const getNavItems = () => {
     const role = userData?.role?.toLowerCase();
@@ -105,6 +108,7 @@ export default function Sidebar({
           <button
             key={key}
             className={`db-nav-item ${activeTab === key ? "db-nav-active" : ""}`}
+            onMouseEnter={() => prefetchDashboardTab(queryClient, key)}
             onClick={() => {
               if (href) {
                 router.push(href);

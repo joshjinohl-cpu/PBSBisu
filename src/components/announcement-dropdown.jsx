@@ -25,6 +25,7 @@ export default function AnnouncementDropdown({ onClose }) {
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [qty, setQty] = useState(1);
   const [submitting, setSubmitting] = useState(false);
+  const [reservationError, setReservationError] = useState("");
   const portalTarget = typeof document === "undefined" ? null : document.body;
 
   useEffect(() => {
@@ -91,11 +92,14 @@ export default function AnnouncementDropdown({ onClose }) {
   const handleReserveClick = (item) => {
     setSelectedAnn(item);
     setSelectedProduct(item.products);
+    setQty(1);
+    setReservationError("");
     setIsResModalOpen(true);
   };
 
   const handleReserveSubmit = async (e) => {
     e.preventDefault();
+    setReservationError("");
     setSubmitting(true);
 
     const userStr = localStorage.getItem("user");
@@ -108,7 +112,7 @@ export default function AnnouncementDropdown({ onClose }) {
           localStorage.setItem("pending_reservation", JSON.stringify({
             product_id: selectedAnn.product_id,
             quantity: parseInt(qty),
-            pickup_date: selectedAnn.available_date,
+            pickup_date: null,
             title: selectedAnn.title
           }));
           window.location.href = "/signin";
@@ -129,7 +133,7 @@ export default function AnnouncementDropdown({ onClose }) {
           user_id: userId,
           product_id: selectedAnn.product_id,
           quantity: parseInt(qty),
-          pickup_date: selectedAnn.available_date,
+          pickup_date: null,
         })
       });
 
@@ -146,6 +150,7 @@ export default function AnnouncementDropdown({ onClose }) {
       notifyProductStockUpdated(selectedAnn.product_id);
       fetchAnnouncements();
     } catch (err) {
+      setReservationError(err.message || "Failed to submit reservation. Please try again.");
       showModal({
         title: "Submission Error",
         message: err.message,
@@ -311,7 +316,11 @@ export default function AnnouncementDropdown({ onClose }) {
                 </div>
               </div>
 
-              <button type="submit" className="res-submit-btn-premium" disabled={submitting}>
+              {reservationError && (
+                <p className="res-submit-error" role="alert">{reservationError}</p>
+              )}
+
+              <button type="submit" className="res-submit-btn-premium" disabled={submitting} aria-busy={submitting}>
                 {submitting ? "Submitting..." : <><Send size={18} /> Confirm Reservation</>}
               </button>
             </form>

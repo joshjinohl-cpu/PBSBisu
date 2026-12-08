@@ -1,15 +1,19 @@
 "use client";
 import { appFetch } from "@/lib/clientAuth";
 import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCustomers, useCustomerLookups, useCustomerRoles } from "@/hooks/useCustomers";
+import { queryKeys } from "@/lib/queryKeys";
 import { supabase } from "@/lib/supabase";
 import { authHeaders } from "@/lib/clientAuth";
 import { RefreshCcw, Search, Filter, CheckCircle, XCircle, Clock, UserCheck, UserX, Undo2 } from "lucide-react";
 import "./customers.styles.css";
 
 export default function Customers() {
-  const [customerList, setCustomerList] = useState([]);
-  const [roles, setRoles] = useState([]); // Added roles state
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const { data: customerList = [], isLoading: loading, error, refetch: fetchCustomers } = useCustomers();
+  const { data: roles = [] } = useCustomerRoles();
+  const { data: lookups = {} } = useCustomerLookups();
   const [searchTerm, setSearchTerm] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("active"); // active | pending | rejected | deactivated
@@ -24,52 +28,8 @@ export default function Customers() {
   const [deleteModal, setDeleteModal] = useState(false);
   const [deleteCustomer, setDeleteCustomer] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
-  const [coursesList, setCoursesList] = useState([]);
-  const [departmentsList, setDepartmentsList] = useState([]);
-
-  useEffect(() => { 
-    fetchRoles();
-    fetchCustomers();
-    fetchLookups();
-  }, []);
-
-  async function fetchLookups() {
-    const [coursesRes, deptsRes] = await Promise.all([
-      supabase.from("courses").select("course_id, course_name, college").order("college"),
-      supabase.from("departments").select("department_id, department_name").order("department_name"),
-    ]);
-    if (coursesRes.data) setCoursesList(coursesRes.data);
-    if (deptsRes.data) setDepartmentsList(deptsRes.data);
-  }
-
-  async function fetchRoles() {
-    const { data } = await supabase.from("user_roles").select("*");
-    if (data) setRoles(data);
-  }
-
-  async function fetchCustomers() {
-    try {
-      setLoading(true);
-      const { data, error } = await supabase
-        .from("users")
-        .select(`
-          user_id, fname, mname, lname, ext, email, status, deleted_at, created_at,
-          user_roles!inner(user_role_id, role_name),
-          student_profiles(student_id_number, course_id),
-          faculty_profiles(employee_id, department_id)
-        `)
-        .neq("user_roles.role_name", "admin")
-        .neq("user_roles.role_name", "staff")
-        .not("fname", "is", null)
-        .not("email", "is", null);
-      if (error) throw error;
-      setCustomerList((data || []).map(c => ({...c, fullname: [c.fname, c.mname, c.lname, c.ext].filter(Boolean).join(" ")})));
-    } catch (error) {
-      console.error("Error fetching customers:", error.message);
-    } finally {
-      setLoading(false);
-    }
-  }
+  const coursesList = lookups.courses || [];
+  const departmentsList = lookups.departments || [];
 
   function openEditModal(customer) {
     const sp = Array.isArray(customer.student_profiles) ? customer.student_profiles[0] : customer.student_profiles;
@@ -129,19 +89,7 @@ export default function Customers() {
           }, { onConflict: 'user_id' });
       }
 
-      setCustomerList((prev) =>
-        prev.map((c) =>
-          c.user_id === editCustomer.user_id 
-            ? { 
-                ...c, 
-                user_role_id: roleIdNum, 
-                user_roles: { ...c.user_roles, role_name: newRoleName },
-                student_profiles: newRoleName === "student" ? { student_id_number: editProfile.studentId, course_id: editProfile.courseId ? Number(editProfile.courseId) : null } : c.student_profiles,
-                faculty_profiles: newRoleName === "faculty" ? { department_id: deptId, employee_id: editProfile.employeeId } : c.faculty_profiles
-              } 
-            : c
-        )
-      );
+      await queryClient.invalidateQueries({ queryKey: queryKeys.customers });
       setEditModal(false);
     } catch (error) {
       alert("Error updating role: " + error.message);
@@ -165,7 +113,7 @@ export default function Customers() {
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || "Unable to permanently delete customer.");
-        setCustomerList((prev) => prev.filter((c) => c.user_id !== deleteCustomer.user_id));
+        await queryClient.invalidateQueries({ queryKey: queryKeys.customers });
         setNotification({ type: "success", message: "Customer and related credit records permanently deleted." });
       } else {
         const { error } = await supabase
@@ -173,7 +121,7 @@ export default function Customers() {
           .update({ status: "rejected", deleted_at: new Date().toISOString() })
           .eq("user_id", deleteCustomer.user_id);
         if (error) throw error;
-        setCustomerList((prev) => prev.map((c) => c.user_id === deleteCustomer.user_id ? { ...c, status: "rejected", deleted_at: new Date().toISOString() } : c));
+        await queryClient.invalidateQueries({ queryKey: queryKeys.customers });
         setNotification({ type: "success", message: "Customer moved to Deactivated. Their database record and history have been retained." });
       }
       setDeleteModal(false);
@@ -221,11 +169,7 @@ export default function Customers() {
       if (error) throw error;
 
       // Update local state
-      setCustomerList((prev) =>
-        prev.map((c) =>
-          c.user_id === customer.user_id ? { ...c, status: "active" } : c
-        )
-      );
+      await queryClient.invalidateQueries({ queryKey: queryKeys.customers });
 
       // Send approval email
       try {
@@ -257,11 +201,7 @@ export default function Customers() {
         .eq("user_id", customer.user_id);
       if (error) throw error;
 
-      setCustomerList((prev) =>
-        prev.map((c) =>
-          c.user_id === customer.user_id ? { ...c, status: "rejected" } : c
-        )
-      );
+      await queryClient.invalidateQueries({ queryKey: queryKeys.customers });
       setNotification({ type: "success", message: `${customer.fullname}'s account has been rejected.` });
     } catch (error) {
       setNotification({ type: "error", message: "Failed to reject account: " + error.message });
@@ -276,9 +216,7 @@ export default function Customers() {
         .eq("user_id", customer.user_id);
       if (error) throw error;
 
-      setCustomerList((prev) => prev.map((c) =>
-        c.user_id === customer.user_id ? { ...c, status: "pending", deleted_at: null } : c
-      ));
+      await queryClient.invalidateQueries({ queryKey: queryKeys.customers });
       setNotification({ type: "success", message: `${customer.fullname}'s account was moved back to Pending Approval.` });
     } catch (error) {
       setNotification({ type: "error", message: "Failed to move account to pending: " + error.message });
@@ -292,6 +230,8 @@ export default function Customers() {
         <p>Loading customer records…</p>
       </div>
     );
+
+  if (error) return <div className="loading-state" role="alert">Could not load customer records. <button type="button" onClick={() => fetchCustomers()}>Retry</button></div>;
 
   return (
     <div className="customers-section">

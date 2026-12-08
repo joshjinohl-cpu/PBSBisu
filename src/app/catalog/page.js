@@ -213,7 +213,7 @@ export default function Catalog() {
           user_id: user.user_id || user.id,
           product_id: fishRequestProduct.product_id,
           quantity: fishRequestQty,
-          pickup_date: new Date().toISOString()
+          pickup_date: null
         })
       });
       const data = await res.json();

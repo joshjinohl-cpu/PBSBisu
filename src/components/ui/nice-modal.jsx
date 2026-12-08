@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { 
   CheckCircle2, AlertCircle, 
   Info, AlertTriangle, X 
@@ -18,6 +19,12 @@ const NiceModal = ({
   confirmText,
   cancelText
 }) => {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   useEffect(() => {
     document.body.style.overflow = isOpen ? "hidden" : "unset";
 
@@ -41,7 +48,7 @@ const NiceModal = ({
 
   const { icon } = getTypeStyles();
 
-  return (
+  const modal = (
     <div className={`nm-overlay ${isOpen ? "active" : ""}`} onClick={onClose}>
       <div 
         className={`nm-content ${isOpen ? "active" : ""}`} 
@@ -85,6 +92,10 @@ const NiceModal = ({
       </div>
     </div>
   );
+
+  // Render above reservation/announcement overlays, regardless of their stacking contexts.
+  if (!mounted || typeof document === "undefined") return null;
+  return createPortal(modal, document.body);
 };
 
 export default NiceModal;

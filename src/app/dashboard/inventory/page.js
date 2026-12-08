@@ -1,6 +1,9 @@
 "use client";
 import { appFetch } from "@/lib/clientAuth";
 import { useCallback, useEffect, useState, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useCategories } from "@/hooks/useCategories";
+import { useInventoryProducts } from "@/hooks/useProducts";
 import { supabase } from "@/lib/supabase";
 import {
   Search,
@@ -11,7 +14,6 @@ import {
   CheckCircle,
   AlertCircle,
   Upload,
-  Calendar,
   Package,
   Megaphone,
   TrendingUp
@@ -19,15 +21,22 @@ import {
 import { uploadToCloudinary } from "@/lib/cloudinary";
 import "./inventory.styles.css";
 import NiceModal from "@/components/ui/nice-modal";
+import { queryKeys } from "@/lib/queryKeys";
 
 export default function Inventory() {
-  const [products, setProducts] = useState([]);
+  const queryClient = useQueryClient();
+  const { data: products = [], isLoading: loading, error: productsError, refetch: retryProducts } = useInventoryProducts();
+  const { data: categories = [], error: categoriesError } = useCategories();
+  const isFishProductCategory = (categoryId) => {
+    const category = categories.find((item) => String(item.product_category_id) === String(categoryId));
+    return /fish/i.test(category?.category_name || category?.name || "");
+  };
   const [searchTerm, setSearchTerm] = useState("");
   const [stockFilter, setStockFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
-  const [showPriceCompare, setShowPriceCompare] = useState(false);
-  const [lastYearPrices, setLastYearPrices] = useState({});
-  const [loading, setLoading] = useState(true);
+  const [priceHistoryOpen, setPriceHistoryOpen] = useState(false);
+  const [priceHistory, setPriceHistory] = useState([]);
+  const [priceHistoryLoading, setPriceHistoryLoading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [newProduct, setNewProduct] = useState({
     product_name: "",
@@ -37,7 +46,6 @@ export default function Inventory() {
     product_category_id: "",
     unit: "",
     description: "",
-    harvest_date: "",
     expiration_date: "",
   });
   const [imageFile, setImageFile] = useState(null);
@@ -57,7 +65,21 @@ export default function Inventory() {
   const [adjustingStock, setAdjustingStock] = useState(false);
 
   const [toast, setToast] = useState(null);
-  const [categories, setCategories] = useState([]);
+
+  const openPriceHistory = async () => {
+    setPriceHistoryOpen(true);
+    setPriceHistoryLoading(true);
+    try {
+      const response = await appFetch("/api/products/price-history");
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Unable to load price history.");
+      setPriceHistory(Array.isArray(result) ? result : []);
+    } catch (error) {
+      showToast(error.message || "Unable to load price history.");
+    } finally {
+      setPriceHistoryLoading(false);
+    }
+  };
 
   // Modal State
   const [modalConfig, setModalConfig] = useState({
@@ -86,60 +108,10 @@ export default function Inventory() {
     setTimeout(() => setToast(null), 4000);
   }, []);
 
-  async function fetchCategories() {
-    const { data } = await supabase.from("product_category").select("*").order("product_category_id");
-    if (data) setCategories(data);
-  }
-
-  const fetchProducts = useCallback(async () => {
-    setLoading(true);
-    const { data, error } = await supabase
-      .from("products")
-      .select("*, product_category(category_name)")
-      .eq("is_deleted", false)
-      .order("product_id", { ascending: false });
-
-    const { data: salesData, error: salesErr } = await supabase
-      .from("orders_details")
-      .select(`
-        product_id, 
-        quantity, 
-        sub_total,
-        orders!inner(is_deleted, status_type_id)
-      `)
-      .eq("orders.is_deleted", false)
-      .neq("orders.status_type_id", 3) // Exclude rejected
-      .neq("orders.status_type_id", 9); // Exclude cancelled
-
-    if (error) {
-      showToast("Failed to load products: " + error.message, "error");
-    } else {
-      const salesMap = {};
-      if (!salesErr && salesData) {
-        salesData.forEach(sale => {
-          if (!salesMap[sale.product_id]) salesMap[sale.product_id] = { qty: 0, rev: 0 };
-          salesMap[sale.product_id].qty += sale.quantity || 0;
-          salesMap[sale.product_id].rev += sale.sub_total || 0;
-        });
-      }
-
-      const mapped = (data || []).map(p => {
-        const saleStats = salesMap[p.product_id] || { qty: 0, rev: 0 };
-        let catName = p.product_category?.category_name || "Uncategorized";
-        if (catName === "Fresh Fish") catName = "Fish Product";
-
-        return {
-          ...p,
-          category: catName,
-          sold_qty: saleStats.qty,
-          revenue: saleStats.rev,
-          net_profit: saleStats.rev - (saleStats.qty * (p.cost_price || 0))
-        };
-      });
-      setProducts(mapped);
-    }
-    setLoading(false);
-  }, [showToast]);
+  useEffect(() => {
+    if (productsError) showToast("Failed to load products: " + productsError.message, "error");
+    if (categoriesError) showToast("Failed to load categories: " + categoriesError.message, "error");
+  }, [productsError, categoriesError, showToast]);
 
   const handleAddStock = async (e) => {
     e.preventDefault();
@@ -162,55 +134,13 @@ export default function Inventory() {
       showToast(`Added ${result.added_quantity} ${stockProduct.unit || "units"}. New stock: ${result.current_stock}.`, "success");
       setStockProduct(null);
       setStockQuantity("");
-      await fetchProducts();
+      await queryClient.invalidateQueries({ queryKey: queryKeys.inventoryProducts });
     } catch (error) {
       showToast(error.message || "Unable to add stock.");
     } finally {
       setAdjustingStock(false);
     }
   };
-
-  // Fetch historical prices from last year's orders
-  async function fetchLastYearPrices() {
-    try {
-      const now = new Date();
-      const lastYearStart = `${now.getFullYear() - 1}-01-01`;
-      const lastYearEnd = `${now.getFullYear() - 1}-12-31`;
-
-      const { data, error } = await supabase
-        .from("orders_details")
-        .select(`
-          product_id,
-          unit_price,
-          orders!inner(order_date, is_deleted, status_type_id)
-        `)
-        .eq("orders.is_deleted", false)
-        .gte("orders.order_date", lastYearStart)
-        .lte("orders.order_date", lastYearEnd);
-
-      if (!error && data) {
-        const priceMap = {};
-        data.forEach(d => {
-          if (!priceMap[d.product_id]) priceMap[d.product_id] = [];
-          priceMap[d.product_id].push(d.unit_price);
-        });
-        // Average the prices per product
-        const avgMap = {};
-        for (const [pid, prices] of Object.entries(priceMap)) {
-          avgMap[pid] = prices.reduce((a, b) => a + b, 0) / prices.length;
-        }
-        setLastYearPrices(avgMap);
-      }
-    } catch (e) {
-      console.error("Error fetching last year prices", e);
-    }
-  }
-
-  useEffect(() => {
-    fetchProducts();
-    fetchCategories();
-    fetchLastYearPrices();
-  }, [fetchProducts]);
 
   // --- CLOUDINARY UPLOAD ---
   // Replaced with shared helper from @/lib/cloudinary
@@ -237,8 +167,7 @@ export default function Inventory() {
             category_id: newProduct.product_category_id ? parseInt(newProduct.product_category_id) : null,
             unit: newProduct.unit,
             description: newProduct.description,
-            harvest_date: newProduct.harvest_date || null,
-            expiration_date: newProduct.expiration_date || null,
+            expiration_date: isFishProductCategory(newProduct.product_category_id) ? newProduct.expiration_date || null : null,
             image_url,
           },
         ])
@@ -251,7 +180,7 @@ export default function Inventory() {
       setIsModalOpen(false);
       setImageFile(null);
       setImagePreview(null);
-      fetchProducts();
+      queryClient.invalidateQueries({ queryKey: queryKeys.inventoryProducts });
       showToast("Product added successfully!", "success");
     } catch (err) {
       showToast("Error adding product: " + err.message, "error");
@@ -277,8 +206,7 @@ export default function Inventory() {
 
           if (error) throw error;
 
-          // Remove from local state
-          setProducts(products.filter((p) => p.product_id !== id));
+          queryClient.invalidateQueries({ queryKey: queryKeys.inventoryProducts });
           showToast(`"${name}" moved to trash.`, "success");
         } catch (err) {
           showToast("Error moving to trash: " + err.message, "error");
@@ -293,7 +221,6 @@ export default function Inventory() {
       product_category_id: product.category_id || "",
       unit: product.unit || "",
       description: product.description || "",
-      harvest_date: product.harvest_date || "",
       expiration_date: product.expiration_date || "",
     });
     setEditImagePreview(product.image_url);
@@ -326,8 +253,7 @@ export default function Inventory() {
           category_id: editingProduct.product_category_id ? parseInt(editingProduct.product_category_id) : null,
           unit: editingProduct.unit,
           description: editingProduct.description,
-          harvest_date: editingProduct.harvest_date || null,
-          expiration_date: editingProduct.expiration_date || null,
+          expiration_date: isFishProductCategory(editingProduct.product_category_id) ? editingProduct.expiration_date || null : null,
           image_url,
           updated_at: new Date().toISOString(),
         })
@@ -336,7 +262,7 @@ export default function Inventory() {
       if (error) throw error;
 
       setIsEditModalOpen(false);
-      fetchProducts();
+      queryClient.invalidateQueries({ queryKey: queryKeys.inventoryProducts });
       showToast("Product updated successfully!", "success");
     } catch (err) {
       showToast("Update error: " + err.message, "error");
@@ -437,7 +363,6 @@ export default function Inventory() {
 
     return matchSearch && matchStock && matchCategory;
   });
-
   return (
     <div className="inventory-section">
       {toast && (
@@ -486,6 +411,14 @@ export default function Inventory() {
               />
             </div>
             <button
+              type="button"
+              className={`price-compare-toggle ${priceHistoryOpen ? "active" : ""}`}
+              onClick={openPriceHistory}
+              aria-haspopup="dialog"
+            >
+              <TrendingUp size={16} /> Price Changes
+            </button>
+            <button
               className="add-product-btn"
               onClick={() => setIsModalOpen(true)}
             >
@@ -516,16 +449,6 @@ export default function Inventory() {
             <button className={`inv-filter-pill ${categoryFilter === "fish" ? "inv-pill-active" : ""}`} onClick={() => setCategoryFilter("fish")}>Fish Product</button>
             <button className={`inv-filter-pill ${categoryFilter === "auxiliary" ? "inv-pill-active" : ""}`} onClick={() => setCategoryFilter("auxiliary")}>Auxiliary Services</button>
           </div>
-          <div style={{ width: '1px', height: '24px', background: "var(--color-surface-muted)" }} />
-          <div className="inv-filter-pills" style={{ margin: 0 }}>
-            <button
-              className={`inv-filter-pill ${showPriceCompare ? "inv-pill-active" : ""}`}
-              onClick={() => setShowPriceCompare(!showPriceCompare)}
-              style={showPriceCompare ? { background: "var(--color-warning-surface)", color: "var(--color-warning)", borderColor: '#fcd34d', display: 'flex', alignItems: 'center', gap: '6px' } : { display: 'flex', alignItems: 'center', gap: '6px' }}
-            >
-              <TrendingUp size={16} /> Price Changes
-            </button>
-          </div>
         </div>
 
         <div className="table-container">
@@ -540,8 +463,6 @@ export default function Inventory() {
                 <th>EXPIRY</th>
                 <th>COST</th>
                 <th>PRICE</th>
-                {showPriceCompare && <th>LAST YEAR</th>}
-                {showPriceCompare && <th>CHANGE</th>}
                 <th>SOLD</th>
                 <th>REVENUE</th>
                 <th>NET PROFIT</th>
@@ -552,7 +473,7 @@ export default function Inventory() {
               <tbody>
                 {[...Array(5)].map((_, i) => (
                   <tr key={i}>
-                    {[...Array(10)].map((_, j) => (
+                    {[...Array(12)].map((_, j) => (
                       <td key={j}>
                         <div className="skeleton-cell" />
                       </td>
@@ -564,8 +485,12 @@ export default function Inventory() {
               <tbody>
                 {filteredProducts.length === 0 ? (
                   <tr>
-                    <td colSpan={10} className="empty-state">
-                      {searchTerm
+                    <td colSpan={12} className="empty-state">
+                      {productsError ? (
+                        <span>
+                          Could not load products. <button type="button" onClick={() => retryProducts()}>Retry</button>
+                        </span>
+                      ) : searchTerm
                         ? `No products found for "${searchTerm}"`
                         : "No products yet. Click Add Product to get started!"}
                     </td>
@@ -618,6 +543,7 @@ export default function Inventory() {
                       </td>
                       <td data-label="Expiry">
                         {(() => {
+                          if (!isFishProductCategory(item.category_id)) return <span className="text-gray-400">—</span>;
                           if (!item.expiration_date) return <span className="text-gray-400">—</span>;
                           const today = new Date();
                           today.setHours(0, 0, 0, 0);
@@ -635,44 +561,19 @@ export default function Inventory() {
                         </span>
                       </td>
                       <td data-label="Price">
-                        <span className="price-badge">
-                          ₱{parseFloat(item.price).toFixed(2)}
-                        </span>
+                        <span className="price-badge">₱{parseFloat(item.price).toFixed(2)}</span>
                       </td>
-                      {showPriceCompare && (
-                        <td data-label="Last Year">
-                          {lastYearPrices[item.product_id] ? (
-                            <span style={{ color: "var(--color-text-muted)", fontSize: '13px' }}>
-                              ₱{parseFloat(lastYearPrices[item.product_id]).toFixed(2)}
-                            </span>
-                          ) : (
-                            <span style={{ color: "var(--color-text-muted)", fontSize: '12px' }}>No data</span>
-                          )}
-                        </td>
-                      )}
-                      {showPriceCompare && (
-                        <td data-label="Change">
-                          {(() => {
-                            const lastPrice = lastYearPrices[item.product_id];
-                            if (!lastPrice) return <span style={{ color: "var(--color-text-muted)", fontSize: '12px' }}>—</span>;
-                            const diff = parseFloat(item.price) - lastPrice;
-                            const pct = ((diff / lastPrice) * 100).toFixed(1);
-                            if (diff > 0) return <span style={{ color: "var(--color-success)", fontWeight: 700, fontSize: '13px' }}>↑ +₱{diff.toFixed(2)} ({pct}%)</span>;
-                            if (diff < 0) return <span style={{ color: "var(--color-danger)", fontWeight: 700, fontSize: '13px' }}>↓ ₱{diff.toFixed(2)} ({pct}%)</span>;
-                            return <span style={{ color: "var(--color-text-muted)", fontSize: '13px' }}>No change</span>;
-                          })()}
-                        </td>
-                      )}
                       <td data-label="Sold" className="font-medium text-gray-700">
                         {item.sold_qty}
                       </td>
                       <td data-label="Revenue" className="font-semibold text-green-600">
                         ₱{item.revenue.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                       </td>
-                      <td data-label="Net Profit" className={`font-bold ${item.net_profit > 0 ? "text-green-700" : item.net_profit < 0 ? "text-red-500" : "text-gray-500"}`}>
+                      <td data-label="Net Profit" className="font-bold" style={{ color: item.net_profit > 0 ? "var(--color-success)" : item.net_profit < 0 ? "var(--color-danger)" : "var(--color-text)" }}>
                         {item.net_profit > 0 ? '+' : ''}₱{item.net_profit.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                       </td>
                       <td data-label="Action" className="action-cell">
+                        <div className="action-buttons">
                         <button
                           className="edit-icon-btn"
                           title="Add stock"
@@ -684,7 +585,7 @@ export default function Inventory() {
                         >
                           <Package size={17} />
                         </button>
-                        {item.expiration_date && (() => {
+                        {isFishProductCategory(item.category_id) && item.expiration_date && (() => {
                           const daysLeft = Math.round((new Date(item.expiration_date).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / (1000 * 60 * 60 * 24));
                           return (daysLeft <= 7 && daysLeft >= 0);
                         })() && (
@@ -715,6 +616,7 @@ export default function Inventory() {
                         >
                           <Trash2 size={18} />
                         </button>
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -724,6 +626,58 @@ export default function Inventory() {
           </table>
         </div>
       </div>
+
+      {priceHistoryOpen && (
+        <div className="modal-overlay price-history-overlay" onClick={() => setPriceHistoryOpen(false)}>
+          <section
+            className="modal-content price-history-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="price-history-title"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="modal-header">
+              <div className="modal-title-group">
+                <TrendingUp size={18} className="modal-title-icon" />
+                <div>
+                  <h3 id="price-history-title">Price Change History</h3>
+                  <p className="modal-subtitle">Products with recorded selling-price changes</p>
+                </div>
+              </div>
+              <button type="button" className="modal-close-btn price-history-close" onClick={() => setPriceHistoryOpen(false)} aria-label="Close price history" title="Close">
+                <X size={18} strokeWidth={2.5} />
+              </button>
+            </div>
+            <div className="price-history-content">
+              {priceHistoryLoading ? (
+                <p className="price-history-empty">Loading price changes...</p>
+              ) : priceHistory.length === 0 ? (
+                <p className="price-history-empty">No price changes recorded yet. Changes made from now on will appear here.</p>
+              ) : (
+                <div className="table-container">
+                  <table className="custom-table price-history-table">
+                    <thead>
+                      <tr><th>PRODUCT</th><th>PREVIOUS PRICE</th><th>NEW PRICE</th><th>CHANGED AT</th></tr>
+                    </thead>
+                    <tbody>
+                      {priceHistory.map((change) => (
+                        <tr key={change.price_history_id}>
+                          <td className="font-semibold">{change.product_name_snapshot || "Deleted product"}</td>
+                          <td>₱{Number(change.old_price).toFixed(2)}</td>
+                          <td className={Number(change.new_price) > Number(change.old_price) ? "price-history-up" : "price-history-down"}>
+                            ₱{Number(change.new_price).toFixed(2)}
+                          </td>
+                          <td>{new Date(change.changed_at).toLocaleString()}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
 
       {stockProduct && (
         <div className="modal-overlay" onClick={() => !adjustingStock && setStockProduct(null)}>
@@ -901,19 +855,16 @@ export default function Inventory() {
                     }
                   />
                 </div>
-                <div className="form-group">
-                  <label>Expiration Date</label>
-                  <input
-                    type="date"
-                    value={newProduct.expiration_date || ""}
-                    onChange={(e) =>
-                      setNewProduct({
-                        ...newProduct,
-                        expiration_date: e.target.value,
-                      })
-                    }
-                  />
-                </div>
+                {isFishProductCategory(newProduct.product_category_id) && (
+                  <div className="form-group">
+                    <label>Expiration Date</label>
+                    <input
+                      type="date"
+                      value={newProduct.expiration_date || ""}
+                      onChange={(e) => setNewProduct({ ...newProduct, expiration_date: e.target.value })}
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="form-group">
@@ -982,24 +933,6 @@ export default function Inventory() {
                   onChange={(e) => handleImageChange(e, false)}
                   style={{ display: "none" }}
                 />
-              </div>
-
-              <div className="form-group">
-                <label>Harvest Date (Optional)</label>
-                <div className="date-input-wrapper">
-                  <input
-                    type="date"
-                    value={newProduct.harvest_date}
-                    onChange={(e) =>
-                      setNewProduct({
-                        ...newProduct,
-                        harvest_date: e.target.value,
-                      })
-                    }
-                    className="date-input"
-                  />
-                  <Calendar size={16} className="date-icon" />
-                </div>
               </div>
 
               <div className="modal-note">
@@ -1183,19 +1116,16 @@ export default function Inventory() {
               </div>
 
               <div className="form-row">
-                <div className="form-group">
-                  <label>Expiration Date</label>
-                  <input
-                    type="date"
-                    value={editingProduct.expiration_date || ""}
-                    onChange={(e) =>
-                      setEditingProduct({
-                        ...editingProduct,
-                        expiration_date: e.target.value,
-                      })
-                    }
-                  />
-                </div>
+                {isFishProductCategory(editingProduct.product_category_id) && (
+                  <div className="form-group">
+                    <label>Expiration Date</label>
+                    <input
+                      type="date"
+                      value={editingProduct.expiration_date || ""}
+                      onChange={(e) => setEditingProduct({ ...editingProduct, expiration_date: e.target.value })}
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="form-group">
@@ -1262,24 +1192,6 @@ export default function Inventory() {
                   onChange={(e) => handleImageChange(e, true)}
                   style={{ display: "none" }}
                 />
-              </div>
-
-              <div className="form-group">
-                <label>Harvest Date (Optional)</label>
-                <div className="date-input-wrapper">
-                  <input
-                    type="date"
-                    value={editingProduct.harvest_date}
-                    onChange={(e) =>
-                      setEditingProduct({
-                        ...editingProduct,
-                        harvest_date: e.target.value,
-                      })
-                    }
-                    className="date-input"
-                  />
-                  <Calendar size={16} className="date-icon" />
-                </div>
               </div>
 
               <div className="modal-note">

@@ -1,35 +1,15 @@
 "use client";
-import { appFetch } from "@/lib/clientAuth";
-
-import { authHeaders } from "@/lib/clientAuth";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
+import { useRatings } from "@/hooks/useRatings";
 import { Star, Search, Filter, RefreshCcw } from "lucide-react";
 import { encodeOrderId } from "@/lib/hashOrderId";
 import "./ratings.styles.css";
 
 export default function RatingsPage() {
-  const [ratings, setRatings] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { data: ratings = [], isLoading: loading, error, refetch } = useRatings();
   const [searchQuery, setSearchQuery] = useState("");
   const [starFilter, setStarFilter] = useState("all");
 
-  useEffect(() => {
-    fetchRatings();
-  }, []);
-
-  const fetchRatings = async () => {
-    setLoading(true);
-    try {
-      const res = await appFetch("/api/ratings?admin=true", { headers: authHeaders() });
-      if (!res.ok) throw new Error("Failed to fetch ratings");
-      const data = await res.json();
-      setRatings(data);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   // Filter ratings by search (customer name/order id) and star count
   const filteredRatings = ratings.filter((r) => {
@@ -73,7 +53,7 @@ export default function RatingsPage() {
               <option value="1">1 Star</option>
             </select>
           </div>
-          <button className="ratings-btn-refresh" onClick={fetchRatings}>
+          <button className="ratings-btn-refresh" onClick={() => refetch()}>
             <RefreshCcw size={16} />Refresh
           </button>
         </div>
@@ -85,6 +65,8 @@ export default function RatingsPage() {
             <div className="loading-spinner" /> 
             <p style={{ marginTop: '16px' }}>Loading feedback...</p>
           </div>
+        ) : error ? (
+          <div className="ratings-empty" role="alert">Could not load ratings. <button onClick={() => refetch()}>Retry</button></div>
         ) : filteredRatings.length > 0 ? (
           <div className="ratings-table-wrap">
             <table className="ratings-table">

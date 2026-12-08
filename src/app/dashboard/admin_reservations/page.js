@@ -2,7 +2,10 @@
 import { appFetch } from "@/lib/clientAuth";
 
 import { authHeaders } from "@/lib/clientAuth";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useReservations } from "@/hooks/useReservations";
+import { useResourceMutation } from "@/hooks/useResourceQuery";
+import { queryKeys } from "@/lib/queryKeys";
 import { 
   CheckCircle2, XCircle, Clock, Package, 
   User, Calendar, RefreshCcw, Search,
@@ -11,39 +14,30 @@ import {
 import "./admin_reservations.styles.css";
 
 export default function AdminReservations() {
-  const [reservations, setReservations] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { data: reservations = [], isLoading: loading, error, refetch: fetchReservations } = useReservations();
   const [filterStatus, setFilterStatus] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
+  const [scheduleReservation, setScheduleReservation] = useState(null);
+  const [pickupSchedule, setPickupSchedule] = useState("");
 
-  useEffect(() => {
-    fetchReservations();
-  }, []);
-
-  const fetchReservations = async () => {
-    setLoading(true);
-    try {
-      const res = await appFetch("/api/admin/reservations");
-      if (res.ok) {
-        const data = await res.json();
-        setReservations(data || []);
-      }
-    } catch (err) {
-      console.error("Error fetching reservations:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const updateMutation = useResourceMutation(async ({ id, payload }) => {
+    const res = await appFetch(`/api/admin/reservations/${id}`, {
+      method: "PATCH",
+      headers: authHeaders({ "Content-Type": "application/json" }),
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) throw new Error((await res.json()).error || "Update failed");
+    return res.json();
+  }, [queryKeys.reservations, ["orders"]]);
+  const deleteMutation = useResourceMutation(async (id) => {
+    const res = await appFetch(`/api/admin/reservations/${id}`, { method: "DELETE", headers: authHeaders() });
+    if (!res.ok) throw new Error((await res.json()).error || "Delete failed");
+    return id;
+  }, [queryKeys.reservations]);
 
   const updateReservation = async (id, payload) => {
     try {
-      const res = await appFetch(`/api/admin/reservations/${id}`, {
-        method: "PATCH",
-        headers: authHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify(payload)
-      });
-      if (!res.ok) throw new Error((await res.json()).error || "Update failed");
-      fetchReservations();
+      await updateMutation.mutateAsync({ id, payload });
       return true;
     } catch (err) {
       console.error("Error updating reservation:", err);
@@ -53,33 +47,10 @@ export default function AdminReservations() {
   };
 
   const updateStatus = async (id, newStatus) => {
-    // If approving, ask admin for pickup schedule first
     if (newStatus === "approved") {
-      const schedule = window.prompt("When can the customer pick up their order?\n\nExample: Friday, Sept 5 at 8:00 AM at BISU Campus");
-      if (!schedule) return; // Admin cancelled
-
-      // Find the reservation to get customer info
       const reservation = reservations.find(r => r.reservation_id === id);
-
-      // Notify only after the reservation and schedule were saved successfully.
-      if (!await updateReservation(id, { status: newStatus, admin_schedule: schedule })) return;
-
-      // Send email notification to customer
-      if (reservation?.users?.email) {
-        appFetch("/api/send-email", {
-          method: "POST",
-          headers: authHeaders({ "Content-Type": "application/json" }),
-          body: JSON.stringify({
-            type: "fish_request",
-            userId: reservation.user_id,
-            customerName: reservation.users?.fullname || "Customer",
-            productName: reservation.products?.product_name || "Fish",
-            quantity: reservation.quantity,
-            pickupSchedule: schedule,
-            directEmail: reservation.users.email
-          })
-        }).catch(err => console.error("Email notification failed:", err));
-      }
+      setScheduleReservation(reservation || null);
+      setPickupSchedule("");
     } else if (newStatus === "claimed") {
       // Auto-set payment to Paid when marking as claimed
       updateReservation(id, { status: newStatus, payment_status: "Paid" });
@@ -87,14 +58,47 @@ export default function AdminReservations() {
       updateReservation(id, { status: newStatus });
     }
   };
+
+  const confirmApproval = async (event) => {
+    event.preventDefault();
+    if (!scheduleReservation || !pickupSchedule) return;
+    const reservation = scheduleReservation;
+    const schedule = new Date(pickupSchedule).toISOString();
+    if (!await updateReservation(reservation.reservation_id, { status: "approved", admin_schedule: schedule })) return;
+    setScheduleReservation(null);
+    if (reservation.users?.email) {
+      const formattedSchedule = new Date(schedule).toLocaleString("en-PH", {
+        dateStyle: "full", timeStyle: "short", timeZone: "Asia/Manila",
+      });
+      appFetch("/api/send-email", {
+        method: "POST",
+        headers: authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({
+          type: "fish_request",
+          userId: reservation.user_id,
+          customerName: reservation.users?.fullname || "Customer",
+          productName: reservation.products?.product_name || "Fish",
+          quantity: reservation.quantity,
+          pickupSchedule: formattedSchedule,
+          directEmail: reservation.users.email,
+        }),
+      }).catch(err => console.error("Email notification failed:", err));
+    }
+  };
+
+  const formatPickupSchedule = (value) => {
+    if (!value) return "Not scheduled";
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? value
+      : date.toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Manila" });
+  };
   const togglePayment = (id, current) => updateReservation(id, { payment_status: current === 'Paid' ? 'Pending' : 'Paid' });
 
   const deleteReservation = async (id) => {
     if (!window.confirm("Move this reservation to trash?")) return;
     try {
-      const res = await appFetch(`/api/admin/reservations/${id}`, { method: "DELETE", headers: authHeaders() });
-      if (!res.ok) throw new Error((await res.json()).error || "Delete failed");
-      fetchReservations();
+      await deleteMutation.mutateAsync(id);
     } catch (err) {
       console.error("Error deleting reservation:", err);
       window.alert(err.message);
@@ -171,6 +175,8 @@ export default function AdminReservations() {
           <tbody>
             {loading ? (
               <tr><td colSpan="7" className="td-loading">Loading data...</td></tr>
+            ) : error ? (
+              <tr><td colSpan="7" className="td-empty" role="alert">Could not load reservations. <button type="button" onClick={() => fetchReservations()}>Retry</button></td></tr>
             ) : filtered.length === 0 ? (
               <tr><td colSpan="7" className="td-empty">No reservations found.</td></tr>
             ) : (
@@ -195,7 +201,9 @@ export default function AdminReservations() {
                   <td data-label="Pickup Date">
                     <div className="td-date">
                       <Calendar size={14} />
-                      {new Date(res.pickup_date).toLocaleDateString()}
+                      {res.status === "approved" || res.status === "claimed"
+                        ? formatPickupSchedule(res.admin_schedule)
+                        : "Set after approval"}
                     </div>
                   </td>
                    <td data-label="Payment">
@@ -237,6 +245,27 @@ export default function AdminReservations() {
           </tbody>
         </table>
       </div>
+
+      {scheduleReservation && (
+        <div className="pickup-schedule-overlay" onClick={() => setScheduleReservation(null)}>
+          <form className="pickup-schedule-modal" onSubmit={confirmApproval} onClick={(event) => event.stopPropagation()}>
+            <h3>Approve Reservation</h3>
+            <p>Choose the pickup date and time for {scheduleReservation.users?.fullname || "this customer"}.</p>
+            <label htmlFor="reservation-pickup-schedule">Pickup date and time</label>
+            <input
+              id="reservation-pickup-schedule"
+              type="datetime-local"
+              value={pickupSchedule}
+              onChange={(event) => setPickupSchedule(event.target.value)}
+              required
+            />
+            <div className="pickup-schedule-actions">
+              <button type="button" onClick={() => setScheduleReservation(null)}>Cancel</button>
+              <button type="submit" disabled={!pickupSchedule || updateMutation.isPending}>Approve & Set Pickup</button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

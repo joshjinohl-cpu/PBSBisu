@@ -211,6 +211,7 @@ function DashboardContent() {
       const { data: ordData, count: ordersCount } = await supabase
         .from('orders')
         .select('order_date', { count: 'exact' })
+        .eq('is_deleted', false)
         .eq('status_type_id', 1)
         .order('order_date', { ascending: false })
         .limit(1);

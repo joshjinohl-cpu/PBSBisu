@@ -174,6 +174,30 @@
   filter: brightness(1.1);
 }
 
+.price-compare-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 13px;
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background: var(--color-surface-muted);
+  color: var(--color-text-muted);
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.price-compare-toggle:hover,
+.price-compare-toggle.active {
+  color: var(--color-warning);
+  border-color: var(--color-warning);
+  background: var(--color-warning-surface);
+}
+
 .table-container {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
@@ -209,6 +233,12 @@
 
 .custom-table tr:hover {
   background: var(--color-surface-muted);
+}
+
+.stock-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .status-badge {
@@ -275,6 +305,44 @@
   display: flex;
   flex-direction: column;
 }
+
+.price-history-modal {
+  max-width: 900px;
+}
+
+.price-history-close {
+  width: 34px;
+  height: 34px;
+  justify-content: center;
+  padding: 0;
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  opacity: 1;
+  visibility: visible;
+  position: relative;
+  z-index: 1;
+}
+
+.price-history-content {
+  min-height: 120px;
+  overflow: auto;
+}
+
+.price-history-empty {
+  margin: 0;
+  padding: 32px 24px;
+  color: var(--color-text-muted);
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.price-history-table {
+  min-width: 620px;
+}
+
+.price-history-up { color: var(--color-success) !important; font-weight: 700; }
+.price-history-down { color: var(--color-danger) !important; font-weight: 700; }
 
 /* ── Large Modal ── */
 .modal-lg {
@@ -611,7 +679,12 @@
 }
 
 .action-cell {
+  white-space: nowrap;
+}
+
+.action-buttons {
   display: flex;
+  align-items: center;
   gap: 10px;
 }
 
