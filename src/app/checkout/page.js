@@ -86,6 +86,7 @@ export default function CheckoutPage() {
   const [cart, setCart] = useState([]);
   const [loading, setLoading] = useState(false);
   const [userId, setUserId] = useState(null);
+  const [userRole, setUserRole] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("CASH");
   const [referenceNumber, setReferenceNumber] = useState("");
   const [refError, setRefError] = useState("");
@@ -111,6 +112,11 @@ export default function CheckoutPage() {
         const userData = JSON.parse(userString);
         const id = userData.user_id || userData.id || null;
         setUserId(id);
+        const role = String(userData.role || "").toLowerCase();
+        setUserRole(role);
+        if (role === "student") {
+          setPaymentMethod(current => current === "CREDIT" ? "CASH" : current);
+        }
         const addr = userData.address || "";
         setUserInfo({
           name: userData.fullname || userData.name || "User",
@@ -546,7 +552,7 @@ export default function CheckoutPage() {
         <section className="ck-section ck-payment-card">
           <h3 className="ck-payment-title">Payment method</h3>
 
-          <div className="ck-pay-grid">
+          <div className={`ck-pay-grid ${userRole === "student" ? "ck-pay-grid-student" : ""}`}>
             {/* GCash */}
             <button
               className={`ck-pay-option-box ${paymentMethod === "GCASH" ? "active" : ""}`}
@@ -573,16 +579,18 @@ export default function CheckoutPage() {
               <span className="ck-pay-option-name">Cash</span>
             </button>
 
-            {/* Credit */}
-            <button
-              className={`ck-pay-option-box ${paymentMethod === "CREDIT" ? "active" : ""}`}
-              onClick={() => setPaymentMethod("CREDIT")}
-            >
-              <div className="ck-pay-option-icon ck-pay-credit">
-                <CreditCard size={24} />
-              </div>
-              <span className="ck-pay-option-name">Credit</span>
-            </button>
+            {/* Credit is not available to student accounts. */}
+            {userRole !== "student" && (
+              <button
+                className={`ck-pay-option-box ${paymentMethod === "CREDIT" ? "active" : ""}`}
+                onClick={() => setPaymentMethod("CREDIT")}
+              >
+                <div className="ck-pay-option-icon ck-pay-credit">
+                  <CreditCard size={24} />
+                </div>
+                <span className="ck-pay-option-name">Credit</span>
+              </button>
+            )}
           </div>
 
           {/* Cash Info */}
